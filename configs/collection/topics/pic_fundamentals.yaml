@@ -54,3 +54,6 @@ arxiv_queries:
 core_terms: ["photonic integrated circuit", "integrated photonics", "optical waveguide"]
 context_terms: ["guided mode", "effective index", "coupling", "dispersion", "fabrication"]
 exclude_terms: ["photovoltaic", "photonic crystal fiber"]
+
+# Books supply broad foundations; relevance still checks extracted text.
+book_core_terms: [waveguide, waveguides, interference, propagation, Maxwell]

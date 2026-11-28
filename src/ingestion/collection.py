@@ -16,11 +16,15 @@ def ingest_collection(config: dict, topic_ids: list[str] | None = None, force: b
     ingestor = build_ingestor(load_settings())
     result = {"ingested": 0, "skipped": 0, "failed": 0, "not_accepted": 0}
     files: dict[Path, set[str]] = {}
+    latest = {}
     for line in manifest.read_text(encoding="utf-8").splitlines():
         entry = json.loads(line)
+        latest[(entry.get("identity"), entry["topic_id"])] = entry
+    for entry in latest.values():
         if entry["topic_id"] not in selected:
             continue
-        if entry.get("review_status") != "accepted":
+        if (entry.get("review_status") != "accepted" or entry.get("document_type") == "preprint"
+                or entry.get("content_scope") in {"abstract_only", "sample_excerpt", "metadata_only"}):
             result["not_accepted"] += 1
             continue
         if not entry.get("file_path"):

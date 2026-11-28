@@ -16,7 +16,7 @@ run:
   mode: incremental  # Upsert by DOI, arXiv ID, canonical URL, then content hash.
   schedule: "0 2 * * 0"  # Weekly, interpreted in timezone below.
   timezone: Asia/Ho_Chi_Minh
-  max_records_per_topic_per_source: 200
+  max_records_per_topic_per_source: 280
   max_downloads_per_run: 300
   max_concurrent_requests: 2
   request_timeout_seconds: 30

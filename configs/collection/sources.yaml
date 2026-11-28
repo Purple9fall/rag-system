@@ -10,13 +10,46 @@ sources:
     result_format: json
     max_results_per_request: 100
     min_interval_seconds: 1
-    metadata_only: true
+    metadata_only: false
+    api_access_policy: documented_public_api
+    # Pilot allowlist, NOT a claim that all titles are Q1 in every year/category.
+    journals:
+      - name: Journal of Lightwave Technology
+        issns: ["0733-8724", "1558-2213"]
+      - name: Optics Express
+        issns: ["1094-4087"]
+      - name: Optics Letters
+        issns: ["0146-9592", "1539-4794"]
+      - name: IEEE Photonics Technology Letters
+        issns: ["1041-1135", "1941-0174"]
+      - name: IEEE Photonics Journal
+        issns: ["1943-0655"]
+      - name: Applied Optics
+        issns: ["1559-128X", "2155-3165"]
+      - name: IEEE Journal of Selected Topics in Quantum Electronics
+        issns: ["1077-260X", "1558-4542"]
+      - name: Laser & Photonics Reviews
+        issns: ["1863-8880", "1863-8899"]
+      - name: Photonics Research
+        issns: ["2327-9125"]
+      - name: IEEE Journal of Quantum Electronics
+        issns: ["0018-9197", "1558-1713"]
+      - name: "Light: Science & Applications"
+        issns: ["2047-7538"]
+      - name: Nature Communications
+        issns: ["2041-1723"]
+      - name: Optical Materials Express
+        issns: ["2159-3930"]
+      - name: ACS Photonics
+        issns: ["2330-4022"]
+    # Publisher hosts for DOI resolution; discovery still uses Crossref only.
+    publisher_domains: [ieeexplore.ieee.org, nature.com, www.nature.com, link.springer.com, opg.optica.org, onlinelibrary.wiley.com, pubs.acs.org]
     documentation: https://www.crossref.org/documentation/retrieve-metadata/rest-api/
 
   - id: arxiv
     name: arXiv
     kind: scholarly_api
-    enabled: true
+    enabled: false
     endpoint: https://export.arxiv.org/api/query
     api_access_policy: documented_public_api  # Applies only to this exact API endpoint.
     search_parameter: search_query
@@ -26,6 +59,20 @@ sources:
     metadata_only: false
     full_text_link: pdf_from_record
     documentation: https://info.arxiv.org/help/api/index.html
+
+  - id: pylumerical
+    name: PyLumerical Official Documentation
+    kind: seed_pages
+    enabled: true
+    allowed_domains: [lumerical.docs.pyansys.com]
+    allowed_path_prefixes: [/version/stable/examples/, /version/stable/user_guide/]
+    seed_urls:
+      - https://lumerical.docs.pyansys.com/version/stable/examples.html
+      - https://lumerical.docs.pyansys.com/version/stable/getting_started/index.html
+    follow_links: true
+    max_depth: 1
+    min_interval_seconds: 2
+    allowed_topics: [eda_automation]
 
   - id: ansys_optics
     name: Ansys Optics Knowledge Base
@@ -53,3 +100,65 @@ sources:
     api_key_env: OPENALEX_API_KEY
     metadata_only: true
     documentation: https://help.openalex.org/api/
+
+  - id: gdsfactory_docs
+    name: GDSFactory Official Documentation
+    kind: seed_pages
+    enabled: true
+    allowed_domains: [gdsfactory.github.io]
+    allowed_path_prefixes: [/gdsfactory/]
+    seed_urls:
+      - https://gdsfactory.github.io/gdsfactory/workflow/
+      - https://gdsfactory.github.io/gdsfactory/notebooks/00_geometry/
+      - https://gdsfactory.github.io/gdsfactory/notebooks/01_references/
+      - https://gdsfactory.github.io/gdsfactory/notebooks/08_pdk/
+    follow_links: false
+    max_depth: 0
+    min_interval_seconds: 2
+    allowed_topics: [eda_automation, mmi_geometry]
+
+  - id: scipy_docs
+    name: SciPy Official Optimization Tutorial
+    kind: seed_pages
+    enabled: true
+    allowed_domains: [docs.scipy.org]
+    allowed_path_prefixes: [/doc/scipy/tutorial/]
+    seed_urls:
+      - https://docs.scipy.org/doc/scipy/tutorial/optimize.html
+    follow_links: false
+    max_depth: 0
+    min_interval_seconds: 2
+    allowed_topics: [optimization_algorithms]
+
+  - id: curated_books
+    name: Curated official textbooks
+    kind: curated_books
+    enabled: true
+    allowed_topics: [pic_fundamentals, simulation_solvers]
+    allowed_domains: [optics.byu.edu]
+    min_interval_seconds: 2
+    books:
+      - id: peatross_ware_physics_light_optics
+        enabled: true
+        title: Physics of Light and Optics
+        authors: [Justin Peatross, Michael Ware]
+        publisher: Brigham Young University
+        edition: rolling official PDF; verify edition during review
+        content_scope: full_book
+        download_url: https://optics.byu.edu/docs/OpticsBook.pdf
+        rights_url: https://optics.byu.edu/textbook
+        rights_status: needs_review  # Free study access is not automatic RAG permission.
+      - id: okamoto_fundamentals_optical_waveguides
+        enabled: false  # Target title; no authorized full-text URL configured.
+        title: Fundamentals of Optical Waveguides
+        authors: [Katsunari Okamoto]
+        publisher: Elsevier
+        isbn: ['9780128156018']
+        landing_url: https://www.sciencedirect.com/book/monograph/9780128156018/fundamentals-of-optical-waveguides
+      - id: chrostowski_hochberg_silicon_photonics_design
+        enabled: false  # Target title; no authorized full-text URL configured.
+        title: 'Silicon Photonics Design: From Devices to Systems'
+        authors: [Lukas Chrostowski, Michael Hochberg]
+        publisher: Cambridge University Press
+        isbn: ['9781107085459']
+        landing_url: https://www.cambridge.org/core/books/silicon-photonics-design/BF3CF13E8542BCE67FD2BBC7104ECEAB

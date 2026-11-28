@@ -12,18 +12,40 @@ log = logging.getLogger(__name__)
 
 class SearchMixin:
     def _discover_crossref(self, source: dict, query: str, limit: int) -> list[dict]:
-        url = source["endpoint"] + "?" + urllib.parse.urlencode({source["search_parameter"]: query, "rows": min(limit, source["max_results_per_request"])})
-        data, _, _ = self._fetch(url, source)
-        items = json.loads(data)["message"]["items"]
         records = []
-        for item in items:
-            kind = {"journal-article": "journal_article", "proceedings-article": "conference_paper"}.get(item.get("type"))
-            if not kind:
-                continue
-            parts = item.get("published", {}).get("date-parts", [[]])[0]
-            retracted = any(update.get("type") == "retraction" for update in item.get("update-to", []))
-            records.append({"title": (item.get("title") or [""])[0], "abstract": BeautifulSoup(item.get("abstract", ""), "html.parser").get_text(" ", strip=True), "url": item.get("URL", ""), "doi": item.get("DOI", ""), "year": parts[0] if parts else None, "citation_count": item.get("is-referenced-by-count"), "publisher": item.get("publisher", ""), "container_title": (item.get("container-title") or [""])[0], "document_type": kind, "is_retracted": retracted, "metadata_only": True})
-        return records
+        journals = source.get("journals", [])
+        # Query each journal separately, then verify the returned ISSNs as well.
+        if not journals:
+            return records
+        for journal in journals:
+            params = {source["search_parameter"]: query,
+                      "rows": min(max(1, limit // len(journals)), source["max_results_per_request"]),
+                      "filter": "type:journal-article,issn:" + journal["issns"][0]}
+            url = source["endpoint"] + "?" + urllib.parse.urlencode(params)
+            data, _, _ = self._fetch(url, source)
+            for item in json.loads(data)["message"]["items"]:
+                if item.get("type") != "journal-article" or not item.get("DOI"):
+                    continue
+                if not set(item.get("ISSN", [])) & set(journal["issns"]):
+                    continue
+                parts = item.get("published", {}).get("date-parts", [[]])[0]
+                retracted = any(u.get("type") == "retraction" for u in item.get("update-to", []))
+                records.append({
+                    "title": (item.get("title") or [""])[0],
+                    "abstract": BeautifulSoup(item.get("abstract", ""), "html.parser").get_text(" ", strip=True),
+                    "url": item.get("URL") or "https://doi.org/" + item["DOI"],
+                    "doi": item["DOI"], "issn": item.get("ISSN", []),
+                    "journal_allowlisted": True, "collection_policy": "publisher_only_v1",
+                    "year": parts[0] if parts else None,
+                    "citation_count": item.get("is-referenced-by-count"),
+                    "publisher": item.get("publisher", ""),
+                    "container_title": (item.get("container-title") or [journal["name"]])[0],
+                    "document_type": "journal_article", "is_retracted": retracted,
+                    "publisher_links": item.get("link", []),
+                    "publisher_landing_url": (item.get("resource") or {}).get("primary", {}).get("URL", ""),
+                    "licenses": item.get("license", []), "metadata_only": False,
+                })
+        return list({r["doi"].lower(): r for r in records}.values())
 
     def _discover_arxiv(self, source: dict, query: str, limit: int) -> list[dict]:
         expression = query if query.startswith("all:") else " AND ".join("all:" + word for word in query.split())
@@ -58,7 +80,10 @@ class SearchMixin:
         return records
 
     def _discover_pages(self, source: dict) -> list[dict]:
-        queue = [(url, 0) for url in source["seed_urls"]]
+        seeds = source["seed_urls"]
+        queue = [(url, 0) for url in seeds]
+        prefixes = source.get("allowed_path_prefixes")
+        policy = {**source, "allowed_fetch_domains": source["allowed_domains"]}
         seen: set[str] = set()
         records = []
         while queue:
@@ -67,10 +92,16 @@ class SearchMixin:
                 continue
             seen.add(url)
             parsed_url = urllib.parse.urlparse(url)
-            if parsed_url.hostname not in source["allowed_domains"] or "/articles/" not in parsed_url.path:
+            if parsed_url.hostname not in source["allowed_domains"]:
+                continue
+            if prefixes is None and "/articles/" not in parsed_url.path:
+                continue
+            if prefixes is not None and url not in seeds and not (
+                parsed_url.path.startswith(tuple(prefixes)) and parsed_url.path.endswith(".html")
+            ):
                 continue
             try:
-                data, mime, final_url = self._fetch(url, source)
+                data, mime, final_url = self._fetch(url, policy)
             except SourceAccessDenied as exc:
                 log.warning("Stopping page crawl for %s: %s", parsed_url.hostname, exc)
                 break

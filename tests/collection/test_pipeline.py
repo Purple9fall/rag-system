@@ -30,6 +30,8 @@ class PipelineTest(unittest.TestCase):
             root = Path(temp)
             config.update(root=root, raw_dir=root / "raw", manifest_file=root / "metadata/documents.jsonl", collection_log_file=root / "metadata/collection_log.jsonl")
             config["sources"] = [config["sources"][1]]
+            config["sources"][0]["enabled"] = True
+            config["constraints"]["eligibility"]["document_types"].append("preprint")
             collector = FakeCollector(config)
             self.assertEqual(collector.run(["sin_platform"])["saved"], 1)
             entry = json.loads(config["manifest_file"].read_text().splitlines()[0])
@@ -44,6 +46,8 @@ class PipelineTest(unittest.TestCase):
             root = Path(temp)
             config.update(root=root, raw_dir=root / "raw", manifest_file=root / "metadata/documents.jsonl", collection_log_file=root / "metadata/collection_log.jsonl")
             config["sources"] = [config["sources"][1]]
+            config["sources"][0]["enabled"] = True
+            config["constraints"]["eligibility"]["document_types"].append("preprint")
             collector = FakeCollector(config)
             collector.run(["pic_fundamentals", "sin_platform"])
             self.assertTrue(any((root / "raw/pic_fundamentals").rglob("*.pdf")))

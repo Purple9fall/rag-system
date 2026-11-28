@@ -17,6 +17,7 @@ topic_relevance:
 source_authority:
   peer_reviewed_points: 20
   official_documentation_points: 20
+  curated_book_points: 20  # Source authority, not proof of peer review.
   preprint_points: 12
   other_points: 5
 

@@ -1,0 +1,254 @@
+% !TeX program = xelatex
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T5]{fontenc}
+  \usepackage[vietnamese]{babel}
+\else
+  \usepackage{fontspec}
+  \setmainfont{Noto Sans}
+  \setsansfont{Noto Sans}
+\fi
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+
+\definecolor{Ink}{HTML}{172B4D}
+\definecolor{Blue}{HTML}{2457A6}
+\definecolor{HeaderBlue}{HTML}{3338B5}
+\definecolor{FooterBlue}{HTML}{1D226C}
+\definecolor{Muted}{HTML}{5E6C84}
+\definecolor{Pale}{HTML}{EEF3F8}
+\setbeamercolor{normal text}{fg=Ink,bg=white}
+\setbeamercolor{frametitle}{fg=white,bg=HeaderBlue}
+\setbeamercolor{footlinebar}{fg=white,bg=FooterBlue}
+\setbeamercolor{structure}{fg=Blue}
+\setbeamercolor{block title}{fg=white,bg=Blue}
+\setbeamercolor{block body}{fg=Ink,bg=Pale}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip
+  \begin{beamercolorbox}[wd=\paperwidth,ht=0.82cm,dp=0.23cm,leftskip=1.05cm]{frametitle}
+    \usebeamerfont{frametitle}\insertframetitle
+  \end{beamercolorbox}%
+}
+\setbeamertemplate{footline}{%
+  \begin{beamercolorbox}[wd=\paperwidth,ht=0.38cm,dp=0.14cm,leftskip=1.05cm,rightskip=1.05cm]{footlinebar}
+    \scriptsize RAG cho PIC\hfill\insertframenumber/\inserttotalframenumber
+  \end{beamercolorbox}%
+}
+\setbeamersize{text margin left=1.05cm,text margin right=1.05cm}
+\setbeamerfont{frametitle}{size=\Large,series=\bfseries}
+\setbeamertemplate{itemize item}{\color{Blue}\raisebox{0.15ex}{\tiny$\blacktriangleright$}}
+\newcommand{\flowstep}[2]{{\color{Blue}\bfseries #1}\quad #2}
+
+\title{Data Crawl Automation cho Photonic IC}
+\subtitle{Thu thập, sàng lọc và kiểm tra tài liệu}
+\author{Intern Project: Agentic AI for EDA Automation of PIC}
+\date{26/11/2026}
+
+\begin{document}
+
+\begin{frame}{Data Crawl Automation cho Photonic IC}
+  \begin{center}
+    {\LARGE\bfseries Tự động thu thập tài liệu\\cho Photonic IC}\par
+    \vspace{0.55cm}
+    {\large\color{Blue}Thu thập $\rightarrow$ Sàng lọc $\rightarrow$ Kiểm tra và duyệt}\par
+  \end{center}
+\end{frame}
+
+\begin{frame}{Quy trình crawl tự động}
+  \vspace{0.25cm}
+  \begin{center}
+    {\Large\color{Blue}Cấu hình nguồn và topic}\par
+    \vspace{0.17cm}{\large$\Downarrow$}\par
+    {\Large\color{Blue}Tìm tài liệu qua API và website}\par
+    \vspace{0.17cm}{\large$\Downarrow$}\par
+    {\Large\color{Blue}Lọc điều kiện và chấm điểm liên quan}\par
+    \vspace{0.17cm}{\large$\Downarrow$}\par
+    {\Large\color{Blue}Loại trùng và tải toàn văn khi có thể}\par
+    \vspace{0.17cm}{\large$\Downarrow$}\par
+    {\Large\color{Blue}Lưu PDF/HTML và metadata JSONL}
+  \end{center}
+\end{frame}
+
+\begin{frame}{Kiến trúc tổng thể}
+  \centering
+  \begin{tikzpicture}[
+    box/.style={draw=Blue, fill=Pale, rounded corners=3pt,
+      line width=0.7pt, align=center, font=\scriptsize,
+      text width=3cm, inner sep=5pt},
+    link/.style={-{Stealth[length=1.8mm]}, draw=Blue, line width=0.8pt},
+    labeltext/.style={font=\tiny, text=Muted, inner sep=2pt}
+  ]
+    \node[box, minimum height=1.1cm] (config) at (-4.6,1.25) {
+      \textbf{Cấu hình YAML}\\[3pt]
+      Nguồn, topic, điều kiện\\và cách chấm điểm};
+    \node[box, minimum height=1.1cm] (sources) at (-4.6,-1.25) {
+      \textbf{Nguồn bên ngoài}\\[3pt]
+      Crossref, arXiv, Ansys Optics};
+    \node[box, minimum height=0.9cm] (entry) at (0,2.05) {
+      \textbf{Lệnh thực thi}\\[3pt]
+      \texttt{collect\_data.py}};
+    \node[box, text width=3.3cm, minimum height=1.7cm,
+      draw=Blue, line width=1pt] (core) at (0,0) {
+      \textbf{Collection Core}\\[3pt]
+      \texttt{pipeline.py}\\[3pt]
+      Tìm kiếm, tải, lọc\\chấm điểm và loại trùng};
+    \node[box, minimum height=1.5cm] (storage) at (4.6,0) {
+      \textbf{Lưu trữ}\\[3pt]
+      \texttt{data/raw/}: PDF, HTML\\
+      \texttt{data/metadata/}:\\manifest và log};
+    \node[box, minimum height=1.1cm] (review) at (4.6,-2.25) {
+      \textbf{Kiểm tra và duyệt}\\[3pt]
+      {\fontsize{7}{9}\selectfont\texttt{review\_collection.py}\\
+      \texttt{intake\_review.py}}};
+    \draw[link] (entry.south) -- node[labeltext,right] {khởi chạy} (core.north);
+    \draw[link] (config.east) -- (-2.25,1.25) |- (core.north west);
+    \draw[link] (sources.east) -- (-2.25,-1.25) |- (core.south west);
+    \draw[link] (core.east) -- node[labeltext,above] {ghi dữ liệu} (storage.west);
+    \draw[{Stealth[length=1.8mm]}-{Stealth[length=1.8mm]}, draw=Blue, line width=0.8pt]
+      (storage.south) -- node[labeltext,right] {đọc / cập nhật} (review.north);
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{11 nhóm tài liệu cần thu thập}
+  \vspace{0.08cm}
+  {\footnotesize
+  \renewcommand{\arraystretch}{1.13}
+  \begin{tabularx}{\textwidth}{|>{\centering\arraybackslash}p{0.42cm}|>{\raggedright\arraybackslash}p{3.35cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \color{Blue}\bfseries STT & \color{Blue}\bfseries Nhóm tài liệu & \color{Blue}\bfseries Nội dung cần thu thập\\[0.12cm]
+    \hline
+    1 & Photonic IC Fundamentals & Kiến trúc PIC, waveguide, lan truyền, mode\\ \hline
+    2 & MMI Coupler Theory & Giao thoa đa mode, self-imaging, beat length, MMI 2x2\\ \hline
+    3 & SiN Material \& Platform & SiN, chiết suất, substrate, BOX, PDK\\ \hline
+    4 & MMI Geometry Design & Width, length, taper, khoảng cách port, phương trình\\ \hline
+    5 & Electromagnetic Solvers & Maxwell, FDTD, EME, varFDTD, mode solver\\ \hline
+    6 & Ansys Lumerical Docs & MODE/FDTD, setup, monitor, port, script\\ \hline
+    7 & S-Parameters \& Metrics & S21, S31, insertion loss, imbalance, bandwidth\\ \hline
+    8 & Python EDA Automation & Lumerical API, GDSFactory, geometry, sweep\\ \hline
+    9 & Optimization Algorithms & DOE, sweep, Bayesian, đa mục tiêu\\ \hline
+    10 & Surrogate Modeling & Regression, Gaussian Process, neural surrogate, MAE/RMSE/$R^2$\\ \hline
+    11 & Fabrication-aware Design & Sai lệch width/thickness, etch bias, tolerance, PDK\\ \hline
+  \end{tabularx}
+  }
+\end{frame}
+
+\begin{frame}{Điều kiện thu thập chung}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+      {\large\color{Blue}\bfseries Chọn tài liệu}\par\vspace{0.15cm}
+      \begin{itemize}\setlength\itemsep{0.4em}
+        \item Tiếng Anh; bài báo, hội nghị, preprint hoặc tài liệu kỹ thuật.
+        \item Có tiêu đề, abstract/nội dung và khớp chủ đề.
+        \item Không giới hạn năm xuất bản.
+      \end{itemize}
+      \vspace{0.3cm}
+      {\large\color{Blue}\bfseries Chất lượng}\par\vspace{0.15cm}
+      \begin{itemize}\setlength\itemsep{0.4em}
+        \item Nội dung tối thiểu 500 ký tự.
+        \item Loại file hỏng, tài liệu bị rút và phiên bản trùng.
+      \end{itemize}
+    \column{0.48\textwidth}
+      {\large\color{Blue}\bfseries Tải toàn văn}\par\vspace{0.15cm}
+      \begin{itemize}\setlength\itemsep{0.4em}
+        \item Nhận PDF hoặc HTML, tối đa 50 MB.
+        \item Không tải nội dung cần đăng nhập hoặc trả phí.
+      \end{itemize}
+      \vspace{0.3cm}
+      {\large\color{Blue}\bfseries Loại trùng}\par\vspace{0.15cm}
+      \begin{itemize}\setlength\itemsep{0.4em}
+        \item Đối chiếu DOI, arXiv ID và URL.
+      \end{itemize}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Ba nguồn crawl đang bật}
+  \vspace{0.2cm}
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\textwidth}{|>{\bfseries\color{Blue}}p{2.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    Nguồn & \textbf{Cách thu thập và đầu ra}\\ \hline
+    Crossref & Tìm bài theo từ khóa và lấy DOI, tiêu đề, abstract, năm, số trích dẫn. Hiện chỉ lưu metadata, không tải PDF.\\ \hline
+    arXiv & Tìm preprint qua API Atom. Khi bản ghi phù hợp và URL được phép, tải PDF về \texttt{data/raw/}.\\ \hline
+    Ansys Optics & Theo seed URL và liên kết cùng domain để thu thập trang HTML về Lumerical; chỉ dùng cho các topic kỹ thuật được cấu hình. Host có thể trả 403.\\ \hline
+  \end{tabularx}
+\end{frame}
+
+\begin{frame}{Đầu ra của quá trình crawl}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.46\textwidth}
+      {\Large\color{Blue}\bfseries Tài liệu toàn văn}\par\vspace{0.3cm}
+      \begin{itemize}\setlength\itemsep{0.5em}
+        \item PDF từ arXiv, HTML từ Ansys khi truy cập được.
+        \item Lưu theo topic trong \texttt{data/raw/}.
+        \item Là đầu vào để xử lý nội dung về sau.
+      \end{itemize}
+    \column{0.50\textwidth}
+      {\Large\color{Blue}\bfseries Metadata}\par\vspace{0.3cm}
+      \begin{itemize}\setlength\itemsep{0.5em}
+        \item Tiêu đề, nguồn, topic, DOI nếu có.
+        \item Đường dẫn file khi có toàn văn.
+        \item Lưu tại \texttt{data/metadata/}\allowbreak\texttt{documents.jsonl}.
+      \end{itemize}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Data validation: kiểm tra và duyệt tài liệu}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+      {\large\color{Blue}\bfseries Kiểm tra tự động}\par\vspace{0.2cm}
+      {\small\texttt{intake\_review.py}}
+      \begin{itemize}\setlength\itemsep{0.35em}
+        \item Kiểm tra tiêu đề, nguồn, năm và file toàn văn.
+        \item Phát hiện file thiếu, đường dẫn sai, PDF sai định dạng.
+        \item Gợi ý cần duyệt hoặc từ chối, kèm lý do.
+      \end{itemize}
+    \column{0.48\textwidth}
+      {\large\color{Blue}\bfseries Người duyệt quyết định}\par\vspace{0.2cm}
+      {\small\texttt{review\_collection.py}}
+      \begin{itemize}\setlength\itemsep{0.35em}
+        \item Liệt kê bản ghi và phát hiện file trùng bằng SHA-256.
+        \item Chọn accepted / needs\_review / rejected.
+        \item Ghi trạng thái, người duyệt, thời gian và ghi chú vào manifest.
+      \end{itemize}
+  \end{columns}
+  \vspace{0.35cm}
+  {\color{Blue}Kiểm tra kỹ thuật hỗ trợ người duyệt; không tự xác nhận độ tin cậy học thuật.}
+\end{frame}
+
+\begin{frame}{Sau crawl: nạp dữ liệu và truy xuất}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+      {\Large\color{Blue}\bfseries 1. Nạp dữ liệu}\par\vspace{0.3cm}
+      \begin{itemize}\setlength\itemsep{0.5em}
+        \item Đọc PDF/HTML, trích xuất nội dung.
+        \item Chia đoạn và tạo embedding.
+      \end{itemize}
+    \column{0.48\textwidth}
+      {\Large\color{Blue}\bfseries 2. Truy xuất}\par\vspace{0.3cm}
+      \begin{itemize}\setlength\itemsep{0.5em}
+        \item Nhận câu hỏi, lọc theo metadata.
+        \item Tìm bằng từ khóa và ngữ nghĩa; xếp hạng lại.
+        \item Dùng đoạn liên quan để sinh câu trả lời có dẫn nguồn.
+      \end{itemize}
+  \end{columns}
+  \vspace{0.45cm}
+  {\color{Blue}\textbf{Bước triển khai tiếp theo:} nạp một topic mẫu và kiểm chứng kết quả truy xuất.}
+\end{frame}
+
+\begin{frame}{Công việc tiếp theo}
+  \vspace{0.25cm}
+  \begin{itemize}\setlength\itemsep{0.8em}
+    \item \textbf{Chunking:} chia tài liệu đã thu thập thành các đoạn phù hợp để truy xuất.
+    \item \textbf{Embedding:} tạo biểu diễn vector cho từng đoạn và kiểm tra chất lượng.
+    \item \textbf{Indexing:} lập chỉ mục các đoạn để hoàn thành luồng ingestion.
+    \item \textbf{EDA Automation:} bắt đầu tìm hiểu API, scripting và quy trình tự động hóa thiết kế PIC.
+  \end{itemize}
+\end{frame}
+
+\end{document}

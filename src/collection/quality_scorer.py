@@ -6,7 +6,7 @@ def score_record(record: dict, topic: dict, rules: dict) -> int:
     title = record.get("title", "")
     abstract = record.get("abstract", "")
     body = record.get("body", "")
-    core = topic["core_terms"]
+    core = topic.get("book_core_terms", topic["core_terms"]) if record["document_type"] == "book" else topic["core_terms"]
     if rules["topic_relevance"]["require_core_term"] and not _matches(
         " ".join((title, abstract, body)), core
     ):
@@ -27,6 +27,7 @@ def score_record(record: dict, topic: dict, rules: dict) -> int:
     kind = record["document_type"]
     score += (
         authority["official_documentation_points"] if kind == "technical_documentation"
+        else authority.get("curated_book_points", 20) if kind == "book"
         else authority["preprint_points"] if kind == "preprint"
         else authority["peer_reviewed_points"]
     )

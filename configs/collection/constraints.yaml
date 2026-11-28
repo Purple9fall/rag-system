@@ -1,7 +1,7 @@
 version: 1
 eligibility:
   languages: [en]
-  document_types: [journal_article, conference_paper, preprint, technical_documentation]
+  document_types: [journal_article, technical_documentation, book]
   # No publication-year floor: foundational PIC papers may be old.
   published_from_year: null
   published_through_year: null
@@ -42,11 +42,19 @@ automatic_validation:
     - Society of Photo-Optical Instrumentation Engineers
   # Official documentation sources are trusted by source ID and their URL
   # domain allowlist in sources.yaml.
-  trusted_documentation_sources: [ansys_optics]
+  trusted_documentation_sources: [ansys_optics, pylumerical, gdsfactory_docs, scipy_docs]
   require_doi_for_scholarly: true
+  require_publisher_article_type: true
   require_full_text: true
 
 deduplication:
   identity_order: [doi, arxiv_id, canonical_url, sha256]
   normalize_doi: true
   normalize_urls: true
+
+books:
+  max_pages: 1500
+  screening_pages: 30  # Sample for relevance; ingestion extracts the full book.
+  minimum_selection_score: 25
+  minimum_acceptance_score: 60
+  require_rights_review: true
