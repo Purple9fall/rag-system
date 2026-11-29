@@ -10,7 +10,9 @@ API học thuật / trang tài liệu ──► tìm kiếm, lọc, chấm đi�
                               ──► data/raw/<topic>/ + data/metadata/*.jsonl
 
                          INGEST
- file ──► parser (Docling → Unstructured → Tika, có fallback)
+ PDF / HTML / Office / text
+      ──► parser (Docling → Unstructured → Tika, có fallback)
+      ──► văn bản trung gian Markdown trong bộ nhớ
       ──► chunk (MarkdownNodeParser → SentenceSplitter, LlamaIndex)
       ──► encode (dense bge-m3 + sparse BM25)
       ──► PostgreSQL: documents + chunks (metadata, nội dung)
@@ -36,6 +38,8 @@ Phân vai hai database:
 | Qdrant | Dense vector, sparse vector, payload `doc_id` | Tầng 2 (hybrid search) |
 
 `chunks.id` trong PostgreSQL trùng với point id trong Qdrant.
+
+Crawler lưu file gốc theo định dạng lấy được, thường là PDF hoặc HTML; pipeline ingestion không yêu cầu lưu thêm bản `.md`. `parse_file` dùng Docling, Unstructured hoặc Tika để trích xuất nội dung; Docling xuất kết quả dạng Markdown trong bộ nhớ. Sau đó `MarkdownNodeParser` tách theo heading và `SentenceSplitter` chia thành các chunk. Vì vậy PDF và HTML vẫn có thể đi vào chunking trực tiếp.
 
 ## Cấu trúc thư mục
 
@@ -141,6 +145,8 @@ Crawler tìm toàn văn trực tiếp từ nhà xuất bản, chỉ nhận domai
 
 Abstract được lưu để review/tra cứu, vẫn là `needs_review` và không được ingestion coi là toàn văn. Nếu không có abstract/body thì ứng viên không vượt qua điều kiện hiện tại. Chạy lại sẽ bổ sung nội dung cho Crossref metadata cũ; file thuộc policy mới được dùng lại. Không tự xóa dữ liệu arXiv đã tải trước đây.
 
+Với bản ghi Crossref, manifest có thêm `abstract_relevance_score` (0–100), `abstract_relevance_band`, `abstract_relevance_reasons`, `access_status`, `acquisition_recommendation` và `acquisition_recommendation_reason`. Điểm abstract cộng 70 điểm nếu có ít nhất một core term, tối đa 30 điểm theo tỷ lệ context terms khớp, rồi trừ điểm nếu abstract có exclude term. Ngưỡng đề xuất cấu hình tại `scoring.abstract_screening.seek_full_text_threshold`. Đây là tín hiệu liên quan chủ đề, độc lập với điểm chất lượng tổng thể và allowlist journal. `seek_legal_access` chỉ đề xuất tìm bản toàn văn qua con đường hợp pháp khi abstract đạt ngưỡng, journal được allowlist và có DOI; hệ thống không tự vượt paywall. `already_retrieved` nghĩa là đã lấy được toàn văn; `open_access_evidence_unavailable` nghĩa là có dấu hiệu giấy phép mở nhưng crawler chưa lấy được file; `unknown` nghĩa là chưa xác định được trạng thái truy cập, không khẳng định bài bị khóa. Tài liệu `abstract_only` vẫn không được ingestion.
+
 Tài liệu PDF/HTML được lưu ở `data/raw/<topic>/`; `pic_fundamentals` có thêm các thư mục `architecture`, `waveguides`, `propagation`, `modes`, `mode_interaction`. Metadata và log từng lượt nằm ở `data/metadata/documents.jsonl` và `data/metadata/collection_log.jsonl`. Hai file JSONL chỉ xuất hiện sau khi chạy thật. Kiểm tra kết quả bằng:
 
 Một lượt chạy tất cả topic không bảo đảm mọi thư mục raw đều có file: còn phụ thuộc độ phủ journal, mức liên quan, điểm và truy cập nguồn. Coverage chỉ đếm bản ghi toàn văn mới nhất theo identity/topic, không đếm abstract.
@@ -159,7 +165,7 @@ python scripts/ingest.py --collection --topic pic_fundamentals
 python scripts/query.py 'What is an optical waveguide mode?' --collection --topic pic_fundamentals
 ```
 
-`ingest.py --collection` chỉ nạp bản ghi có `review_status: accepted` và `file_path` trong manifest. Bản ghi `needs_review`, `rejected` hoặc cũ không có trạng thái sẽ bị bỏ qua, đồng thời được đếm ở `not_accepted`. Bỏ `--topic` để nạp tất cả topic. Lịch trong `settings.yaml` chưa được nối với scheduler; các lệnh crawl hiện chạy thủ công.
+`ingest.py --collection` chỉ nạp bản ghi có `review_status: accepted` và `file_path` trong manifest. Bản ghi `needs_review`, `rejected`, `abstract_only` hoặc cũ không có trạng thái sẽ bị bỏ qua, đồng thời được đếm ở `not_accepted`. PDF/HTML được parser trích xuất trực tiếp; nội dung trích xuất chuyển thành Markdown trong bộ nhớ trước khi chunking, không cần bước chuyển file sang `.md`. Bỏ `--topic` để nạp tất cả topic. Lịch trong `settings.yaml` chưa được nối với scheduler; các lệnh crawl hiện chạy thủ công.
 
 Mỗi dòng của bộ đánh giá JSONL cần `question` và `relevant_files` (danh sách tên file từ manifest), có thể thêm `topic_id`. Ví dụ:
 

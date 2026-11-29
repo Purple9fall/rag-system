@@ -39,7 +39,7 @@ class PublisherMixin:
         abstract = record.get('abstract', '')
         abstract_url = source['endpoint'] + '/' + doi
         record.update(content_scope='metadata_only', metadata_only=True,
-                      document_version='unknown')
+                      document_version='unknown', access_status='unknown')
         record['retrieval_errors'] = []
         pdf_links = []
         # A Crossref TDM link alone does not establish permission to fetch full text.
@@ -67,6 +67,7 @@ class PublisherMixin:
                     raise ValueError('Landing page is not on an allowed publisher domain')
                 complete, oa = self._read_publisher_page(record, data, mime, final_url, doi, oa, pdf_links)
                 if complete:
+                    record['access_status'] = 'full_text_retrieved'
                     return
                 # A valid publisher page was reached. No need to resolve DOI again.
                 break
@@ -87,13 +88,16 @@ class PublisherMixin:
                     data, mime, final_url = self._fetch(url, policy)
                     if publisher_url(final_url, domains) and mime == 'application/pdf' and data.startswith(b'%PDF-'):
                         record.update(content=data, extension='.pdf', metadata_only=False,
-                                      content_scope='full_text', document_version='published', source_url=final_url)
+                                      content_scope='full_text', document_version='published', source_url=final_url,
+                                      access_status='full_text_retrieved')
                         return
                 except (OSError, ValueError, SourceAccessDenied) as exc:
                     record['retrieval_errors'].append(str(exc))
         abstract = record.get('abstract', '')
         if abstract:
             self._set_html(record, abstract, 'abstract_only', record.get('abstract_source_url', abstract_url))
+        if record.get('content_scope') != 'full_text':
+            record['access_status'] = 'open_access_evidence_unavailable' if oa else 'unknown'
 
     def _read_publisher_page(self, record, data, mime, final_url, doi, oa, pdf_links):
         abstract = record.get('abstract', '')
@@ -136,13 +140,15 @@ class PublisherMixin:
             body = '\n\n'.join(n.get_text(' ', strip=True) for n in sections)
             if oa and page_doi and len(sections) >= 2 and len(body) >= self.constraints['quality']['min_body_characters']:
                 self._set_html(record, body, 'full_text', final_url)
+                record['access_status'] = 'full_text_retrieved'
                 return True, oa
             pdf = meta('citation_pdf_url')
             if pdf and page_doi:
                 pdf_links.append(urljoin(final_url, pdf))
         elif mime == 'application/pdf' and oa and data.startswith(b'%PDF-'):
             record.update(content=data, extension='.pdf', metadata_only=False,
-                          content_scope='full_text', document_version='published', source_url=final_url)
+                          content_scope='full_text', document_version='published', source_url=final_url,
+                          access_status='full_text_retrieved')
             return True, oa
         return False, oa
 

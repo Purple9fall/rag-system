@@ -15,6 +15,7 @@ from .publisher import PublisherMixin
 from .deduplicator import identity as record_identity, load_existing
 from .relevance_filter import valid_record
 from .quality_scorer import score_record
+from .abstract_screening import assess_abstract
 from .auto_validation import validate_automatically
 from .metadata import append_jsonl
 from .coverage_checker import topic_coverage
@@ -104,6 +105,10 @@ class Collector(Downloader, SearchMixin, PublisherMixin, BooksMixin):
                                     break
                                 self._prepare_publisher_record(record, source)
                                 existing.pop(record_identity(record), None)
+                            record.update(assess_abstract(
+                                record, topic,
+                                self.config['scoring']['abstract_screening'], source,
+                            ))
                         if not valid_record(record, topic, self.constraints):
                             stats["rejected"] += 1
                             continue

@@ -40,3 +40,8 @@ recency:
 selection:
   minimum_score: 55
   sort_by: [score_desc, published_date_desc]
+
+abstract_screening:
+  # A topical-fit signal, independent of publisher trust and the overall quality score.
+  seek_full_text_threshold: 45
+  excluded_term_penalty: 35
