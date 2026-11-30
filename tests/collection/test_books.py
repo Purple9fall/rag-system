@@ -10,7 +10,7 @@ def book_source(c):
     return next(s for s in c.config['sources'] if s['id'] == 'curated_books')
 
 
-def test_books_extract_and_require_review():
+def test_books_extract_and_record_rights_warning():
     c = Collector()
     s = book_source(c)
     c._fetch = lambda *args: (b'%PDF-1.7\nfixture', 'application/pdf', s['books'][0]['download_url'])
@@ -21,11 +21,13 @@ def test_books_extract_and_require_review():
     r = records[0]
     assert r['page_count'] == 1
     assert r['content_scope'] == 'full_book'
-    assert validate_automatically(r, s, 100, c.constraints, True)[0] == 'needs_review'
+    decision, reasons = validate_automatically(r, s, 100, c.constraints, True)
+    assert decision == 'accepted'
+    assert 'book reuse rights require review' in reasons
     r['rights_status'] = 'approved'
     assert validate_automatically(r, s, 100, c.constraints, True)[0] == 'accepted'
     r['content_scope'] = 'sample_excerpt'
-    assert validate_automatically(r, s, 100, c.constraints, True)[0] == 'needs_review'
+    assert validate_automatically(r, s, 100, c.constraints, True)[0] == 'accepted'
 
 
 def test_books_reject_fake_pdf():
@@ -35,7 +37,7 @@ def test_books_reject_fake_pdf():
         c._discover_books(book_source(c))
 
 
-def test_book_pipeline_saves_reviewable_file(tmp_path):
+def test_book_pipeline_saves_file_with_rights_warning(tmp_path):
     c = Collector()
     s = book_source(c)
     c.config['sources'] = [s]
@@ -45,5 +47,5 @@ def test_book_pipeline_saves_reviewable_file(tmp_path):
     with patch('collection.books.PdfReader', return_value=reader):
         result = c.run(['pic_fundamentals'])
     assert result['downloaded'] == 1
-    assert result['needs_review'] == 1
-    assert result['auto_accepted'] == 0
+    assert result['needs_review'] == 0
+    assert result['auto_accepted'] == 1

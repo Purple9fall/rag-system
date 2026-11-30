@@ -137,15 +137,15 @@ python scripts/collect_data.py --topic mmi_coupler --topic mmi_geometry  # nhi�
 python scripts/collect_data.py                                      # cả 11 topic
 ```
 
-Kết quả JSON: `discovered` là số ứng viên; `selected` là số đạt bộ lọc và điểm; `saved` là số bản ghi/topic được lưu; `downloaded` là số file nội dung được xử lý (gồm cả HTML abstract, không đồng nghĩa toàn văn); `skipped` là số bỏ qua; `failed` là lỗi discovery/download không xử lý được. `auto_accepted`, `needs_review`, `rejected` mô tả quyết định validation. `--dry-run` vẫn truy cập mạng và xử lý trong bộ nhớ nhưng không ghi file. Lỗi truy cập nhà xuất bản có thể được xử lý bằng abstract nên không nhất thiết tăng `failed`; xem `retrieval_errors` trong metadata.
+Kết quả JSON: `discovered` là số ứng viên; `selected` là số đạt bộ lọc và điểm; `saved` là số bản ghi/topic được lưu; `downloaded` là số file nội dung được xử lý (gồm cả HTML abstract, không đồng nghĩa toàn văn); `skipped` là số bỏ qua; `failed` là lỗi discovery/download không xử lý được. `auto_accepted` là số bản ghi được gán `accepted` tự động; `rejected` là số bị loại. `--dry-run` vẫn truy cập mạng và xử lý trong bộ nhớ nhưng không ghi file. Lỗi truy cập nhà xuất bản có thể được xử lý bằng abstract nên không nhất thiết tăng `failed`; xem `retrieval_errors` trong metadata.
 
-**Chính sách journal hiện tại.** Crossref tìm và kiểm tra ISSN theo 14 journal trong `configs/collection/sources.yaml`. Bốn journal bổ sung là Light: Science & Applications, Nature Communications, Optical Materials Express và ACS Photonics. Bài chỉ được tự động chấp nhận khi có toàn văn bản xuất bản, đủ điểm và publisher xác nhận loại bài nghiên cứu hoặc review trên trang có DOI khớp. Bài thiếu chứng cứ vào `needs_review`. Các link toàn văn bổ sung do Crossref cung cấp phải ghi `content-version: vor`. Nguồn kỹ thuật có chính sách riêng. GDSFactory áp dụng cho `eda_automation` và `mmi_geometry`, còn hướng dẫn SciPy áp dụng cho `optimization_algorithms`.
+**Chính sách journal hiện tại.** Crossref tìm và kiểm tra ISSN theo 14 journal trong `configs/collection/sources.yaml`. Bốn journal bổ sung là Light: Science & Applications, Nature Communications, Optical Materials Express và ACS Photonics. Bản ghi vượt qua bộ lọc và điểm chọn được gán `accepted` tự động; thiếu chứng cứ toàn văn hoặc loại bài xuất bản vẫn được ghi trong `validation_reasons`. Các link toàn văn bổ sung do Crossref cung cấp phải ghi `content-version: vor`. Nguồn kỹ thuật có chính sách riêng. GDSFactory áp dụng cho `eda_automation` và `mmi_geometry`, còn hướng dẫn SciPy áp dụng cho `optimization_algorithms`.
 
 Crawler tìm toàn văn trực tiếp từ nhà xuất bản, chỉ nhận domain cho phép, kiểm tra robots.txt và bằng chứng giấy phép mở. Nếu không lấy được toàn văn, lấy abstract từ Crossref hoặc trang bài báo và lưu HTML có nhãn **Abstract only**. Không dùng Unpaywall; arXiv và OpenAlex mặc định tắt. Metadata có `content_scope`: `full_text`, `abstract_only` hoặc `metadata_only`, cùng `source_url`, `document_version`, `issn` và `collection_policy`.
 
-Abstract được lưu để review/tra cứu, vẫn là `needs_review` và không được ingestion coi là toàn văn. Nếu không có abstract/body thì ứng viên không vượt qua điều kiện hiện tại. Chạy lại sẽ bổ sung nội dung cho Crossref metadata cũ; file thuộc policy mới được dùng lại. Không tự xóa dữ liệu arXiv đã tải trước đây.
+Abstract được lưu với `review_status: accepted` và `content_scope: abstract_only`. Ingestion nạp abstract như nguồn kiến thức giới hạn, gắn tag `content_scope:abstract_only` để phân biệt với toàn văn. Nếu không có abstract/body thì ứng viên không vượt qua điều kiện hiện tại. Chạy lại sẽ bổ sung nội dung cho Crossref metadata cũ; file thuộc policy mới được dùng lại. Không tự xóa dữ liệu arXiv đã tải trước đây.
 
-Với bản ghi Crossref, manifest có thêm `abstract_relevance_score` (0–100), `abstract_relevance_band`, `abstract_relevance_reasons`, `access_status`, `acquisition_recommendation` và `acquisition_recommendation_reason`. Điểm abstract cộng 70 điểm nếu có ít nhất một core term, tối đa 30 điểm theo tỷ lệ context terms khớp, rồi trừ điểm nếu abstract có exclude term. Ngưỡng đề xuất cấu hình tại `scoring.abstract_screening.seek_full_text_threshold`. Đây là tín hiệu liên quan chủ đề, độc lập với điểm chất lượng tổng thể và allowlist journal. `seek_legal_access` chỉ đề xuất tìm bản toàn văn qua con đường hợp pháp khi abstract đạt ngưỡng, journal được allowlist và có DOI; hệ thống không tự vượt paywall. `already_retrieved` nghĩa là đã lấy được toàn văn; `open_access_evidence_unavailable` nghĩa là có dấu hiệu giấy phép mở nhưng crawler chưa lấy được file; `unknown` nghĩa là chưa xác định được trạng thái truy cập, không khẳng định bài bị khóa. Tài liệu `abstract_only` vẫn không được ingestion.
+Với bản ghi Crossref, manifest có thêm `abstract_relevance_score` (0–100), `abstract_relevance_band`, `abstract_relevance_reasons`, `access_status`, `acquisition_recommendation` và `acquisition_recommendation_reason`. Điểm abstract cộng 70 điểm nếu có ít nhất một core term, tối đa 30 điểm theo tỷ lệ context terms khớp, rồi trừ điểm nếu abstract có exclude term. Ngưỡng đề xuất cấu hình tại `scoring.abstract_screening.seek_full_text_threshold`. Đây là tín hiệu liên quan chủ đề, độc lập với điểm chất lượng tổng thể và allowlist journal. `seek_legal_access` chỉ đề xuất tìm bản toàn văn qua con đường hợp pháp khi abstract đạt ngưỡng, journal được allowlist và có DOI; hệ thống không tự vượt paywall. `already_retrieved` nghĩa là đã lấy được toàn văn; `open_access_evidence_unavailable` nghĩa là có dấu hiệu giấy phép mở nhưng crawler chưa lấy được file; `unknown` nghĩa là chưa xác định được trạng thái truy cập, không khẳng định bài bị khóa.
 
 Tài liệu PDF/HTML được lưu ở `data/raw/<topic>/`; `pic_fundamentals` có thêm các thư mục `architecture`, `waveguides`, `propagation`, `modes`, `mode_interaction`. Metadata và log từng lượt nằm ở `data/metadata/documents.jsonl` và `data/metadata/collection_log.jsonl`. Hai file JSONL chỉ xuất hiện sau khi chạy thật. Kiểm tra kết quả bằng:
 
@@ -158,14 +158,14 @@ tail -n 3 data/metadata/collection_log.jsonl
 
 Nguồn Ansys giữ nguyên, chỉ áp dụng cho các topic kỹ thuật đã cấu hình. HTTP 403 khiến crawler ngừng gọi host trong lượt chạy. Bộ tải tuân thủ robots.txt; không vượt đăng nhập hoặc paywall. Crossref dùng API công khai không cần key; ngoại lệ robots chỉ áp dụng đúng endpoint API, không áp dụng trang nhà xuất bản.
 
-Khi đã có file toàn văn và muốn nạp chúng vào RAG, khởi động PostgreSQL/Qdrant, chạy `scripts/init_db.py` theo hướng dẫn ở trên, rồi gọi ingestion riêng:
+Khi đã có file toàn văn hoặc abstract và muốn nạp chúng vào RAG, khởi động PostgreSQL/Qdrant, chạy `scripts/init_db.py` theo hướng dẫn ở trên, rồi gọi ingestion riêng:
 
 ```bash
 python scripts/ingest.py --collection --topic pic_fundamentals
 python scripts/query.py 'What is an optical waveguide mode?' --collection --topic pic_fundamentals
 ```
 
-`ingest.py --collection` chỉ nạp bản ghi có `review_status: accepted` và `file_path` trong manifest. Bản ghi `needs_review`, `rejected`, `abstract_only` hoặc cũ không có trạng thái sẽ bị bỏ qua, đồng thời được đếm ở `not_accepted`. PDF/HTML được parser trích xuất trực tiếp; nội dung trích xuất chuyển thành Markdown trong bộ nhớ trước khi chunking, không cần bước chuyển file sang `.md`. Bỏ `--topic` để nạp tất cả topic. Lịch trong `settings.yaml` chưa được nối với scheduler; các lệnh crawl hiện chạy thủ công.
+`ingest.py --collection` nạp bản ghi có `review_status: accepted` và `file_path` trong manifest, gồm cả `abstract_only`. Abstract được gắn tag `content_scope:abstract_only`; đó là tóm tắt bài báo, không phải bằng chứng toàn văn. Sách chưa có `rights_status: approved`, preprint và bản ghi không hợp lệ cho ingestion vẫn bị bỏ qua và đếm ở `not_accepted`. PDF/HTML được parser trích xuất trực tiếp; nội dung trích xuất chuyển thành Markdown trong bộ nhớ trước khi chunking, không cần bước chuyển file sang `.md`. Bỏ `--topic` để nạp tất cả topic. Lịch trong `settings.yaml` chưa được nối với scheduler; các lệnh crawl hiện chạy thủ công.
 
 Mỗi dòng của bộ đánh giá JSONL cần `question` và `relevant_files` (danh sách tên file từ manifest), có thể thêm `topic_id`. Ví dụ:
 
@@ -212,22 +212,7 @@ Response gồm `answer`, `stats` (số tài liệu sau filter, số chunk hybrid
 
 ## Validation tự động tài liệu đã thu thập
 
-Crawler gán `review_status` tự động. Tài liệu đủ điểm (mặc định từ 70), có toàn văn và khớp chính sách nguồn được gán `accepted`; tài liệu chưa đủ bằng chứng như preprint, metadata-only hoặc nhà xuất bản chưa allowlist được gán `needs_review` và không đưa vào RAG. Ứng viên dưới điểm tối thiểu hoặc sai điều kiện chủ đề bị loại khỏi manifest. Lý do và phiên bản policy được lưu trong `validation_reasons` và `validation_policy_version`.
-
-Journal allowlist nằm ở `sources.yaml`; ngưỡng điểm và chính sách validation ở `constraints.yaml`. Bài Crossref phải qua ISSN allowlist trước, có toàn văn và đủ điểm mới được tự chấp nhận. Abstract luôn cần review; ingestion bỏ qua abstract kể cả khi được duyệt thủ công, vì luồng RAG hiện chưa phân biệt bằng chứng abstract. Citation vẫn chỉ cộng điểm. Dữ liệu cũ không được tự động xóa hoặc chuyển sang chính sách mới hàng loạt.
-
-Có thể dùng CLI review thủ công như công cụ kiểm tra/ghi đè ngoại lệ, nhưng không nằm trong luồng crawl tự động:
-
-```bash
-python scripts/review_collection.py
-python scripts/review_collection.py --show-all
-python scripts/review_collection.py --set 'doi:10.1234/example' \
-  --decision accepted --reviewer 'Tên người duyệt' --note 'Đã kiểm tra nguồn và phiên bản'
-```
-
-Lệnh đầu hiện trạng thái và lý do; `--show-all` cũng hiện các record đã có quyết định. Quyết định thủ công được ghi vào `review_status`, `reviewed_by`, `reviewed_at`, `review_note` trong manifest. Crawl tiếp theo sẽ tính lại trạng thái tự động theo policy cấu hình.
-
-Để lấy `identity` chính xác, xem danh sách từ lệnh đầu rồi truyền nguyên giá trị sau `--set` (ví dụ `doi:...` hoặc `arxiv:...`).
+Crawler dùng `auto_validation.py` và gán `review_status: accepted` cho bản ghi đã qua bộ lọc chủ đề và điểm chọn; bản ghi bị đánh dấu retracted được gán `rejected`. Các cảnh báo về điểm chấp nhận, toàn văn, nguồn và loại bài được giữ trong `validation_reasons`, không cần duyệt thủ công. Journal allowlist nằm ở `sources.yaml`; ngưỡng điểm và chính sách validation ở `constraints.yaml`. Citation chỉ cộng điểm. Ingestion nhận abstract với nhãn riêng, nhưng tiếp tục bỏ qua preprint và sách chưa được phê duyệt quyền sử dụng. Các bản ghi cũ có trạng thái `needs_review` đã được chuyển sang `accepted` trong manifest hiện tại.
 
 ## Dùng API và database miễn phí
 
@@ -314,9 +299,9 @@ python scripts/collect_data.py --source curated_books --topic pic_fundamentals -
 python scripts/collect_data.py --source curated_books --topic pic_fundamentals
 ```
 
-Sách được đọc bằng pypdf để đánh giá nội dung, giới hạn 50 MB/1.500 trang và tối thiểu 500 ký tự. Không tự OCR sách scan. Điểm chọn tối thiểu 25; automatic acceptance tối thiểu 60 và cần review quyền sử dụng. BYU mặc định `rights_status: needs_review`; tải file không đồng nghĩa được nạp RAG. ISBN không bắt buộc đối với sách miễn phí do tác giả phát hành; nhận diện hiện dùng URL chính thức. Chỉ nhận sách/chương từ URL đã cấu hình, không lấy mô tả hoặc mục lục làm toàn văn. `--source` không tự bật một nguồn đang tắt.
+Sách được đọc bằng pypdf để đánh giá nội dung, giới hạn 50 MB/1.500 trang và tối thiểu 500 ký tự. Không tự OCR sách scan. Điểm chọn tối thiểu 25; ngưỡng điểm và trạng thái quyền sử dụng được ghi trong `validation_reasons`. BYU mặc định `rights_status: needs_review`; tải file và gán `accepted` trong metadata không đồng nghĩa được nạp RAG. ISBN không bắt buộc đối với sách miễn phí do tác giả phát hành; nhận diện hiện dùng URL chính thức. Chỉ nhận sách/chương từ URL đã cấu hình, không lấy mô tả hoặc mục lục làm toàn văn. `--source` không tự bật một nguồn đang tắt.
 
-Collection chỉ trích xuất tối đa 30 trang đầu sách để screening; metadata ghi `screening_pages`. Toàn bộ PDF được giữ khi tải thành công, còn ingestion xử lý nội dung đầy đủ. Có thể cần review thủ công nếu các chương liên quan nằm sau phần được lấy mẫu.
+Collection chỉ trích xuất tối đa 30 trang đầu sách để screening; metadata ghi `screening_pages`. Toàn bộ PDF được giữ khi tải thành công, còn ingestion xử lý nội dung đầy đủ khi quyền sử dụng đã được phê duyệt.
 
 ### Khi journal chỉ lưu abstract hoặc publisher chặn truy cập
 

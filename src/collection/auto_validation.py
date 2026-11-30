@@ -27,10 +27,9 @@ def validate_automatically(
     constraints: dict,
     has_full_text: bool,
 ) -> tuple[str, list[str]]:
-    """Return accepted/needs_review/rejected and concise machine-readable reasons.
+    """Accept selected records automatically while preserving validation warnings.
 
-    Uncertain provenance is quarantined as needs_review. Only records that meet
-    all configured acceptance conditions are eligible for collection ingestion.
+    Ingestion applies its own content and reuse-rights eligibility checks.
     """
     policy = constraints["automatic_validation"]
     reasons: list[str] = []
@@ -77,6 +76,4 @@ def validate_automatically(
         ):
             reasons.append("published research or review article type was not verified")
 
-    if reasons:
-        return "needs_review", reasons
-    return "accepted", ["all automatic acceptance rules passed"]
+    return "accepted", reasons or ["all automatic acceptance rules passed"]

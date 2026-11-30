@@ -140,7 +140,6 @@ class Collector(Downloader, SearchMixin, PublisherMixin, BooksMixin):
                                     "file_path": topic_file,
                                     "score": score,
                                     "review_status": decision,
-                                    "review_required": decision != "accepted",
                                     "validation_method": "automatic",
                                     "validation_policy_version": 1,
                                     "validation_reasons": reasons,
@@ -167,7 +166,6 @@ class Collector(Downloader, SearchMixin, PublisherMixin, BooksMixin):
                                 )
                                 entry.update({
                                     "review_status": decision,
-                                    "review_required": decision != "accepted",
                                     "validation_method": "automatic",
                                     "validation_policy_version": 1,
                                     "validation_reasons": reasons,
@@ -211,7 +209,6 @@ class Collector(Downloader, SearchMixin, PublisherMixin, BooksMixin):
                         )
                         entry.update({
                             "review_status": decision,
-                            "review_required": decision != "accepted",
                             "validation_method": "automatic",
                             "validation_policy_version": 1,
                             "validation_reasons": reasons,

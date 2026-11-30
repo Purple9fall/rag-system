@@ -30,7 +30,7 @@ def test_forbidden_falls_back_to_labeled_escaped_abstract():
     assert r['content_scope'] == 'abstract_only'
     assert b'&lt;unsafe&gt;' in r['content']
     assert b'not full text' in r['content']
-    assert validate_automatically(r, source, 100, c.constraints, True)[0] == 'needs_review'
+    assert validate_automatically(r, source, 100, c.constraints, True)[0] == 'accepted'
 
 
 def test_no_abstract_is_metadata_only():
@@ -42,16 +42,18 @@ def test_no_abstract_is_metadata_only():
     assert 'content' not in r
 
 
-def test_publisher_article_type_controls_auto_acceptance():
+def test_publisher_article_type_is_recorded_as_validation_warning():
     c, source, record = setup()
     record.update(document_version='published', content_scope='full_text')
-    assert validate_automatically(record, source, 100, c.constraints, True)[0] == 'needs_review'
-    for label, expected in [('Research Article', 'accepted'), ('Editorial', 'needs_review')]:
+    assert 'published research or review article type was not verified' in validate_automatically(record, source, 100, c.constraints, True)[1]
+    for label, warning_expected in [('Research Article', False), ('Editorial', True)]:
         page = (f'<meta name="citation_doi" content="{record["doi"]}">'
                 f'<meta name="citation_article_type" content="{label}">').encode()
         c._read_publisher_page(record, page, 'text/html', 'https://www.nature.com/articles/test',
                                record['doi'], False, [])
-        assert validate_automatically(record, source, 100, c.constraints, True)[0] == expected
+        decision, reasons = validate_automatically(record, source, 100, c.constraints, True)
+        assert decision == 'accepted'
+        assert ('published research or review article type was not verified' in reasons) == warning_expected
 
 
 def test_publisher_abstract_when_crossref_missing():
@@ -116,7 +118,7 @@ def test_legacy_metadata_upgrades_then_rerun_deduplicates():
         entry = json.loads(c.config['manifest_file'].read_text().splitlines()[-1])
         assert entry['content_scope'] == 'abstract_only'
         assert (root/entry['file_path']).is_file()
-        assert entry['review_status'] == 'needs_review'
+        assert entry['review_status'] == 'accepted'
         assert c.run(['sin_platform'])['downloaded'] == 0
         assert len(calls) == 1
         assert c.run(['sin_platform'], refresh_abstracts=True)['abstract_saved'] == 1
@@ -178,7 +180,7 @@ def test_blocked_publisher_stops_repeated_doi_requests():
     assert r['content_scope'] == 'abstract_only'
 
 
-def test_ingestion_uses_latest_decision_and_excludes_abstract(tmp_path):
+def test_ingestion_uses_latest_decision_and_labels_abstract(tmp_path):
     from types import SimpleNamespace
     from unittest.mock import Mock, patch
     from ingestion.collection import ingest_collection
@@ -190,15 +192,18 @@ def test_ingestion_uses_latest_decision_and_excludes_abstract(tmp_path):
         dict(identity='doi:b', topic_id='sin_platform', review_status='accepted', file_path='b.html', content_scope='abstract_only'),
     ]
     manifest.write_text('\n'.join(json.dumps(r) for r in records))
+    (tmp_path / 'b.html').write_text('<html><body>Abstract only</body></html>')
     c.config.update(root=tmp_path, manifest_file=manifest)
     ingestor = Mock()
+    ingestor.ingest_file.return_value = 'ingested'
     with patch.dict('sys.modules', {
         'rag.config': SimpleNamespace(load_settings=lambda: None),
         'rag.factory': SimpleNamespace(build_ingestor=lambda _: ingestor),
     }):
         result = ingest_collection(c.config, ['sin_platform'])
-    assert result['not_accepted'] == 2
-    ingestor.ingest_file.assert_not_called()
+    assert result['not_accepted'] == 1
+    ingestor.ingest_file.assert_called_once()
+    assert 'content_scope:abstract_only' in ingestor.ingest_file.call_args.kwargs['tags']
 
 
 def test_coverage_excludes_abstract_and_duplicate_manifest_rows(tmp_path):

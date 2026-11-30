@@ -1,4 +1,6 @@
 .env
+AGENTS.md
+.ai/
 __pycache__/
 *.pyc
 .venv/
