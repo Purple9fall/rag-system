@@ -17,6 +17,7 @@ topic_relevance:
 source_authority:
   peer_reviewed_points: 20
   official_documentation_points: 20
+  curated_book_points: 20  # Source authority, not proof of peer review.
   preprint_points: 12
   other_points: 5
 
@@ -39,3 +40,8 @@ recency:
 selection:
   minimum_score: 55
   sort_by: [score_desc, published_date_desc]
+
+abstract_screening:
+  # A topical-fit signal, independent of publisher trust and the overall quality score.
+  seek_full_text_threshold: 45
+  excluded_term_penalty: 35

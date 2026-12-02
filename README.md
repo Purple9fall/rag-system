@@ -10,7 +10,9 @@ API học thuật / trang tài liệu ──► tìm kiếm, lọc, chấm đi�
                               ──► data/raw/<topic>/ + data/metadata/*.jsonl
 
                          INGEST
- file ──► parser (Docling → Unstructured → Tika, có fallback)
+ PDF / HTML / Office / text
+      ──► parser (Docling → Unstructured → Tika, có fallback)
+      ──► văn bản trung gian Markdown trong bộ nhớ
       ──► chunk (MarkdownNodeParser → SentenceSplitter, LlamaIndex)
       ──► encode (dense bge-m3 + sparse BM25)
       ──► PostgreSQL: documents + chunks (metadata, nội dung)
@@ -36,6 +38,8 @@ Phân vai hai database:
 | Qdrant | Dense vector, sparse vector, payload `doc_id` | Tầng 2 (hybrid search) |
 
 `chunks.id` trong PostgreSQL trùng với point id trong Qdrant.
+
+Crawler lưu file gốc theo định dạng lấy được, thường là PDF hoặc HTML; pipeline ingestion không yêu cầu lưu thêm bản `.md`. `parse_file` dùng Docling, Unstructured hoặc Tika để trích xuất nội dung; Docling xuất kết quả dạng Markdown trong bộ nhớ. Sau đó `MarkdownNodeParser` tách theo heading và `SentenceSplitter` chia thành các chunk. Vì vậy PDF và HTML vẫn có thể đi vào chunking trực tiếp.
 
 ## Cấu trúc thư mục
 
@@ -133,27 +137,35 @@ python scripts/collect_data.py --topic mmi_coupler --topic mmi_geometry  # nhi�
 python scripts/collect_data.py                                      # cả 11 topic
 ```
 
-Kết quả in ra là JSON: `discovered` là số ứng viên, `selected` là số đạt điều kiện và điểm tối thiểu, `auto_accepted` là số được chấp nhận tự động, `needs_review` là số được cách ly vì chưa đủ bằng chứng, `rejected` là số loại bỏ do điều kiện đầu vào/điểm tối thiểu không đạt, `saved` là số bản ghi/topic mới trong manifest, `downloaded` là số bản ghi có toàn văn được xử lý, `skipped` là số bị bỏ qua và `failed` là số lỗi. `needs_review` không cần người xử lý; ingestion bỏ qua trạng thái đó. Với `--dry-run`, `saved` và `downloaded` chỉ là số dự kiến vì không có file nào được ghi. **`saved` không đồng nghĩa có file**: Crossref hiện chỉ cung cấp metadata, nên có thể thấy `saved: 7, downloaded: 0`. Một số lỗi ở từng trang chỉ hiện thành `WARNING` trên terminal. Chạy lại sẽ dùng manifest để cập nhật trạng thái tự động cho bản ghi đã có.
+Kết quả JSON: `discovered` là số ứng viên; `selected` là số đạt bộ lọc và điểm; `saved` là số bản ghi/topic được lưu; `downloaded` là số file nội dung được xử lý (gồm cả HTML abstract, không đồng nghĩa toàn văn); `skipped` là số bỏ qua; `failed` là lỗi discovery/download không xử lý được. `auto_accepted` là số bản ghi được gán `accepted` tự động; `rejected` là số bị loại. `--dry-run` vẫn truy cập mạng và xử lý trong bộ nhớ nhưng không ghi file. Lỗi truy cập nhà xuất bản có thể được xử lý bằng abstract nên không nhất thiết tăng `failed`; xem `retrieval_errors` trong metadata.
+
+**Chính sách journal hiện tại.** Crossref tìm và kiểm tra ISSN theo 14 journal trong `configs/collection/sources.yaml`. Bốn journal bổ sung là Light: Science & Applications, Nature Communications, Optical Materials Express và ACS Photonics. Bản ghi vượt qua bộ lọc và điểm chọn được gán `accepted` tự động; thiếu chứng cứ toàn văn hoặc loại bài xuất bản vẫn được ghi trong `validation_reasons`. Các link toàn văn bổ sung do Crossref cung cấp phải ghi `content-version: vor`. Nguồn kỹ thuật có chính sách riêng. GDSFactory áp dụng cho `eda_automation` và `mmi_geometry`, còn hướng dẫn SciPy áp dụng cho `optimization_algorithms`.
+
+Crawler tìm toàn văn trực tiếp từ nhà xuất bản, chỉ nhận domain cho phép, kiểm tra robots.txt và bằng chứng giấy phép mở. Nếu không lấy được toàn văn, lấy abstract từ Crossref hoặc trang bài báo và lưu HTML có nhãn **Abstract only**. Không dùng Unpaywall; arXiv và OpenAlex mặc định tắt. Metadata có `content_scope`: `full_text`, `abstract_only` hoặc `metadata_only`, cùng `source_url`, `document_version`, `issn` và `collection_policy`.
+
+Abstract được lưu với `review_status: accepted` và `content_scope: abstract_only`. Ingestion nạp abstract như nguồn kiến thức giới hạn, gắn tag `content_scope:abstract_only` để phân biệt với toàn văn. Nếu không có abstract/body thì ứng viên không vượt qua điều kiện hiện tại. Chạy lại sẽ bổ sung nội dung cho Crossref metadata cũ; file thuộc policy mới được dùng lại. Không tự xóa dữ liệu arXiv đã tải trước đây.
+
+Với bản ghi Crossref, manifest có thêm `abstract_relevance_score` (0–100), `abstract_relevance_band`, `abstract_relevance_reasons`, `access_status`, `acquisition_recommendation` và `acquisition_recommendation_reason`. Điểm abstract cộng 70 điểm nếu có ít nhất một core term, tối đa 30 điểm theo tỷ lệ context terms khớp, rồi trừ điểm nếu abstract có exclude term. Ngưỡng đề xuất cấu hình tại `scoring.abstract_screening.seek_full_text_threshold`. Đây là tín hiệu liên quan chủ đề, độc lập với điểm chất lượng tổng thể và allowlist journal. `seek_legal_access` chỉ đề xuất tìm bản toàn văn qua con đường hợp pháp khi abstract đạt ngưỡng, journal được allowlist và có DOI; hệ thống không tự vượt paywall. `already_retrieved` nghĩa là đã lấy được toàn văn; `open_access_evidence_unavailable` nghĩa là có dấu hiệu giấy phép mở nhưng crawler chưa lấy được file; `unknown` nghĩa là chưa xác định được trạng thái truy cập, không khẳng định bài bị khóa.
 
 Tài liệu PDF/HTML được lưu ở `data/raw/<topic>/`; `pic_fundamentals` có thêm các thư mục `architecture`, `waveguides`, `propagation`, `modes`, `mode_interaction`. Metadata và log từng lượt nằm ở `data/metadata/documents.jsonl` và `data/metadata/collection_log.jsonl`. Hai file JSONL chỉ xuất hiện sau khi chạy thật. Kiểm tra kết quả bằng:
 
-Một lượt chạy tất cả topic không bảo đảm mọi thư mục `raw` đều có file: Crossref chỉ lưu metadata, còn arXiv/Ansys phải trả được toàn văn và tài liệu phải vượt qua bộ lọc. Crawler cảnh báo những topic chưa có tài liệu toàn văn. Nếu một tài liệu phù hợp với nhiều topic, crawler dùng lại nội dung trong từng thư mục topic.
+Một lượt chạy tất cả topic không bảo đảm mọi thư mục raw đều có file: còn phụ thuộc độ phủ journal, mức liên quan, điểm và truy cập nguồn. Coverage chỉ đếm bản ghi toàn văn mới nhất theo identity/topic, không đếm abstract.
 
 ```bash
 find data/raw -type f ! -name .gitkeep | sort
 tail -n 3 data/metadata/collection_log.jsonl
 ```
 
-Nguồn Ansys chỉ áp dụng cho một số topic kỹ thuật, không dùng cho `pic_fundamentals`. Nếu host trả HTTP 403, crawler dừng gọi host đó trong lượt chạy. arXiv dùng endpoint API công khai với khoảng cách tối thiểu 3 giây giữa các request; URL PDF vẫn qua kiểm tra `robots.txt`. OpenAlex mặc định tắt. Nếu `downloaded` bằng 0, xem các dòng `WARNING Discovery failed for arxiv/...` trước khi thay đổi config.
+Nguồn Ansys giữ nguyên, chỉ áp dụng cho các topic kỹ thuật đã cấu hình. HTTP 403 khiến crawler ngừng gọi host trong lượt chạy. Bộ tải tuân thủ robots.txt; không vượt đăng nhập hoặc paywall. Crossref dùng API công khai không cần key; ngoại lệ robots chỉ áp dụng đúng endpoint API, không áp dụng trang nhà xuất bản.
 
-Khi đã có file toàn văn và muốn nạp chúng vào RAG, khởi động PostgreSQL/Qdrant, chạy `scripts/init_db.py` theo hướng dẫn ở trên, rồi gọi ingestion riêng:
+Khi đã có file toàn văn hoặc abstract và muốn nạp chúng vào RAG, khởi động PostgreSQL/Qdrant, chạy `scripts/init_db.py` theo hướng dẫn ở trên, rồi gọi ingestion riêng:
 
 ```bash
 python scripts/ingest.py --collection --topic pic_fundamentals
 python scripts/query.py 'What is an optical waveguide mode?' --collection --topic pic_fundamentals
 ```
 
-`ingest.py --collection` chỉ nạp bản ghi có `review_status: accepted` và `file_path` trong manifest. Bản ghi `needs_review`, `rejected` hoặc cũ không có trạng thái sẽ bị bỏ qua, đồng thời được đếm ở `not_accepted`. Bỏ `--topic` để nạp tất cả topic. Lịch trong `settings.yaml` chưa được nối với scheduler; các lệnh crawl hiện chạy thủ công.
+`ingest.py --collection` nạp bản ghi có `review_status: accepted` và `file_path` trong manifest, gồm cả `abstract_only`. Abstract được gắn tag `content_scope:abstract_only`; đó là tóm tắt bài báo, không phải bằng chứng toàn văn. Sách chưa có `rights_status: approved`, preprint và bản ghi không hợp lệ cho ingestion vẫn bị bỏ qua và đếm ở `not_accepted`. PDF/HTML được parser trích xuất trực tiếp; nội dung trích xuất chuyển thành Markdown trong bộ nhớ trước khi chunking, không cần bước chuyển file sang `.md`. Bỏ `--topic` để nạp tất cả topic. Lịch trong `settings.yaml` chưa được nối với scheduler; các lệnh crawl hiện chạy thủ công.
 
 Mỗi dòng của bộ đánh giá JSONL cần `question` và `relevant_files` (danh sách tên file từ manifest), có thể thêm `topic_id`. Ví dụ:
 
@@ -200,22 +212,7 @@ Response gồm `answer`, `stats` (số tài liệu sau filter, số chunk hybrid
 
 ## Validation tự động tài liệu đã thu thập
 
-Crawler gán `review_status` tự động. Tài liệu đủ điểm (mặc định từ 70), có toàn văn và khớp chính sách nguồn được gán `accepted`; tài liệu chưa đủ bằng chứng như preprint, metadata-only hoặc nhà xuất bản chưa allowlist được gán `needs_review` và không đưa vào RAG. Ứng viên dưới điểm tối thiểu hoặc sai điều kiện chủ đề bị loại khỏi manifest. Lý do và phiên bản policy được lưu trong `validation_reasons` và `validation_policy_version`.
-
-Danh sách nhà xuất bản và nguồn tài liệu kỹ thuật được cấu hình trong `configs/collection/constraints.yaml`. Mặc định cho phép tài liệu kỹ thuật từ Ansys Optics theo domain allowlist ở `sources.yaml`, và một số nhà xuất bản học thuật. Với cấu hình nguồn hiện tại, Crossref chỉ lấy metadata và arXiv là preprint; do đó các bài báo này chưa có toàn văn được tự chấp nhận. Muốn tự chấp nhận bài báo, cần bổ sung nguồn tải toàn văn hợp lệ. Allowlist nhà xuất bản không xác minh venue cụ thể có phản biện; hãy chỉnh danh sách theo chính sách corpus. Citation hiện là tín hiệu cộng điểm, không phải điều kiện bắt buộc.
-
-Có thể dùng CLI review thủ công như công cụ kiểm tra/ghi đè ngoại lệ, nhưng không nằm trong luồng crawl tự động:
-
-```bash
-python scripts/review_collection.py
-python scripts/review_collection.py --show-all
-python scripts/review_collection.py --set 'doi:10.1234/example' \
-  --decision accepted --reviewer 'Tên người duyệt' --note 'Đã kiểm tra nguồn và phiên bản'
-```
-
-Lệnh đầu hiện trạng thái và lý do; `--show-all` cũng hiện các record đã có quyết định. Quyết định thủ công được ghi vào `review_status`, `reviewed_by`, `reviewed_at`, `review_note` trong manifest. Crawl tiếp theo sẽ tính lại trạng thái tự động theo policy cấu hình.
-
-Để lấy `identity` chính xác, xem danh sách từ lệnh đầu rồi truyền nguyên giá trị sau `--set` (ví dụ `doi:...` hoặc `arxiv:...`).
+Crawler dùng `auto_validation.py` và gán `review_status: accepted` cho bản ghi đã qua bộ lọc chủ đề và điểm chọn; bản ghi bị đánh dấu retracted được gán `rejected`. Các cảnh báo về điểm chấp nhận, toàn văn, nguồn và loại bài được giữ trong `validation_reasons`, không cần duyệt thủ công. Journal allowlist nằm ở `sources.yaml`; ngưỡng điểm và chính sách validation ở `constraints.yaml`. Citation chỉ cộng điểm. Ingestion nhận abstract với nhãn riêng, nhưng tiếp tục bỏ qua preprint và sách chưa được phê duyệt quyền sử dụng. Các bản ghi cũ có trạng thái `needs_review` đã được chuyển sang `accepted` trong manifest hiện tại.
 
 ## Dùng API và database miễn phí
 
@@ -292,3 +289,60 @@ Lưu ý bảo mật: không commit file `.env` (đã nằm trong `.gitignore`), 
 ```bash
 pytest
 ```
+
+### Thu thập sách nền tảng (pilot)
+
+Nguồn `curated_books` trong `configs/collection/sources.yaml` hiện bật PDF chính thức **Physics of Light and Optics** (BYU), dành cho `pic_fundamentals` và `simulation_solvers`. Hai sách Okamoto và Silicon Photonics Design được lưu làm mục tiêu nhưng chưa bật tải vì chưa có URL toàn văn được phép sử dụng. Nguồn Ansys và journal giữ nguyên.
+
+```bash
+python scripts/collect_data.py --source curated_books --topic pic_fundamentals --dry-run
+python scripts/collect_data.py --source curated_books --topic pic_fundamentals
+```
+
+Sách được đọc bằng pypdf để đánh giá nội dung, giới hạn 50 MB/1.500 trang và tối thiểu 500 ký tự. Không tự OCR sách scan. Điểm chọn tối thiểu 25; ngưỡng điểm và trạng thái quyền sử dụng được ghi trong `validation_reasons`. BYU mặc định `rights_status: needs_review`; tải file và gán `accepted` trong metadata không đồng nghĩa được nạp RAG. ISBN không bắt buộc đối với sách miễn phí do tác giả phát hành; nhận diện hiện dùng URL chính thức. Chỉ nhận sách/chương từ URL đã cấu hình, không lấy mô tả hoặc mục lục làm toàn văn. `--source` không tự bật một nguồn đang tắt.
+
+Collection chỉ trích xuất tối đa 30 trang đầu sách để screening; metadata ghi `screening_pages`. Toàn bộ PDF được giữ khi tải thành công, còn ingestion xử lý nội dung đầy đủ khi quyền sử dụng đã được phê duyệt.
+
+### Khi journal chỉ lưu abstract hoặc publisher chặn truy cập
+
+Crossref được dùng để tìm DOI và URL bài báo. Crawler ưu tiên URL nhà xuất bản có trong metadata Crossref, sau đó mới thử `doi.org`; URL HTTP của domain nhà xuất bản trong whitelist được nâng lên HTTPS. Khi Optica chuyển sang trang kiểm tra truy cập, crawler ngừng gọi host đó trong lượt chạy và lưu abstract nếu Crossref cung cấp. Không vượt trang kiểm tra, robots.txt hoặc paywall. Bản ghi không có abstract lẫn toàn văn sẽ không trở thành tài liệu cho RAG.
+
+```bash
+# Chạy lại một topic và thử nâng cấp các abstract đã lưu thành toàn văn.
+python scripts/collect_data.py --source crossref --topic mmi_coupler --refresh-abstracts
+```
+
+`--refresh-abstracts` gửi request lại tới nhà xuất bản; có thể vẫn bị chặn và tốn thời gian. Không dùng cờ này khi chỉ muốn đọc lại kết quả đã có. Trong JSON kết quả, `abstract_saved` và `full_text_saved` đếm file mới của hai loại; `downloaded` vẫn bao gồm cả abstract HTML. `failed` không tính lỗi truy cập publisher đã xử lý bằng fallback; xem `retrieval_errors` của từng bản ghi để biết lý do. `discovered` đếm DOI khác nhau trong mỗi topic/source; giới hạn `max_records_per_topic_per_source` được chia giữa các truy vấn topic. Mức hiện tại là 280 để giữ độ sâu tìm kiếm sau khi mở rộng từ 10 lên 14 journal.
+
+### Kiểm tra nhanh 10 URL nhà xuất bản
+
+Script chỉ đọc `scripts/check_publisher_access.py` chọn 10 DOI journal khác nhau từ manifest theo topic, lấy URL nhà xuất bản trực tiếp từ Crossref và gửi request GET kiểm tra. Nó không tải/lưu bài vào raw và không thay đổi manifest. Robots.txt được kiểm tra trước trang bài; nếu robots.txt không đọc được, script dừng URL đó thay vì thử vượt qua. Kết quả phân biệt `http_403` ở trang bài, `robots_http_406` hoặc `robots_access_challenge` ở robots.txt, `access_challenge` và các lỗi khác.
+
+```bash
+source ../.venv/bin/activate
+python scripts/check_publisher_access.py --topic mmi_coupler
+# Có thể thử topic khác hoặc tự cung cấp đúng 10 URL thuộc domain publisher cho phép:
+python scripts/check_publisher_access.py --topic eda_automation
+python scripts/check_publisher_access.py --help
+```
+
+Mặc định script cần ít nhất 10 DOI journal thuộc whitelist trong `data/metadata/documents.jsonl`; nếu topic chưa đủ, dùng `--limit N` (1–50) hoặc lặp `--url URL` đúng số lần `--limit`. `--url` kiểm tra URL trực tiếp, bỏ qua bước Crossref. Thời gian chờ mỗi request mặc định 10 giây; đổi bằng `--timeout`, `--interval` khi cần. Mẫu được chọn theo vòng giữa các journal có trong manifest, không đại diện cho tất cả journal hoặc cả topic. HTTP 406 hoặc HTTP 302 dẫn tới trang xác minh ở `robots.txt` không phải HTTP 403 của bài báo. Script báo `robots_access_challenge` khi robots.txt chuyển tới `validate.perfdrive.com` và không theo chuyển hướng đó.
+
+Để kiểm tra **mọi DOI journal đã ghi trong manifest trên tất cả topic**, các URL Ansys trong config/manifest và sách đang bật (URL trùng chỉ kiểm tra một lần), chạy:
+
+```bash
+python scripts/check_publisher_access.py --all-topics --all-urls --interval 2 | tee publisher-access-all.log
+```
+
+Lệnh này chỉ đọc và có thể mất thời gian: mỗi DOI cần một lần tra URL Crossref và một hoặc nhiều request tới publisher/robots.txt. Nó chỉ bao phủ URL đã biết trong manifest hoặc config, không tự tìm DOI/trang con mới. Với dữ liệu hiện tại: 41 DOI journal, 2 seed Ansys và 1 PDF sách BYU. Kết quả `robots_access_challenge` nghĩa là trang robots.txt đã chuyển sang trang xác minh nên script không gọi trang bài.
+
+### Thu thập tài liệu PyLumerical
+
+Nguồn `pylumerical` lấy hướng dẫn và ví dụ từ tài liệu chính thức PyLumerical cho topic `eda_automation`. Crawler đọc các URL seed và theo liên kết HTML trong phạm vi cấu hình của bản stable. Cài dependency mới nếu venv chưa có Protego.
+
+```bash
+python -m pip install 'protego>=0.7.0'
+python scripts/collect_data.py --source pylumerical --topic eda_automation --dry-run
+```
+
+Bỏ `--dry-run` để lưu kết quả.

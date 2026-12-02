@@ -8,6 +8,6 @@ search_queries:
 arxiv_queries:
   - "all:photonic AND all:optimization"
   - "all:MMI AND all:optimization"
-core_terms: ["photonic optimization", "MMI optimization", "Bayesian optimization", "design of experiments"]
+core_terms: ["photonic optimization", "MMI optimization", "Bayesian optimization", "design of experiments", "scipy.optimize"]
 context_terms: ["parameter sweep", "DOE", "multi-objective", "Pareto", "design variables"]
 exclude_terms: ["portfolio optimization", "logistics routing"]

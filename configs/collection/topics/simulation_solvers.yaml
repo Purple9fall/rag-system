@@ -13,3 +13,6 @@ arxiv_queries:
 core_terms: ["eigenmode expansion", "FDTD", "varFDTD", "finite difference eigenmode", "FDE solver"]
 context_terms: ["mode solver", "mesh convergence", "boundary conditions", "waveguide", "S parameter"]
 exclude_terms: ["computational fluid dynamics", "thermal-only simulation"]
+
+# Books supply broad foundations; relevance still checks extracted text.
+book_core_terms: [waveguide, waveguides, interference, propagation, Maxwell]

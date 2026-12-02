@@ -4,6 +4,8 @@ from __future__ import annotations
 import re
 from urllib.parse import urlparse
 
+from .publisher import REVIEWED_ARTICLE_TYPES
+
 
 def _normalize(value: str) -> str:
     return re.sub(r"[^a-z0-9]+", "", (value or "").lower())
@@ -25,10 +27,9 @@ def validate_automatically(
     constraints: dict,
     has_full_text: bool,
 ) -> tuple[str, list[str]]:
-    """Return accepted/needs_review/rejected and concise machine-readable reasons.
+    """Accept selected records automatically while preserving validation warnings.
 
-    Uncertain provenance is quarantined as needs_review. Only records that meet
-    all configured acceptance conditions are eligible for collection ingestion.
+    Ingestion applies its own content and reuse-rights eligibility checks.
     """
     policy = constraints["automatic_validation"]
     reasons: list[str] = []
@@ -40,27 +41,39 @@ def validate_automatically(
         if record.get("document_type") == "technical_documentation"
         else policy["minimum_acceptance_score"]
     )
+    if record.get("document_type") == "book":
+        threshold = constraints["books"]["minimum_acceptance_score"]
     if score < threshold:
         reasons.append("score below automatic acceptance threshold")
-    if not has_full_text and policy.get("require_full_text", True):
+    if record.get("content_scope") == "abstract_only" or (not has_full_text and policy.get("require_full_text", True)):
         reasons.append("full text unavailable")
 
     document_type = record.get("document_type")
     if document_type == "technical_documentation":
         if not _trusted_documentation_source(record, source, policy):
             reasons.append("documentation source/domain is not allowlisted")
+    elif document_type == "book":
+        if not record.get("book_allowlisted") or source.get("kind") != "curated_books":
+            reasons.append("book is not individually allowlisted")
+        if record.get("content_scope") not in {"full_book", "full_chapter"}:
+            reasons.append("book content is only a sample or metadata")
+        if constraints["books"].get("require_rights_review", True) and record.get("rights_status") != "approved":
+            reasons.append("book reuse rights require review")
     elif document_type == "preprint":
         reasons.append("preprint publication status is not independently verified")
     else:
         publishers = {_normalize(item) for item in policy.get("trusted_publishers", [])}
         publisher = _normalize(record.get("publisher", ""))
-        if not publisher or publisher not in publishers:
+        if not record.get("journal_allowlisted") and (not publisher or publisher not in publishers):
             reasons.append("publisher is not in the trusted publisher allowlist")
         if not record.get("container_title"):
             reasons.append("journal or conference venue is missing")
         if policy.get("require_doi_for_scholarly", True) and not record.get("doi"):
             reasons.append("DOI is missing")
+        if policy.get("require_publisher_article_type") and (
+            record.get("publisher_article_type") not in REVIEWED_ARTICLE_TYPES
+            or record.get("document_version") != "published"
+        ):
+            reasons.append("published research or review article type was not verified")
 
-    if reasons:
-        return "needs_review", reasons
-    return "accepted", ["all automatic acceptance rules passed"]
+    return "accepted", reasons or ["all automatic acceptance rules passed"]
