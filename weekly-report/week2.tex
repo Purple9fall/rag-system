@@ -1,0 +1,317 @@
+% !TeX program = xelatex
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T5]{fontenc}
+  \usepackage[vietnamese]{babel}
+\else
+  \usepackage{fontspec}
+  \setmainfont{Noto Sans}
+  \setsansfont{Noto Sans}
+\fi
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+
+% Cùng theme với weekly-report/week1.tex.
+\definecolor{Ink}{HTML}{172B4D}
+\definecolor{Blue}{HTML}{2457A6}
+\definecolor{HeaderBlue}{HTML}{3338B5}
+\definecolor{FooterBlue}{HTML}{1D226C}
+\definecolor{Muted}{HTML}{5E6C84}
+\definecolor{Pale}{HTML}{EEF3F8}
+\setbeamercolor{normal text}{fg=Ink,bg=white}
+\setbeamercolor{frametitle}{fg=white,bg=HeaderBlue}
+\setbeamercolor{footlinebar}{fg=white,bg=FooterBlue}
+\setbeamercolor{structure}{fg=Blue}
+\setbeamercolor{block title}{fg=white,bg=Blue}
+\setbeamercolor{block body}{fg=Ink,bg=Pale}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip
+  \begin{beamercolorbox}[wd=\paperwidth,ht=0.82cm,dp=0.23cm,leftskip=1.05cm]{frametitle}
+    \usebeamerfont{frametitle}\insertframetitle
+  \end{beamercolorbox}%
+}
+\setbeamertemplate{footline}{%
+  \begin{beamercolorbox}[wd=\paperwidth,ht=0.38cm,dp=0.14cm,leftskip=1.05cm,rightskip=1.05cm]{footlinebar}
+    \scriptsize RAG cho PIC\hfill\insertframenumber/\inserttotalframenumber
+  \end{beamercolorbox}%
+}
+\setbeamersize{text margin left=1.05cm,text margin right=1.05cm}
+\setbeamerfont{frametitle}{size=\Large,series=\bfseries}
+\setbeamertemplate{itemize item}{\color{Blue}\raisebox{0.15ex}{\tiny$\blacktriangleright$}}
+\newcommand{\stephead}[1]{{\color{Blue}\bfseries #1}}
+
+\title{Tiến độ tuần 2: RAG cho Photonic IC}
+\date{04/12/2026}
+\begin{document}
+\begin{frame}{Tiến độ tuần 2: RAG cho Photonic IC}
+\begin{center}{\LARGE\bfseries Từ tài liệu PIC\\đến câu trả lời có dẫn nguồn}\par\vspace{0.6cm}{\large\color{Blue}Collection $\rightarrow$ Ingestion $\rightarrow$ Retrieval $\rightarrow$ Generation}\end{center}
+\end{frame}
+
+\begin{frame}{Nội dung trình bày}
+\begin{enumerate}\setlength\itemsep{0.55em}
+\item Kiến trúc và luồng hoạt động của hệ thống RAG
+\item Collection: nguồn tài liệu, điều kiện chọn và chấm điểm
+\item Ingestion: nạp dữ liệu và lưu trữ
+\item Retrieval và Generation: tìm tài liệu và tạo câu trả lời
+\item Kết quả hiện có và giới hạn
+\item Hướng tích hợp RAG--EDA và công việc tiếp theo
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Kiến trúc tổng thể}
+
+\centering
+\begin{tikzpicture}[box/.style={draw=Blue,fill=Pale,rounded corners=3pt,text width=2.5cm,minimum height=1cm,align=center,font=\small},link/.style={-{Stealth[length=2mm]},draw=Blue,line width=0.8pt}]
+\node[box] (s) at (-4.8,1.4) {Nguồn dữ liệu\\Journal, docs, sách};
+\node[box] (c) at (-1.6,1.4) {Collection\\YAML + bộ lọc};
+\node[box] (r) at (1.6,1.4) {Raw + manifest\\PDF/HTML + JSONL};
+\node[box] (i) at (4.8,1.4) {Ingestion\\Parse, chunk, encode};
+\node[box] (u) at (-4.8,-1.1) {Người dùng\\CLI / FastAPI};
+\node[box] (g) at (-1.6,-1.1) {Generation\\Prompt + LLM};
+\node[box] (q) at (1.6,-1.1) {Retrieval\\Filter, hybrid, rerank};
+\node[box] (d) at (4.8,-1.1) {Kho tri thức\\PostgreSQL + Qdrant};
+\draw[link] (s)--(c);\draw[link] (c)--(r);\draw[link] (r)--(i);\draw[link] (i)--(d);
+\draw[link] (d)--(q);\draw[link] (q)--(g);\draw[link] (g)--(u);
+\draw[link] (u.south)--++(0,-0.7)-| node[pos=0.3,below,font=\scriptsize]{câu hỏi + bộ lọc} (q.south);
+\end{tikzpicture}
+
+\end{frame}
+
+\begin{frame}{Luồng hoạt động}
+\renewcommand{\arraystretch}{1.45}\begin{tabularx}{\textwidth}{|p{3cm}|X|}\hline
+\textbf{Nạp kho tri thức} & Nguồn $\rightarrow$ Collection $\rightarrow$ Raw $\rightarrow$ Ingestion $\rightarrow$ hai kho.\\ \hline
+\textbf{Trả lời câu hỏi} & Câu hỏi $\rightarrow$ Filter $\rightarrow$ Hybrid $\rightarrow$ Rerank $\rightarrow$ LLM.\\ \hline
+\textbf{Điểm nối} & Chunk ID liên kết văn bản PostgreSQL với vector Qdrant.\\ \hline
+\textbf{Cách vận hành} & Thu thập và ingestion chạy riêng; truy vấn dùng dữ liệu đã nạp.\\ \hline
+\end{tabularx}
+\end{frame}
+
+\begin{frame}{Collection: kiến trúc thu thập}
+\centering\begin{tikzpicture}[box/.style={draw=Blue,fill=Pale,rounded corners=3pt,text width=2.5cm,minimum height=1.3cm,align=center,font=\small,inner sep=5pt},link/.style={-{Stealth[length=2mm]},draw=Blue,line width=0.8pt}]
+\node[box] (n0) at (-4.8,0) {\textbf{Khám phá}\\API / website};
+\node[box] (n1) at (-1.5999999999999996,0) {\textbf{Bổ sung nội dung}\\Publisher / abstract};
+\node[box] (n2) at (1.6000000000000005,0) {\textbf{Chọn tài liệu}\\Lọc + điểm};
+\node[box] (n3) at (4.800000000000002,0) {\textbf{Lưu trữ}\\Raw + manifest};
+\draw[link] (n0.east)--(n1.west);
+\draw[link] (n1.east)--(n2.west);
+\draw[link] (n2.east)--(n3.west);
+\end{tikzpicture}\par\vspace{0.6cm}
+
+\end{frame}
+
+\begin{frame}{Nguồn và điều kiện chọn}
+\renewcommand{\arraystretch}{1.45}\begin{tabularx}{\textwidth}{|p{3cm}|X|}\hline
+\textbf{Journal} & Crossref: DOI + journal-article + ISSN thuộc 14 journal cấu hình.\\ \hline
+\textbf{Tài liệu kỹ thuật} & Ansys Optics, PyLumerical, GDSFactory, SciPy theo domain/topic.\\ \hline
+\textbf{Đúng topic} & Có tiêu đề, abstract/body và ít nhất một từ khóa lõi.\\ \hline
+\textbf{Tải hợp lệ} & PDF/HTML; tối đa 50 MB; không vượt paywall.\\ \hline
+\textbf{Loại trừ} & Preprint không thuộc loại được chọn; bài bị loại.\\ \hline
+\end{tabularx}\vspace{0.2cm}
+\end{frame}
+
+
+
+
+\begin{frame}{Danh sách 14 journal dùng để tìm bài}
+\begin{columns}[T,onlytextwidth]
+\column{0.485\textwidth}
+{\fontsize{9.5}{12}\selectfont
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\linewidth}{|>{\centering\arraybackslash}p{0.45cm}|>{\raggedright\arraybackslash}X|}
+\hline
+\textbf{STT} & \textbf{Tên tạp chí}\\ \hline
+1 & Journal of Lightwave Technology\\ \hline
+2 & Optics Express\\ \hline
+3 & Optics Letters\\ \hline
+4 & IEEE Photonics Technology Letters\\ \hline
+5 & IEEE Photonics Journal\\ \hline
+6 & Applied Optics\\ \hline
+7 & IEEE Journal of Selected Topics in Quantum Electronics\\ \hline
+\end{tabularx}
+}
+\column{0.485\textwidth}
+{\fontsize{9.5}{12}\selectfont
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\linewidth}{|>{\centering\arraybackslash}p{0.45cm}|>{\raggedright\arraybackslash}X|}
+\hline
+\textbf{STT} & \textbf{Tên tạp chí}\\ \hline
+8 & Laser \& Photonics Reviews\\ \hline
+9 & Photonics Research\\ \hline
+10 & IEEE Journal of Quantum Electronics\\ \hline
+11 & Light: Science \& Applications\\ \hline
+12 & Nature Communications\\ \hline
+13 & Optical Materials Express\\ \hline
+14 & ACS Photonics\\ \hline
+\end{tabularx}
+}
+\end{columns}
+\end{frame}
+
+
+
+
+\begin{frame}{Website và API sử dụng để crawl}
+\centering
+\small
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{|p{2.2cm}|p{4.9cm}|p{5cm}|}
+\hline
+\textbf{Nguồn} & \textbf{Website / API} & \textbf{Nội dung thu thập}\\ \hline
+Crossref & api.crossref.org & DOI, metadata bài báo\\ \hline
+Ansys Optics & optics.ansys.com & Mô phỏng, solver, scripting\\ \hline
+PyLumerical & lumerical.docs.pyansys.com & Python API, ví dụ tự động hóa\\ \hline
+GDSFactory & gdsfactory.github.io & Hình học PIC, layout, PDK\\ \hline
+SciPy & docs.scipy.org & Thuật toán tối ưu hóa\\ \hline
+BYU Optics & optics.byu.edu & Sách nền tảng quang học\\ \hline
+\end{tabular}
+\end{frame}
+
+\begin{frame}{Điểm chọn tài liệu: 100 điểm}
+\renewcommand{\arraystretch}{1.45}\begin{tabularx}{\textwidth}{|p{3cm}|X|}\hline
+\textbf{Topic: 40} & Tiêu đề 20 + abstract 15 + body 5; trừ 15 nếu có từ loại trừ.\\ \hline
+\textbf{Nguồn: 20} & Điểm theo loại journal, tài liệu kỹ thuật hoặc sách.\\ \hline
+\textbf{Kỹ thuật: 20} & Method/equation 8 + geometry 6 + result 6.\\ \hline
+\textbf{Trích dẫn: 10} & Tăng tuyến tính; đạt tối đa tại 100 trích dẫn.\\ \hline
+\textbf{Độ mới: 10} & Trong 5 năm: 10; trong 15 năm: 5; cũ hơn: 2.\\ \hline
+\end{tabularx}\vspace{0.3cm}
+\end{frame}
+
+\begin{frame}{Phân biệt ba kết quả sàng lọc}
+\renewcommand{\arraystretch}{1.45}\begin{tabularx}{\textwidth}{|p{3cm}|X|}\hline
+\textbf{Điểm chọn bài} & Quyết định vượt ngưỡng chọn hay bị loại.\\ \hline
+\textbf{Điểm abstract} & 70 nếu có từ lõi + tối đa 30 từ ngữ cảnh; trừ 35 khi có từ loại trừ.\\ \hline
+\textbf{Đề xuất toàn văn} & Abstract từ 45 điểm + Crossref journal trong allowlist + DOI: đề xuất tìm bản hợp lệ.\\ \hline
+\textbf{Accepted} & Hiện bản ghi đã chọn, không bị rút được chấp nhận; điều kiện thiếu được ghi thành cảnh báo.\\ \hline
+\end{tabularx}\vspace{0.2cm}
+\end{frame}
+
+\begin{frame}{Ingestion: kiến trúc nạp dữ liệu}
+\centering\begin{tikzpicture}[box/.style={draw=Blue,fill=Pale,rounded corners=3pt,text width=2.5cm,minimum height=1.3cm,align=center,font=\small,inner sep=5pt},link/.style={-{Stealth[length=2mm]},draw=Blue,line width=0.8pt}]
+\node[box] (n0) at (-4.8,0) {\textbf{Manifest}\\Kiểm tra điều kiện};
+\node[box] (n1) at (-1.5999999999999996,0) {\textbf{Parser}\\PDF/HTML sang text};
+\node[box] (n2) at (1.6000000000000005,0) {\textbf{Chunk + encode}\\Dense và sparse};
+\node[box] (n3) at (4.800000000000002,0) {\textbf{Lưu + index}\\PostgreSQL/Qdrant};
+\draw[link] (n0.east)--(n1.west);
+\draw[link] (n1.east)--(n2.west);
+\draw[link] (n2.east)--(n3.west);
+\end{tikzpicture}\par\vspace{0.6cm}
+\begin{itemize}\setlength\itemsep{0.7em}
+\item Lấy bản ghi mới nhất theo tài liệu/topic, kiểm tra file.
+\item Nhận abstract accepted; chặn preprint, mẫu, metadata-only và sách chưa duyệt quyền.
+\item SHA-256 giúp bỏ qua file đã được nạp.
+\end{itemize}
+\end{frame}
+
+
+
+\begin{frame}{Kiến trúc lưu trữ}
+
+\centering
+\begin{tikzpicture}[box/.style={draw=Blue,fill=Pale,rounded corners=3pt,text width=4.7cm,minimum height=2cm,align=center},link/.style={-{Stealth[length=2mm]},draw=Blue}]
+\node[box] (p) at (-3.6,0) {\textbf{PostgreSQL}\\documents: metadata, tag, hash\\chunks: văn bản, thứ tự};
+\node[box] (q) at (3.6,0) {\textbf{Qdrant}\\dense + sparse\\payload: doc ID, chunk index};
+\draw[link] (p.east)--node[above,font=\scriptsize]{chunk ID}(q.west);
+\end{tikzpicture}
+
+\end{frame}
+
+\begin{frame}{Retrieval: kiến trúc truy xuất}
+\centering\begin{tikzpicture}[box/.style={draw=Blue,fill=Pale,rounded corners=3pt,text width=2.5cm,minimum height=1.3cm,align=center,font=\small,inner sep=5pt},link/.style={-{Stealth[length=2mm]},draw=Blue,line width=0.8pt}]
+\node[box] (n0) at (-4.8,0) {\textbf{Filter}\\PostgreSQL: doc IDs};
+\node[box] (n1) at (-1.5999999999999996,0) {\textbf{Hybrid}\\Dense + sparse, RRF};
+\node[box] (n2) at (1.6000000000000005,0) {\textbf{Lấy nội dung}\\PostgreSQL: text};
+\node[box] (n3) at (4.800000000000002,0) {\textbf{Rerank}\\Cross-Encoder};
+\draw[link] (n0.east)--(n1.west);
+\draw[link] (n1.east)--(n2.west);
+\draw[link] (n2.east)--(n3.west);
+\end{tikzpicture}\par\vspace{0.6cm}
+\begin{itemize}\setlength\itemsep{0.7em}
+\item Câu hỏi được mã hóa bằng cùng encoder dùng khi ingestion.
+\item Mặc định hybrid lấy tối đa 50 ứng viên; rerank giữ 5 chunk.
+\item Không có doc ID phù hợp sau filter thì dừng sớm.
+\end{itemize}
+\end{frame}
+
+
+
+\begin{frame}{Generation: từ ngữ cảnh đến trả lời}
+\centering\begin{tikzpicture}[box/.style={draw=Blue,fill=Pale,rounded corners=3pt,text width=2.5cm,minimum height=1.3cm,align=center,font=\small,inner sep=5pt},link/.style={-{Stealth[length=2mm]},draw=Blue,line width=0.8pt}]
+\node[box] (n0) at (-4.8,0) {\textbf{Ngữ cảnh}\\Chunk [1], [2], \ldots};
+\node[box] (n1) at (-1.5999999999999996,0) {\textbf{Prompt}\\Câu hỏi + chỉ dẫn};
+\node[box] (n2) at (1.6000000000000005,0) {\textbf{LLM}\\API tương thích};
+\node[box] (n3) at (4.800000000000002,0) {\textbf{Trả lời}\\Dẫn nguồn [n]};
+\draw[link] (n0.east)--(n1.west);
+\draw[link] (n1.east)--(n2.west);
+\draw[link] (n2.east)--(n3.west);
+\end{tikzpicture}\par\vspace{0.6cm}
+\begin{itemize}\setlength\itemsep{0.7em}
+\item Prompt yêu cầu chỉ dùng ngữ cảnh và nói rõ khi thiếu thông tin.
+\item LlamaIndex gọi OpenAI hoặc endpoint tương thích như Gemini.
+\item Chưa có bước tự kiểm tra độ đúng của từng dẫn nguồn.
+\end{itemize}
+\end{frame}
+
+
+\begin{frame}{Kết quả hiện có và giới hạn}
+\renewcommand{\arraystretch}{1.45}\begin{tabularx}{\textwidth}{|p{3cm}|X|}\hline
+\textbf{Manifest local} & 166 bản ghi, trong đó có 153 abstract và 11 tài liệu kỹ thuật.\\ \hline
+\textbf{Đã có code} & Collection, ingestion, hybrid retrieval, rerank và generation.\\ \hline
+\textbf{Nội dung} & Abstract thiếu phương trình, thông số và chi tiết thiết kế.\\ \hline
+\textbf{Điểm cần sửa} & Lọc tag đang khớp bất kỳ tag; content scope chưa truyền theo Candidate vào prompt.\\ \hline
+\end{tabularx}\vspace{0.3cm}
+\end{frame}
+
+
+
+% Planned integration; existing RAG and configuring PyLumerical are distinguished.
+\begin{frame}{System Architecture: RAG--EDA Integration}
+\centering
+\begin{tikzpicture}[
+  machine/.style={draw=Blue,fill=Pale,rounded corners=4pt,
+    text width=3.4cm,minimum height=3.1cm,align=center,
+    inner sep=6pt,font=\small},
+  link/.style={-{Stealth[length=2mm]},draw=Blue,line width=1pt},
+  labeltext/.style={align=center,font=\small,fill=white,inner sep=3pt}
+]
+\node[machine] (rag) at (-4.8,0) {
+  \textbf{RAG System}\\[5pt]
+  macOS\\[10pt]
+  Tri thức thiết kế
+};
+\node[machine] (eda) at (4.8,0) {
+  \textbf{EDA Automation}\\[5pt]
+  Windows PC\\[10pt]
+  PyLumerical / Lumerical\\
+  {\footnotesize Đang cấu hình}
+};
+\node[draw=Blue,densely dotted,rounded corners=3pt,
+  text width=3cm,align=center,inner sep=5pt,font=\small] at (0,0) {
+  \textbf{Tailscale}\\
+  REST API / JSON\\
+  {\footnotesize Dự kiến tích hợp}
+};
+\draw[link] (rag.east |- 0,1.05) -- (eda.west |- 0,1.05);
+\node[labeltext] at (0,1.45) {Tham số thiết kế};
+\draw[link] (eda.west |- 0,-1.05) -- (rag.east |- 0,-1.05);
+\node[labeltext] at (0,-1.45) {Kết quả mô phỏng};
+\end{tikzpicture}
+\end{frame}
+
+\begin{frame}{Công việc tiếp theo}
+\begin{itemize}\setlength\itemsep{0.7em}
+\item \textbf{EDA Automation:} tiếp tục tìm hiểu PyLumerical và cách điều khiển mô phỏng Lumerical bằng Python.
+\item \textbf{Trọng tâm RAG -- Evaluation:} xây dựng bộ câu hỏi và đáp án tham khảo theo từng topic.
+\item \textbf{Kiểm tra chất lượng:} hệ thống có tìm đúng tài liệu, trả lời đúng và dẫn nguồn phù hợp không?
+\item \textbf{Cải thiện từ kết quả đánh giá:} xác định lỗi ở dữ liệu, truy xuất hay tạo câu trả lời để điều chỉnh.
+\end{itemize}
+\end{frame}
+\end{document}

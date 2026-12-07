@@ -12,6 +12,9 @@ from collection.auto_validation import validate_automatically
 def setup():
     c = Collector(copy.deepcopy(load_collection()))
     source = c.config['sources'][0]
+    # Publisher-only regression tests keep the secondary provider disabled.
+    source['full_text_fallback']['enabled'] = False
+    source['researchgate_fallback']['enabled'] = False
     record = dict(title='Silicon nitride SiN integrated photonics waveguide',
                   abstract='Waveguide geometry parameters and simulation results.',
                   doi='10.1234/test', url='https://doi.org/10.1234/test',
