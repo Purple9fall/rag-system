@@ -1,4 +1,4 @@
-# API results are discovery metadata. Download full text only from a permitted OA URL.
+# API results are discovery metadata; full-text providers are configured separately.
 version: 1
 sources:
   - id: crossref
@@ -12,6 +12,10 @@ sources:
     min_interval_seconds: 1
     metadata_only: false
     api_access_policy: documented_public_api
+    discovery_year_split:
+      enabled: true
+      recent_years: 4
+      older_share: 0.7  # Approximate share of requested rows; rounded per journal.
     # Pilot allowlist, NOT a claim that all titles are Q1 in every year/category.
     journals:
       - name: Journal of Lightwave Technology
@@ -42,6 +46,26 @@ sources:
         issns: ["2159-3930"]
       - name: ACS Photonics
         issns: ["2330-4022"]
+      - name: Nature Photonics
+        issns: ["1749-4885", "1749-4893"]
+    researchgate_fallback:
+      enabled: true
+      search_endpoint: https://www.researchgate.net/search/publication
+      allowed_domains: [www.researchgate.net, researchgate.net]
+      min_interval_seconds: 3
+      max_publication_pages: 3
+      doi_check_pages: 3
+      require_vor_label: true
+    # Explicit secondary source: PDF identity is checked; version/rights remain unverified.
+    full_text_fallback:
+      enabled: true
+      provider: scihub
+      base_url: https://sci-hub.vn/
+      allowed_pdf_domains: [sci-hub.vn, sci-net.xyz]
+      min_interval_seconds: 3
+      doi_check_pages: 3
+      reuse_trial_downloads: true
+      trial_cache_dir: data/temp/fulltext_trial
     # Publisher hosts for DOI resolution; discovery still uses Crossref only.
     publisher_domains: [ieeexplore.ieee.org, nature.com, www.nature.com, link.springer.com, opg.optica.org, onlinelibrary.wiley.com, pubs.acs.org]
     documentation: https://www.crossref.org/documentation/retrieve-metadata/rest-api/

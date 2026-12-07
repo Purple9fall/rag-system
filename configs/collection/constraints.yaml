@@ -12,7 +12,7 @@ eligibility:
 download:
   allowed_content_types: [application/pdf, text/html]
   max_file_size_mb: 50
-  require_open_access_or_explicit_permission: true
+  require_open_access_or_explicit_permission: true  # Publisher retrieval; secondary-provider provenance is configured in sources.yaml.
   respect_robots_txt: true
   follow_redirects: true
   max_redirects: 5

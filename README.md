@@ -139,11 +139,17 @@ python scripts/collect_data.py                                      # cả 11 to
 
 Kết quả JSON: `discovered` là số ứng viên; `selected` là số đạt bộ lọc và điểm; `saved` là số bản ghi/topic được lưu; `downloaded` là số file nội dung được xử lý (gồm cả HTML abstract, không đồng nghĩa toàn văn); `skipped` là số bỏ qua; `failed` là lỗi discovery/download không xử lý được. `auto_accepted` là số bản ghi được gán `accepted` tự động; `rejected` là số bị loại. `--dry-run` vẫn truy cập mạng và xử lý trong bộ nhớ nhưng không ghi file. Lỗi truy cập nhà xuất bản có thể được xử lý bằng abstract nên không nhất thiết tăng `failed`; xem `retrieval_errors` trong metadata.
 
-**Chính sách journal hiện tại.** Crossref tìm và kiểm tra ISSN theo 14 journal trong `configs/collection/sources.yaml`. Bốn journal bổ sung là Light: Science & Applications, Nature Communications, Optical Materials Express và ACS Photonics. Bản ghi vượt qua bộ lọc và điểm chọn được gán `accepted` tự động; thiếu chứng cứ toàn văn hoặc loại bài xuất bản vẫn được ghi trong `validation_reasons`. Các link toàn văn bổ sung do Crossref cung cấp phải ghi `content-version: vor`. Nguồn kỹ thuật có chính sách riêng. GDSFactory áp dụng cho `eda_automation` và `mmi_geometry`, còn hướng dẫn SciPy áp dụng cho `optimization_algorithms`.
+**Chính sách journal hiện tại.** Crossref tìm và kiểm tra ISSN theo 15 journal trong `configs/collection/sources.yaml`, gồm Nature Photonics (ISSN 1749-4885 / 1749-4893). Bản ghi vượt qua bộ lọc và điểm chọn được gán `accepted` tự động; thiếu chứng cứ toàn văn hoặc loại bài xuất bản vẫn được ghi trong `validation_reasons`. Các link toàn văn bổ sung do Crossref cung cấp phải ghi `content-version: vor`. Nguồn kỹ thuật có chính sách riêng. GDSFactory áp dụng cho `eda_automation` và `mmi_geometry`, còn hướng dẫn SciPy áp dụng cho `optimization_algorithms`.
 
-Crawler tìm toàn văn trực tiếp từ nhà xuất bản, chỉ nhận domain cho phép, kiểm tra robots.txt và bằng chứng giấy phép mở. Nếu không lấy được toàn văn, lấy abstract từ Crossref hoặc trang bài báo và lưu HTML có nhãn **Abstract only**. Không dùng Unpaywall; arXiv và OpenAlex mặc định tắt. Metadata có `content_scope`: `full_text`, `abstract_only` hoặc `metadata_only`, cùng `source_url`, `document_version`, `issn` và `collection_policy`.
+**Bài cũ và độ mới.** Không có giới hạn năm cứng trong `constraints.yaml` (`published_from_year` và `published_through_year` đều là `null`). Trong `scoring.yaml`, bài xuất bản trong vòng 15 năm được 10/10 điểm độ mới; bài cũ hơn được 5/10, thiếu năm được 0. Ngưỡng chọn vẫn là 55/100. Crossref dùng `discovery_year_split` trong `sources.yaml` để dành khoảng 70% số dòng yêu cầu cho nhóm cũ, 30% cho nhóm gần đây, làm tròn theo từng journal. Với năm chạy 2026 và `recent_years: 4`, hai nhóm là đến hết 2022 và từ 2023 trở đi. Mốc năm tự dịch chuyển theo năm chạy. Mỗi journal/query có hai request thay vì một, tổng số dòng yêu cầu giữ nguyên; nếu chỉ có ngân sách một dòng thì không chia nhóm. Đây là phân bổ tìm kiếm, không bảo đảm tỷ lệ trong kết quả cuối hoặc khả năng lấy toàn văn. Giữ nguyên điều kiện journal, DOI, liên quan chủ đề và phiên bản tài liệu. Đặt `discovery_year_split.enabled: false` để quay về một request không chia năm.
 
-Abstract được lưu với `review_status: accepted` và `content_scope: abstract_only`. Ingestion nạp abstract như nguồn kiến thức giới hạn, gắn tag `content_scope:abstract_only` để phân biệt với toàn văn. Nếu không có abstract/body thì ứng viên không vượt qua điều kiện hiện tại. Chạy lại sẽ bổ sung nội dung cho Crossref metadata cũ; file thuộc policy mới được dùng lại. Không tự xóa dữ liệu arXiv đã tải trước đây.
+Crawler ưu tiên toàn văn từ nhà xuất bản, chỉ nhận domain cho phép, kiểm tra robots.txt và bằng chứng giấy phép mở. Nếu chưa có toàn văn, thử ResearchGate **chỉ nhận VoR**, sau đó Sci-Hub theo DOI. Hai provider được cấu hình tại `crossref.researchgate_fallback` và `crossref.full_text_fallback` trong `sources.yaml`. Các fallback chỉ nhận bài journal trong allowlist, PDF đọc được và tìm thấy DOI tương ứng trong ba trang đầu. Nếu vẫn thiếu toàn văn, lấy abstract từ Crossref hoặc trang bài báo và lưu HTML có nhãn **Abstract only**. Không dùng Unpaywall; arXiv và OpenAlex mặc định tắt.
+
+ResearchGate phải có DOI của chính bài khớp DOI cần tìm và nhãn **VoR / Version of record gắn với link tải**. Nhắc đến VoR trong phần giải thích chung, bản accepted manuscript, preprint, preview hoặc DOI nằm trong danh mục tài liệu tham khảo không đủ điều kiện. Metadata ghi `full_text_provider: researchgate`, `document_version: published`, `full_text_version_label: VoR` và bằng chứng nhãn theo file trong `full_text_version_evidence`. Đây là phiên bản được nguồn gắn nhãn; không tự xác nhận quyền tái sử dụng. Auto-validation từ chối bản ghi ResearchGate thiếu bằng chứng VoR, dù điểm chọn cao.
+
+Fallback kiểm tra lại và tái sử dụng PDF từ `data/temp/fulltext_trial/`. File chỉ vào raw khi DOI được khám phá lại và qua điều kiện chọn của collector. PDF fallback ghi `full_text_provider: scihub`, `document_version: unknown`, `full_text_doi_verified: true`, `reuse_rights_verified: false`; không coi là đã xác minh phiên bản xuất bản hoặc giấy phép. Auto-validation ghi cảnh báo trong `validation_reasons`.
+
+Abstract được lưu với `review_status: accepted` và `content_scope: abstract_only`. Ingestion nạp abstract như nguồn kiến thức giới hạn, gắn tag `content_scope:abstract_only` để phân biệt với toàn văn. Nếu không có abstract/body thì ứng viên không vượt qua điều kiện hiện tại. Policy hiện tại là `publisher_researchgate_vor_then_scihub_v1`: bản ghi thuộc policy cũ được thử lại khi cần, toàn văn publisher cũ vẫn dùng lại. Để thử tiếp abstract đã mang policy hiện tại, dùng `--refresh-abstracts`. Không tự xóa dữ liệu arXiv đã tải trước đây.
 
 Với bản ghi Crossref, manifest có thêm `abstract_relevance_score` (0–100), `abstract_relevance_band`, `abstract_relevance_reasons`, `access_status`, `acquisition_recommendation` và `acquisition_recommendation_reason`. Điểm abstract cộng 70 điểm nếu có ít nhất một core term, tối đa 30 điểm theo tỷ lệ context terms khớp, rồi trừ điểm nếu abstract có exclude term. Ngưỡng đề xuất cấu hình tại `scoring.abstract_screening.seek_full_text_threshold`. Đây là tín hiệu liên quan chủ đề, độc lập với điểm chất lượng tổng thể và allowlist journal. `seek_legal_access` chỉ đề xuất tìm bản toàn văn qua con đường hợp pháp khi abstract đạt ngưỡng, journal được allowlist và có DOI; hệ thống không tự vượt paywall. `already_retrieved` nghĩa là đã lấy được toàn văn; `open_access_evidence_unavailable` nghĩa là có dấu hiệu giấy phép mở nhưng crawler chưa lấy được file; `unknown` nghĩa là chưa xác định được trạng thái truy cập, không khẳng định bài bị khóa.
 
@@ -305,14 +311,48 @@ Collection chỉ trích xuất tối đa 30 trang đầu sách để screening; 
 
 ### Khi journal chỉ lưu abstract hoặc publisher chặn truy cập
 
-Crossref được dùng để tìm DOI và URL bài báo. Crawler ưu tiên URL nhà xuất bản có trong metadata Crossref, sau đó mới thử `doi.org`; URL HTTP của domain nhà xuất bản trong whitelist được nâng lên HTTPS. Khi Optica chuyển sang trang kiểm tra truy cập, crawler ngừng gọi host đó trong lượt chạy và lưu abstract nếu Crossref cung cấp. Không vượt trang kiểm tra, robots.txt hoặc paywall. Bản ghi không có abstract lẫn toàn văn sẽ không trở thành tài liệu cho RAG.
+Crossref được dùng để tìm DOI và URL bài báo. Crawler ưu tiên URL nhà xuất bản có trong metadata Crossref, sau đó mới thử `doi.org`; URL HTTP của domain nhà xuất bản trong whitelist được nâng lên HTTPS. Khi Optica chuyển sang trang kiểm tra truy cập, crawler ngừng gọi host đó, thử fallback theo DOI rồi mới lưu abstract nếu có. Không vượt trang kiểm tra hoặc robots.txt. Bản ghi không có abstract lẫn toàn văn sẽ không trở thành tài liệu cho RAG.
 
 ```bash
 # Chạy lại một topic và thử nâng cấp các abstract đã lưu thành toàn văn.
 python scripts/collect_data.py --source crossref --topic mmi_coupler --refresh-abstracts
 ```
 
-`--refresh-abstracts` gửi request lại tới nhà xuất bản; có thể vẫn bị chặn và tốn thời gian. Không dùng cờ này khi chỉ muốn đọc lại kết quả đã có. Trong JSON kết quả, `abstract_saved` và `full_text_saved` đếm file mới của hai loại; `downloaded` vẫn bao gồm cả abstract HTML. `failed` không tính lỗi truy cập publisher đã xử lý bằng fallback; xem `retrieval_errors` của từng bản ghi để biết lý do. `discovered` đếm DOI khác nhau trong mỗi topic/source; giới hạn `max_records_per_topic_per_source` được chia giữa các truy vấn topic. Mức hiện tại là 280 để giữ độ sâu tìm kiếm sau khi mở rộng từ 10 lên 14 journal.
+`--refresh-abstracts` thử lại publisher, ResearchGate VoR và fallback toàn văn khác (ưu tiên cache Sci-Hub đã có); có thể vẫn bị chặn và tốn thời gian. Không dùng cờ này khi chỉ muốn đọc lại kết quả đã có. Trong JSON kết quả, `abstract_saved` và `full_text_saved` đếm file mới của hai loại; `downloaded` vẫn bao gồm cả abstract HTML. `failed` không tính lỗi truy cập publisher đã xử lý bằng fallback; xem `retrieval_errors` của từng bản ghi để biết lý do. `discovered` đếm DOI khác nhau trong mỗi topic/source; giới hạn `max_records_per_topic_per_source` được chia giữa các truy vấn topic. Mức hiện tại là 280 với allowlist 15 journal.
+
+### Crawl lại với Nature Photonics và fallback toàn văn
+
+```bash
+source ../.venv/bin/activate
+export CRAWLER_CONTACT_EMAIL="email-cua-ban@example.com"
+
+# Tất cả nguồn đang bật, tất cả topic.
+python scripts/collect_data.py --refresh-abstracts
+
+# Hoặc chỉ bài journal qua Crossref, tất cả topic.
+python scripts/collect_data.py --source crossref --refresh-abstracts
+
+# Hoặc chỉ một topic.
+python scripts/collect_data.py --source crossref --topic mmi_coupler --refresh-abstracts
+```
+
+Chọn một lệnh crawl theo phạm vi cần chạy. Không cần xóa raw/metadata cũ: collector ghi nối manifest và lưu file mới. Collection chưa chạy ingestion; sau khi crawl xong mới nạp bằng `python scripts/ingest.py --collection`. HTML abstract đã ingest có thể vẫn còn trong DB vì PDF có hash khác; lượt crawl không tự dọn PostgreSQL/Qdrant.
+
+Đặt cả `researchgate_fallback.enabled: false` và `full_text_fallback.enabled: false` để chỉ tìm toàn văn từ publisher. Các fallback mặc định giãn cách 3 giây/host; host bị chặn hoặc robots.txt không đọc được sẽ không được vượt qua.
+
+### Thử riêng ResearchGate VoR
+
+```bash
+# Tất cả DOI journal hiện có trong manifest; không ghi lại manifest/raw.
+python scripts/check_researchgate_access.py
+
+# Hoặc một mẫu nhỏ theo topic.
+python scripts/check_researchgate_access.py --topic mmi_coupler --limit 10
+```
+
+PDF thử và log nằm ở `data/temp/researchgate_trial/`. Script phân biệt DOI đã thử với DOI chưa thử vì host bị chặn; HTTP 403 khiến dừng host. Lượt thử ngày 06/12/2026: một truy vấn nhận 403, 124 DOI còn lại chưa thử, không tải được PDF; chưa đo được độ phủ VoR. Bộ nhận diện nhãn được kiểm tra bằng HTML/PDF giả lập, chưa xác minh trên trang ResearchGate truy cập được trong môi trường này.
+
+ResearchGate là provider lấy toàn văn cho DOI từ Crossref, không phải nguồn discovery độc lập: dùng `--source crossref` khi muốn crawl journal. Điều kiện chỉ nhận VoR áp dụng cho ResearchGate; PDF Sci-Hub vẫn giữ phiên bản `unknown`, không được nâng nhãn VoR theo cấu hình mới.
 
 ### Kiểm tra nhanh 10 URL nhà xuất bản
 

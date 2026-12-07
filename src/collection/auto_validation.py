@@ -36,6 +36,15 @@ def validate_automatically(
 
     if record.get("is_retracted") and constraints["quality"].get("reject_retracted", True):
         return "rejected", ["document is marked retracted"]
+    if record.get("full_text_provider") == "researchgate":
+        evidence = record.get("full_text_version_evidence") or {}
+        if (not isinstance(evidence, dict)
+                or record.get("document_version") != "published"
+                or record.get("full_text_version_label") != "VoR"
+                or evidence.get("basis") != "file_scoped_vor_label"
+                or not evidence.get("download_url")
+                or evidence.get("resolved_pdf_url") != record.get("source_url")):
+            return "rejected", ["ResearchGate full text requires file-scoped VoR evidence"]
     threshold = (
         policy.get("minimum_documentation_score", policy["minimum_acceptance_score"])
         if record.get("document_type") == "technical_documentation"
@@ -47,6 +56,10 @@ def validate_automatically(
         reasons.append("score below automatic acceptance threshold")
     if record.get("content_scope") == "abstract_only" or (not has_full_text and policy.get("require_full_text", True)):
         reasons.append("full text unavailable")
+    if record.get("full_text_provider") == "scihub" and not record.get("reuse_rights_verified"):
+        reasons.append("secondary full-text version and reuse rights are not verified")
+    if record.get("full_text_provider") == "researchgate" and not record.get("reuse_rights_verified"):
+        reasons.append("ResearchGate full-text reuse rights are not verified")
 
     document_type = record.get("document_type")
     if document_type == "technical_documentation":

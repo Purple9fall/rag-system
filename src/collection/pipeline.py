@@ -11,7 +11,7 @@ from .config_loader import load_collection
 from .downloader import Downloader, SourceAccessDenied
 from .books import BooksMixin
 from .search import SearchMixin
-from .publisher import PublisherMixin
+from .publisher import PublisherMixin, collection_policy
 from .deduplicator import identity as record_identity, load_existing
 from .relevance_filter import valid_record
 from .quality_scorer import score_record
@@ -24,6 +24,8 @@ log = logging.getLogger(__name__)
 
 class Collector(Downloader, SearchMixin, PublisherMixin, BooksMixin):
     def run(self, topic_ids: list[str] | None = None, dry_run: bool = False, refresh_abstracts: bool = False) -> dict[str, int]:
+        self._secondary_fulltext_cache = {}
+        self._researchgate_cache = {}
         topics = self.config["topics"]
         selected = topic_ids or list(topics)
         unknown = set(selected) - set(topics)
@@ -90,7 +92,10 @@ class Collector(Downloader, SearchMixin, PublisherMixin, BooksMixin):
                                 stats['rejected'] += 1
                                 continue
                             old = existing.get(record_identity(record), {})
-                            reusable = (old.get('collection_policy') == 'publisher_only_v1'
+                            policy_matches = (old.get('collection_policy') == collection_policy(source)
+                                              or (old.get('collection_policy') == 'publisher_only_v1'
+                                                  and old.get('content_scope') == 'full_text'))
+                            reusable = (policy_matches
                                         and old.get('file_path')
                                         and (self.config['root'] / old['file_path']).is_file()
                                         and not (refresh_abstracts and old.get('content_scope') == 'abstract_only'))

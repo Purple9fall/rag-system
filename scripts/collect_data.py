@@ -13,7 +13,7 @@ def main() -> None:
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument("--topic", action="append", dest="topics", help="Repeat to select topics")
     parser.add_argument("--source", action="append", dest="sources", help="Select configured source IDs (repeatable)")
-    parser.add_argument("--refresh-abstracts", action="store_true", help="Retry publisher retrieval for existing abstract-only records")
+    parser.add_argument("--refresh-abstracts", action="store_true", help="Retry publisher and configured full-text fallback for existing abstracts")
     parser.add_argument("--dry-run", action="store_true", help="Search and download in memory, without writing files")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")

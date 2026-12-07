@@ -1,4 +1,4 @@
-"""Conservative publisher-only retrieval; never treat a landing page as full text."""
+"""Publisher-first retrieval with an explicitly configured secondary PDF provider."""
 import html
 import json
 import re
@@ -8,12 +8,24 @@ from urllib.parse import urljoin, urlparse, urlunparse
 from bs4 import BeautifulSoup
 
 from .downloader import SourceAccessDenied
+from .fulltext_fallback import try_fulltext_fallback
+from .researchgate import try_researchgate_fulltext
 
 log = logging.getLogger(__name__)
 
 REVIEWED_ARTICLE_TYPES = frozenset({
     'article', 'research article', 'original article', 'review article', 'review',
 })
+
+
+def collection_policy(source: dict) -> str:
+    if source.get('researchgate_fallback', {}).get('enabled'):
+        return ('publisher_researchgate_vor_then_scihub_v1'
+                if source.get('full_text_fallback', {}).get('enabled')
+                else 'publisher_researchgate_vor_v1')
+    if source.get('full_text_fallback', {}).get('enabled'):
+        return 'publisher_then_scihub_v1'
+    return 'publisher_only_v1'
 
 
 def publisher_url(url: str, domains: list[str]) -> bool:
@@ -93,6 +105,10 @@ class PublisherMixin:
                         return
                 except (OSError, ValueError, SourceAccessDenied) as exc:
                     record['retrieval_errors'].append(str(exc))
+        if try_researchgate_fulltext(self, record, source):
+            return
+        if try_fulltext_fallback(self, record, source):
+            return
         abstract = record.get('abstract', '')
         if abstract:
             self._set_html(record, abstract, 'abstract_only', record.get('abstract_source_url', abstract_url))

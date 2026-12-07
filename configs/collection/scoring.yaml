@@ -32,9 +32,10 @@ citation_signal:
   missing_count_points: 0
 
 recency:
-  full_points_within_years: 5
-  half_points_within_years: 15
-  older_points: 2
+  # Keep older foundational papers competitive with recent articles.
+  full_points_within_years: 15
+  half_points_within_years: 30
+  older_points: 5
   missing_date_points: 0
 
 selection:

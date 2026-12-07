@@ -3,10 +3,12 @@ import logging
 import urllib.error
 import urllib.parse
 import xml.etree.ElementTree as ET
+from datetime import date
 from bs4 import BeautifulSoup
 
 from .crawler import parse_page
 from .downloader import SourceAccessDenied
+from .publisher import collection_policy
 
 log = logging.getLogger(__name__)
 
@@ -17,34 +19,47 @@ class SearchMixin:
         # Query each journal separately, then verify the returned ISSNs as well.
         if not journals:
             return records
+        rows = min(max(1, limit // len(journals)), source["max_results_per_request"])
+        split = source.get("discovery_year_split", {})
+        windows = [(rows, "")]
+        if split.get("enabled") and rows >= 2:
+            recent_years = int(split.get("recent_years", 4))
+            older_share = float(split.get("older_share", 0.7))
+            if recent_years < 1 or not 0 < older_share < 1:
+                raise ValueError("Invalid Crossref discovery_year_split configuration")
+            cutoff = date.today().year - recent_years
+            older_rows = max(1, min(rows - 1, round(rows * older_share)))
+            windows = [(older_rows, f",until-pub-date:{cutoff}-12-31"),
+                       (rows - older_rows, f",from-pub-date:{cutoff + 1}-01-01")]
         for journal in journals:
-            params = {source["search_parameter"]: query,
-                      "rows": min(max(1, limit // len(journals)), source["max_results_per_request"]),
-                      "filter": "type:journal-article,issn:" + journal["issns"][0]}
-            url = source["endpoint"] + "?" + urllib.parse.urlencode(params)
-            data, _, _ = self._fetch(url, source)
-            for item in json.loads(data)["message"]["items"]:
-                if item.get("type") != "journal-article" or not item.get("DOI"):
-                    continue
-                if not set(item.get("ISSN", [])) & set(journal["issns"]):
-                    continue
-                parts = item.get("published", {}).get("date-parts", [[]])[0]
-                retracted = any(u.get("type") == "retraction" for u in item.get("update-to", []))
-                records.append({
-                    "title": (item.get("title") or [""])[0],
-                    "abstract": BeautifulSoup(item.get("abstract", ""), "html.parser").get_text(" ", strip=True),
-                    "url": item.get("URL") or "https://doi.org/" + item["DOI"],
-                    "doi": item["DOI"], "issn": item.get("ISSN", []),
-                    "journal_allowlisted": True, "collection_policy": "publisher_only_v1",
-                    "year": parts[0] if parts else None,
-                    "citation_count": item.get("is-referenced-by-count"),
-                    "publisher": item.get("publisher", ""),
-                    "container_title": (item.get("container-title") or [journal["name"]])[0],
-                    "document_type": "journal_article", "is_retracted": retracted,
-                    "publisher_links": item.get("link", []),
-                    "publisher_landing_url": (item.get("resource") or {}).get("primary", {}).get("URL", ""),
-                    "licenses": item.get("license", []), "metadata_only": False,
-                })
+            for window_rows, date_filter in windows:
+                params = {source["search_parameter"]: query,
+                          "rows": window_rows,
+                          "filter": "type:journal-article,issn:" + journal["issns"][0] + date_filter}
+                url = source["endpoint"] + "?" + urllib.parse.urlencode(params)
+                data, _, _ = self._fetch(url, source)
+                for item in json.loads(data)["message"]["items"]:
+                    if item.get("type") != "journal-article" or not item.get("DOI"):
+                        continue
+                    if not set(item.get("ISSN", [])) & set(journal["issns"]):
+                        continue
+                    parts = item.get("published", {}).get("date-parts", [[]])[0]
+                    retracted = any(u.get("type") == "retraction" for u in item.get("update-to", []))
+                    records.append({
+                        "title": (item.get("title") or [""])[0],
+                        "abstract": BeautifulSoup(item.get("abstract", ""), "html.parser").get_text(" ", strip=True),
+                        "url": item.get("URL") or "https://doi.org/" + item["DOI"],
+                        "doi": item["DOI"], "issn": item.get("ISSN", []),
+                        "journal_allowlisted": True, "collection_policy": collection_policy(source),
+                        "year": parts[0] if parts else None,
+                        "citation_count": item.get("is-referenced-by-count"),
+                        "publisher": item.get("publisher", ""),
+                        "container_title": (item.get("container-title") or [journal["name"]])[0],
+                        "document_type": "journal_article", "is_retracted": retracted,
+                        "publisher_links": item.get("link", []),
+                        "publisher_landing_url": (item.get("resource") or {}).get("primary", {}).get("URL", ""),
+                        "licenses": item.get("license", []), "metadata_only": False,
+                    })
         return list({r["doi"].lower(): r for r in records}.values())
 
     def _discover_arxiv(self, source: dict, query: str, limit: int) -> list[dict]:
