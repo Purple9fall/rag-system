@@ -8,6 +8,7 @@ Ví dụ:
     python scripts/run_solver.py meep-mode --width-nm 500 --height-nm 220
     python scripts/run_solver.py meep-fdtd --length-um 12 --width-nm 500
     python scripts/run_solver.py meep-mmi --length-um 14.5 --width-um 3 --offset-um 0.75
+    python scripts/run_solver.py meep-mmi-2x2 --length-um 22 --width-um 4 --input-offset-um 0.7 --output-offset-um 0.7
 """
 
 from __future__ import annotations
@@ -25,6 +26,7 @@ from rag.integrations.lumerical_tools import (
 from rag.integrations.meep_tools import (
     run_meep_fdtd_waveguide,
     run_meep_mmi_coupler,
+    run_meep_mmi_2x2,
     run_meep_mode_waveguide,
 )
 
@@ -89,6 +91,23 @@ def main() -> None:
     p_meep_mmi.add_argument("--resolution", type=int, default=20)
     p_meep_mmi.add_argument("--no-download", action="store_true")
 
+    p_meep_mmi_2x2 = sub.add_parser("meep-mmi-2x2", help="MIT Meep: MMI 2x2 2D, kích từng cổng vào.")
+    p_meep_mmi_2x2.add_argument("--length-um", type=float, default=22.0)
+    p_meep_mmi_2x2.add_argument("--width-um", type=float, default=4.0)
+    p_meep_mmi_2x2.add_argument("--wg-width-nm", type=float, default=500.0)
+    p_meep_mmi_2x2.add_argument("--input-offset-um", type=float, default=0.7)
+    p_meep_mmi_2x2.add_argument("--output-offset-um", type=float, default=0.7)
+    p_meep_mmi_2x2.add_argument("--port-length-um", type=float, default=3.5)
+    p_meep_mmi_2x2.add_argument("--wl-min", type=float, default=1.50)
+    p_meep_mmi_2x2.add_argument("--wl-max", type=float, default=1.60)
+    p_meep_mmi_2x2.add_argument("--num-wavelengths", type=int, default=15)
+    p_meep_mmi_2x2.add_argument("--core-index", type=float, default=2.85)
+    p_meep_mmi_2x2.add_argument("--cladding-index", type=float, default=1.444)
+    p_meep_mmi_2x2.add_argument("--resolution", type=int, default=20)
+    p_meep_mmi_2x2.add_argument("--pml-um", type=float, default=1.0)
+    p_meep_mmi_2x2.add_argument("--no-s-matrix", action="store_true", help="Chỉ lấy phổ công suất, bỏ ma trận truyền phức.")
+    p_meep_mmi_2x2.add_argument("--no-download", action="store_true")
+
     args = parser.parse_args()
     settings = load_settings()
 
@@ -144,7 +163,7 @@ def main() -> None:
             download_artifacts=not args.no_download,
             settings=settings,
         )
-    else:
+    elif args.cmd == "meep-mmi":
         out = run_meep_mmi_coupler(
             mmi_length_um=args.length_um,
             mmi_width_um=args.width_um,
@@ -156,6 +175,25 @@ def main() -> None:
             core_index=args.core_index,
             cladding_index=args.cladding_index,
             resolution=args.resolution,
+            download_artifacts=not args.no_download,
+            settings=settings,
+        )
+    elif args.cmd == "meep-mmi-2x2":
+        out = run_meep_mmi_2x2(
+            mmi_length_um=args.length_um,
+            mmi_width_um=args.width_um,
+            wg_width_nm=args.wg_width_nm,
+            input_offset_um=args.input_offset_um,
+            output_offset_um=args.output_offset_um,
+            port_length_um=args.port_length_um,
+            wavelength_min_um=args.wl_min,
+            wavelength_max_um=args.wl_max,
+            num_wavelengths=args.num_wavelengths,
+            core_index=args.core_index,
+            cladding_index=args.cladding_index,
+            resolution=args.resolution,
+            pml_um=args.pml_um,
+            compute_transmission_matrix=not args.no_s_matrix,
             download_artifacts=not args.no_download,
             settings=settings,
         )

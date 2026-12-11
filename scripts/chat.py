@@ -9,6 +9,7 @@ Lenh trong luc chat:
   /sim-mode     MPB mode: [width_nm] [height_nm] [wavelength_um]
   /sim-wg       Meep FDTD: [width_nm] [length_um]
   /sim-mmi      Meep MMI: [length_um] [width_um] [offset_um]
+  /sim-mmi-2x2  Meep MMI 2x2: [length_um] [width_um] [input_offset_um] [output_offset_um]
   /exit         thoat
 """
 from rag.config import load_settings
@@ -89,6 +90,23 @@ def main() -> None:
                 w = float(parts[1]) if len(parts) > 1 else 3.0
                 offset = float(parts[2]) if len(parts) > 2 else 0.75
                 print(run_meep_mmi_coupler(mmi_length_um=l, mmi_width_um=w, output_offset_um=offset, settings=settings))
+                continue
+            if line.split()[0] == "/sim-mmi-2x2":
+                from rag.integrations.meep_tools import run_meep_mmi_2x2
+                parts = line.split()[1:]
+                if len(parts) > 4:
+                    raise ValueError("Cú pháp: /sim-mmi-2x2 [length_um] [width_um] [input_offset_um] [output_offset_um]")
+                l = float(parts[0]) if len(parts) > 0 else 22.0
+                w = float(parts[1]) if len(parts) > 1 else 4.0
+                input_offset = float(parts[2]) if len(parts) > 2 else 0.7
+                output_offset = float(parts[3]) if len(parts) > 3 else 0.7
+                print(run_meep_mmi_2x2(
+                    mmi_length_um=l,
+                    mmi_width_um=w,
+                    input_offset_um=input_offset,
+                    output_offset_um=output_offset,
+                    settings=settings,
+                ))
                 continue
         except (ValueError, RuntimeError) as exc:
             print(f"Lỗi solver: {exc}")

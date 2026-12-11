@@ -28,3 +28,12 @@ def test_local_artifact_dir_extends_id_on_collision(tmp_path):
 
     assert first_dir != second_dir
     assert second_dir.name.endswith("9997d19177aa")
+
+
+def test_local_artifact_dir_uses_meep_mmi_2x2_label(tmp_path):
+    job = {"job_id": "d80fa70f116a4989", "created_at": "2026-12-11T07:27:49Z"}
+
+    folder = local_artifact_dir(tmp_path, job, "meep_mmi_2x2")
+
+    assert folder.name == "20261211-142749_meep-mmi-2x2_d80fa70f"
+    assert json.loads((folder / "job.json").read_text(encoding="utf-8"))["workflow"] == "meep_mmi_2x2"

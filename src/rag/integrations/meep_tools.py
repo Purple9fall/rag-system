@@ -148,8 +148,51 @@ def run_meep_mmi_coupler(
     )
 
 
+def run_meep_mmi_2x2(
+    mmi_length_um: float = 22.0,
+    mmi_width_um: float = 4.0,
+    wg_width_nm: float = 500.0,
+    input_offset_um: float = 0.7,
+    output_offset_um: float = 0.7,
+    port_length_um: float = 3.5,
+    wavelength_min_um: float = 1.50,
+    wavelength_max_um: float = 1.60,
+    num_wavelengths: int = 15,
+    core_index: float = 2.85,
+    cladding_index: float = 1.444,
+    resolution: int = 20,
+    pml_um: float = 1.0,
+    compute_transmission_matrix: bool = True,
+    download_artifacts: bool = True,
+    settings: Settings | None = None,
+) -> dict[str, Any]:
+    """Simulate a 2x2 MMI with two independent inputs on the remote Meep server."""
+    return _run_meep_workflow(
+        "meep_mmi_2x2",
+        {
+            "mmi_length_um": mmi_length_um,
+            "mmi_width_um": mmi_width_um,
+            "wg_width_nm": wg_width_nm,
+            "input_offset_um": input_offset_um,
+            "output_offset_um": output_offset_um,
+            "port_length_um": port_length_um,
+            "wavelength_min_um": wavelength_min_um,
+            "wavelength_max_um": wavelength_max_um,
+            "num_wavelengths": num_wavelengths,
+            "core_index": core_index,
+            "cladding_index": cladding_index,
+            "resolution": resolution,
+            "pml_um": pml_um,
+            "compute_transmission_matrix": compute_transmission_matrix,
+            "save_plot": True,
+        },
+        download_artifacts=download_artifacts,
+        settings=settings,
+    )
+
+
 def build_meep_llamaindex_tools(settings: Settings | None = None) -> list[Any]:
-    """Expose the three remote Meep/MPB workflows as LlamaIndex tools."""
+    """Expose the remote Meep/MPB workflows as LlamaIndex tools."""
     from llama_index.core.tools import FunctionTool
 
     s = settings or load_settings()
@@ -227,8 +270,44 @@ def build_meep_llamaindex_tools(settings: Settings | None = None) -> list[Any]:
             settings=s,
         )
 
+    def meep_mmi_2x2(
+        mmi_length_um: float = 22.0,
+        mmi_width_um: float = 4.0,
+        wg_width_nm: float = 500.0,
+        input_offset_um: float = 0.7,
+        output_offset_um: float = 0.7,
+        port_length_um: float = 3.5,
+        wavelength_min_um: float = 1.50,
+        wavelength_max_um: float = 1.60,
+        num_wavelengths: int = 15,
+        core_index: float = 2.85,
+        cladding_index: float = 1.444,
+        resolution: int = 20,
+        pml_um: float = 1.0,
+        compute_transmission_matrix: bool = True,
+    ) -> dict[str, Any]:
+        """Evaluate both inputs of a 2x2 MMI; return power and optional forward S block."""
+        return run_meep_mmi_2x2(
+            mmi_length_um=mmi_length_um,
+            mmi_width_um=mmi_width_um,
+            wg_width_nm=wg_width_nm,
+            input_offset_um=input_offset_um,
+            output_offset_um=output_offset_um,
+            port_length_um=port_length_um,
+            wavelength_min_um=wavelength_min_um,
+            wavelength_max_um=wavelength_max_um,
+            num_wavelengths=num_wavelengths,
+            core_index=core_index,
+            cladding_index=cladding_index,
+            resolution=resolution,
+            pml_um=pml_um,
+            compute_transmission_matrix=compute_transmission_matrix,
+            settings=s,
+        )
+
     return [
         FunctionTool.from_defaults(fn=meep_mode_waveguide),
         FunctionTool.from_defaults(fn=meep_fdtd_waveguide),
         FunctionTool.from_defaults(fn=meep_mmi_coupler),
+        FunctionTool.from_defaults(fn=meep_mmi_2x2),
     ]

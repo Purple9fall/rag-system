@@ -13,6 +13,7 @@ from rag.integrations.meep_tools import (
     build_meep_llamaindex_tools,
     run_meep_fdtd_waveguide,
     run_meep_mmi_coupler,
+    run_meep_mmi_2x2,
     run_meep_mode_waveguide,
 )
 
@@ -28,5 +29,6 @@ __all__ = [
     "build_meep_llamaindex_tools",
     "run_meep_fdtd_waveguide",
     "run_meep_mmi_coupler",
+    "run_meep_mmi_2x2",
     "run_meep_mode_waveguide",
 ]

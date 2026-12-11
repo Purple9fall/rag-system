@@ -91,6 +91,7 @@ class SimulateIn(BaseModel):
         "meep_mode_waveguide",
         "meep_fdtd_waveguide",
         "meep_mmi_coupler",
+        "meep_mmi_2x2",
         "mode_waveguide",
         "silicon_waveguide",
     ]
