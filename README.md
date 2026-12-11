@@ -386,3 +386,23 @@ python scripts/collect_data.py --source pylumerical --topic eda_automation --dry
 ```
 
 Bỏ `--dry-run` để lưu kết quả.
+
+### Solver MIT Meep / MPB qua Tailscale
+
+Mac gửi job tới FastAPI trên PC Windows; Meep và MPB chạy trong WSL2 của PC. Trong `.env` của Mac, đặt `EDA_SERVER_URL` theo IP Tailscale và cổng **hiện tại** của PC (ví dụ `http://100.110.246.71:8002`), và đặt `EDA_API_TOKEN` giống token của server nếu bật xác thực. Không cần cài Meep trên Mac. Trên PC, khởi động lại server sau khi cập nhật các workflow Meep; kiểm tra `health` có `meep_ready: true` và `workflows` có ba tên `meep_*` trước khi gửi job.
+
+```bash
+source ../.venv/bin/activate
+python -m pip install -e .
+python scripts/run_solver.py health
+python scripts/run_solver.py workflows
+python scripts/run_solver.py meep-mode --width-nm 500 --height-nm 220 --wavelength-um 1.55
+python scripts/run_solver.py meep-fdtd --length-um 12 --width-nm 500
+python scripts/run_solver.py meep-mmi --length-um 14.5 --width-um 3 --offset-um 0.75
+```
+
+`meep-mode` gọi MPB để tìm mode; `meep-fdtd` tính truyền qua waveguide 2D; `meep-mmi` tính MMI 1×2 2D. Các ví dụ FDTD dùng `core_index=2.85` như chiết suất hiệu dụng **giả định**, không phải giá trị vật liệu Si khối; cần kiểm chứng cho cấu trúc và bước sóng thực tế. CLI gửi `POST /api/v1/jobs`, poll trạng thái và tải artifact JSON/PNG vào `data/processed/simulations/YYYYMMDD-HHMMSS_<loại>_<ID-ngắn>/` theo giờ Việt Nam, ví dụ `20261211-104511_mpb-mode_9997d191/`. File `job.json` trong đó giữ ID đầy đủ, tên workflow và thời gian server tạo job. Các thư mục cũ khác không bị đổi tên hàng loạt. Thêm `--no-download` nếu chỉ cần kết quả JSON. Job `failed` hoặc server chưa có `meep_ready` khiến CLI thoát với mã lỗi khác 0.
+
+Trong `scripts/chat.py`, `/sim-health`, `/sim-mode`, `/sim-wg`, `/sim-mmi` gọi server Meep/MPB. RAG API có `/eda/health`, `/eda/simulate`, `/eda/jobs/{job_id}`; `/eda/simulate` chấp nhận ba workflow `meep_*`. `build_rag_and_eda_tools` đóng gói truy xuất tri thức và ba solver thành LlamaIndex tools, nhưng chat hiện tại vẫn gọi solver bằng lệnh rõ ràng, chưa tự lập kế hoạch agent. Các lệnh CLI cũ `mode` và `waveguide` cho Lumerical vẫn còn để tương thích, và sẽ cần license Lumerical hợp lệ.
+
+Nếu `health` timeout, kiểm tra server, IP Tailscale và cổng trên PC. Ví dụ khởi động từ thư mục `lumerical-automation` trên Windows: `python scripts/run_server.py --host tailscale --port 8002`. Nếu `health` trả về nhưng `meep_ready` thiếu hoặc sai, server PC vẫn chạy bản cũ hoặc WSL2/Meep chưa sẵn sàng; kiểm tra lại sau khi khởi động bản server mới.

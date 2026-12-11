@@ -3,8 +3,11 @@ from __future__ import annotations
 from datetime import datetime
 from functools import lru_cache
 
-from fastapi import FastAPI
-from pydantic import BaseModel
+from typing import Any, Literal
+from ..integrations.lumerical_tools import build_eda_client
+
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
 
 from ..config import load_settings
 from ..factory import build_funnel
@@ -81,3 +84,50 @@ def query(body: QueryIn) -> dict:
             for c in result.candidates
         ],
     }
+
+
+class SimulateIn(BaseModel):
+    workflow: Literal[
+        "meep_mode_waveguide",
+        "meep_fdtd_waveguide",
+        "meep_mmi_coupler",
+        "mode_waveguide",
+        "silicon_waveguide",
+    ]
+    params: dict[str, Any] = Field(default_factory=dict)
+    wait: bool = False
+
+
+@app.get("/eda/health")
+def eda_health() -> dict:
+    try:
+        with build_eda_client(_settings()) as client:
+            return client.health()
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@app.post("/eda/simulate")
+def eda_simulate(body: SimulateIn) -> dict:
+    s = _settings()
+    try:
+        with build_eda_client(s) as client:
+            if body.wait:
+                return client.run_workflow(
+                    body.workflow,
+                    params=body.params,
+                    poll_interval=s.eda_job_poll_interval,
+                    timeout=s.eda_job_wait_timeout,
+                )
+            return client.submit_job(body.workflow, params=body.params)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+@app.get("/eda/jobs/{job_id}")
+def eda_job_status(job_id: str) -> dict:
+    try:
+        with build_eda_client(_settings()) as client:
+            return client.get_job(job_id)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc

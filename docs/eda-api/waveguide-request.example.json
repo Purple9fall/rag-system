@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0",
+  "request_id": "88f8efb1-e866-4a7c-b353-191502e445a7",
+  "task": "waveguide_mode",
+  "geometry": {
+    "template": "rectangular_waveguide",
+    "width_um": 1.0,
+    "thickness_um": 0.4
+  },
+  "materials": {
+    "model": "constant_index",
+    "core_index": 2.0,
+    "cladding_index": 1.444
+  },
+  "simulation": {
+    "solver": "MODE_FDE",
+    "wavelength_nm": 1550,
+    "cross_section": "XY",
+    "propagation_axis": "Z",
+    "span_x_um": 6.0,
+    "span_y_um": 4.0,
+    "mesh_dx_nm": 40,
+    "mesh_dy_nm": 40,
+    "trial_modes": 4,
+    "boundary": "PML"
+  },
+  "outputs": [
+    "effective_indices",
+    "te_polarization_fractions",
+    "mode_profiles"
+  ],
+  "execution": {
+    "timeout_seconds": 300
+  },
+  "provenance": {
+    "origin": "manual",
+    "rag_chunk_ids": [],
+    "assumptions": [
+      "Demo configuration only; not a validated PDK or a converged simulation.",
+      "The rectangular core is fully surrounded by uniform cladding.",
+      "Material indices are real constants; material dispersion and absorption are omitted."
+    ]
+  }
+}

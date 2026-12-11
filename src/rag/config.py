@@ -37,6 +37,13 @@ class Settings:
     final_top_k: int
     llm_model: str
     default_language: str
+    # --- Remote EDA server (MIT Meep/MPB; legacy Lumerical workflows optional) ---
+    eda_server_url: str | None = None
+    eda_api_token: str | None = None
+    eda_request_timeout: float = 30.0
+    eda_job_poll_interval: float = 2.0
+    eda_job_wait_timeout: float = 1800.0
+    eda_download_dir: str = "data/processed/simulations"
 
 
 def load_settings() -> Settings:
@@ -59,4 +66,10 @@ def load_settings() -> Settings:
         final_top_k=int(_str("FINAL_TOP_K", "5")),
         llm_model=_str("LLM_MODEL", "gpt-4o-mini"),
         default_language=_str("DEFAULT_LANGUAGE", "vi"),
+        eda_server_url=os.getenv("EDA_SERVER_URL") or None,
+        eda_api_token=os.getenv("EDA_API_TOKEN") or None,
+        eda_request_timeout=float(_str("EDA_REQUEST_TIMEOUT", "30")),
+        eda_job_poll_interval=float(_str("EDA_JOB_POLL_INTERVAL", "2.0")),
+        eda_job_wait_timeout=float(_str("EDA_JOB_WAIT_TIMEOUT", "1800")),
+        eda_download_dir=_str("EDA_DOWNLOAD_DIR", "data/processed/simulations"),
     )
