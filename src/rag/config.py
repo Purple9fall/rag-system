@@ -56,7 +56,7 @@ def load_settings() -> Settings:
         chunk_size=int(_str("CHUNK_SIZE", "512")),
         chunk_overlap=int(_str("CHUNK_OVERLAP", "64")),
         hybrid_top_k=int(_str("HYBRID_TOP_K", "50")),
-        final_top_k=int(_str("FINAL_TOP_K", "5")),
+        final_top_k=int(_str("FINAL_TOP_K", "50")),
         llm_model=_str("LLM_MODEL", "gpt-4o-mini"),
         default_language=_str("DEFAULT_LANGUAGE", "vi"),
     )
