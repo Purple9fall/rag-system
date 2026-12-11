@@ -11,6 +11,7 @@ class SearchFilters:
     file_types: list[str] | None = None
     languages: list[str] | None = None
     tags: list[str] | None = None
+    content_scope: str | None = None
     file_names: list[str] | None = None
     created_after: datetime | None = None
     created_before: datetime | None = None
@@ -21,6 +22,7 @@ class SearchFilters:
                 self.file_types,
                 self.languages,
                 self.tags,
+                self.content_scope,
                 self.file_names,
                 self.created_after,
                 self.created_before,
@@ -53,6 +55,10 @@ class Candidate:
     hybrid_score: float
     text: str = ""
     file_name: str = ""
+    source_title: str = ""
+    doi: str = ""
+    source_url: str = ""
+    content_scope: str = "unknown"
     rerank_score: float | None = None
 
 

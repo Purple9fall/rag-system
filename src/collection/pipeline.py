@@ -17,6 +17,7 @@ from .relevance_filter import valid_record
 from .quality_scorer import score_record
 from .abstract_screening import assess_abstract
 from .auto_validation import validate_automatically
+from .licensing import verified_reuse_license
 from .metadata import append_jsonl
 from .coverage_checker import topic_coverage
 
@@ -199,6 +200,29 @@ class Collector(Downloader, SearchMixin, PublisherMixin, BooksMixin):
                                 log.warning("Download failed for %s: %s", download_url, exc)
                                 stats["failed"] += 1
                                 continue
+                        reusable_license = verified_reuse_license(record)
+                        if (record.get("document_type") in {"journal_article", "conference_paper"}
+                                and record.get("content_scope") == "full_text"):
+                            record["reuse_rights_status"] = "verified" if reusable_license else "unverified"
+                            if reusable_license:
+                                record["verified_reuse_license_url"] = reusable_license
+                        if (record.get("document_type") in {"journal_article", "conference_paper"}
+                                and record.get("content_scope") == "full_text"
+                                and not reusable_license):
+                            reason = "full text has no verified CC BY 4.0 or CC0 reuse license"
+                            record["reuse_rights_status"] = "unverified"
+                            record.setdefault("retrieval_errors", []).append(reason)
+                            abstract = record.get("abstract", "").strip()
+                            if not abstract:
+                                log.info("Not saving unlicensed full text without an abstract: %s", record.get("doi"))
+                                stats["skipped"] += 1
+                                continue
+                            self._set_html(
+                                record, abstract, "abstract_only",
+                                record.get("abstract_source_url") or record.get("url", ""),
+                            )
+                            content = record.pop("content")
+                            extension = ".html"
                         if content is not None and record.get("content_scope") != "abstract_only" and len(content) < self.constraints["quality"]["min_body_characters"]:
                             stats["skipped"] += 1
                             continue

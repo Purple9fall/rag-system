@@ -50,6 +50,10 @@ class PublisherMixin:
         doi = record['doi'].lower().removeprefix('https://doi.org/')
         abstract = record.get('abstract', '')
         abstract_url = source['endpoint'] + '/' + doi
+        record['license_urls'] = [
+            item.get('URL', '') for item in record.get('licenses', [])
+            if isinstance(item, dict) and item.get('URL')
+        ]
         record.update(content_scope='metadata_only', metadata_only=True,
                       document_version='unknown', access_status='unknown')
         record['retrieval_errors'] = []
@@ -135,6 +139,11 @@ class PublisherMixin:
                         article_type = node.get_text(' ', strip=True)
                 if article_type:
                     record['publisher_article_type'] = article_type.lower().replace('-', ' ')
+            page_license_urls = [
+                node.get('href', '') for node in soup.select('a[href*="creativecommons.org/licenses/"]')
+                if node.get('href')
+            ]
+            record['license_urls'] = list(dict.fromkeys([*record.get('license_urls', []), *page_license_urls]))
             node = soup.select_one('#Abs1-content, #abstract, .abstract-text, .c-article-section__content[id*="Abs"]')
             page_abstract = meta('citation_abstract') or meta('dc.description') or (node.get_text(' ', strip=True) if node else '')
             if not page_abstract and urlparse(final_url).hostname == 'ieeexplore.ieee.org':
@@ -150,7 +159,7 @@ class PublisherMixin:
             if not abstract and page_abstract:
                 record['abstract'] = page_abstract
                 record['abstract_source_url'] = final_url
-            oa = oa or bool(soup.select('a[href*="creativecommons.org/licenses/"]'))
+            oa = oa or bool(page_license_urls)
             sections = soup.select('.c-article-section__content')
             sections = [n for n in sections if 'abs' not in n.get('id', '').lower()]
             body = '\n\n'.join(n.get_text(' ', strip=True) for n in sections)

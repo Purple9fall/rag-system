@@ -48,8 +48,10 @@ sources:
         issns: ["2330-4022"]
       - name: Nature Photonics
         issns: ["1749-4885", "1749-4893"]
+      - name: Photonic Sensors
+        issns: ["1674-9251", "2190-7439"]
     researchgate_fallback:
-      enabled: true
+      enabled: false  # Use only publisher copies with a verifiable reuse license.
       search_endpoint: https://www.researchgate.net/search/publication
       allowed_domains: [www.researchgate.net, researchgate.net]
       min_interval_seconds: 3
@@ -58,7 +60,7 @@ sources:
       require_vor_label: true
     # Explicit secondary source: PDF identity is checked; version/rights remain unverified.
     full_text_fallback:
-      enabled: true
+      enabled: false  # Do not use Sci-Hub for the rights-cleared corpus.
       provider: scihub
       base_url: https://sci-hub.vn/
       allowed_pdf_domains: [sci-hub.vn, sci-net.xyz]
@@ -67,7 +69,7 @@ sources:
       reuse_trial_downloads: true
       trial_cache_dir: data/temp/fulltext_trial
     # Publisher hosts for DOI resolution; discovery still uses Crossref only.
-    publisher_domains: [ieeexplore.ieee.org, nature.com, www.nature.com, link.springer.com, opg.optica.org, onlinelibrary.wiley.com, pubs.acs.org]
+    publisher_domains: [ieeexplore.ieee.org, nature.com, www.nature.com, link.springer.com, opg.optica.org, onlinelibrary.wiley.com, pubs.acs.org, sciopen.com, www.sciopen.com]
     documentation: https://www.crossref.org/documentation/retrieve-metadata/rest-api/
 
   - id: arxiv

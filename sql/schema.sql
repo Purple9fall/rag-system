@@ -10,14 +10,24 @@ CREATE TABLE IF NOT EXISTS documents (
     parser      TEXT        NOT NULL,
     language    TEXT        NOT NULL DEFAULT 'vi',
     tags        TEXT[]      NOT NULL DEFAULT '{}',
+    source_title TEXT       NOT NULL DEFAULT '',
+    doi         TEXT        NOT NULL DEFAULT '',
+    source_url  TEXT        NOT NULL DEFAULT '',
+    content_scope TEXT     NOT NULL DEFAULT 'unknown',
     char_count  INTEGER     NOT NULL DEFAULT 0,
     created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+ALTER TABLE documents ADD COLUMN IF NOT EXISTS source_title TEXT NOT NULL DEFAULT '';
+ALTER TABLE documents ADD COLUMN IF NOT EXISTS doi TEXT NOT NULL DEFAULT '';
+ALTER TABLE documents ADD COLUMN IF NOT EXISTS source_url TEXT NOT NULL DEFAULT '';
+ALTER TABLE documents ADD COLUMN IF NOT EXISTS content_scope TEXT NOT NULL DEFAULT 'unknown';
 
 CREATE INDEX IF NOT EXISTS idx_documents_file_type  ON documents (file_type);
 CREATE INDEX IF NOT EXISTS idx_documents_language   ON documents (language);
 CREATE INDEX IF NOT EXISTS idx_documents_created_at ON documents (created_at);
 CREATE INDEX IF NOT EXISTS idx_documents_tags       ON documents USING GIN (tags);
+CREATE INDEX IF NOT EXISTS idx_documents_content_scope ON documents (content_scope);
 
 CREATE TABLE IF NOT EXISTS chunks (
     id          UUID PRIMARY KEY,

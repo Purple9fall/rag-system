@@ -15,6 +15,8 @@ def main() -> None:
     p.add_argument("--language", nargs="*", dest="languages")
     p.add_argument("--tag", nargs="*", dest="tags")
     p.add_argument("--file-name", nargs="*", dest="file_names")
+    p.add_argument("--content-scope", choices=["full_text", "abstract_only"],
+                   help="Chi truy van loai noi dung nay")
     p.add_argument("--after", type=datetime.fromisoformat, help="YYYY-MM-DD")
     p.add_argument("--before", type=datetime.fromisoformat, help="YYYY-MM-DD")
     p.add_argument("--top-k", type=int, default=None)
@@ -41,6 +43,7 @@ def main() -> None:
         file_types=args.file_types,
         languages=args.languages,
         tags=tags or None,
+        content_scope=args.content_scope,
         file_names=args.file_names,
         created_after=args.after,
         created_before=args.before,
@@ -55,7 +58,11 @@ def main() -> None:
     )
     for i, c in enumerate(result.candidates, start=1):
         score = c.rerank_score if c.rerank_score is not None else c.hybrid_score
-        print(f"[{i}] {c.file_name} (chunk {c.chunk_index}, score={score:.4f})")
+        citation_title = c.source_title or c.file_name
+        citation_detail = f"DOI: {c.doi}" if c.doi else (c.source_url or "")
+        print(f"[{i}] {citation_title} ({c.content_scope}; chunk {c.chunk_index}, score={score:.4f})")
+        if citation_detail:
+            print(f"    {citation_detail}")
         print(f"    {c.text[:200].replace(chr(10), ' ')}...\n")
 
     if not args.no_answer:

@@ -46,6 +46,7 @@ class Ingestor:
         tags: list[str] | None = None,
         language: str | None = None,
         force: bool = False,
+        document_metadata: dict | None = None,
     ) -> str:
         """Tra ve 'ingested' | 'skipped' | 'failed'."""
         digest = sha256_of(path)
@@ -80,6 +81,10 @@ class Ingestor:
             parser=parsed.parser,
             language=language or self.default_language,
             tags=tags or [],
+            source_title=(document_metadata or {}).get("title", ""),
+            doi=(document_metadata or {}).get("doi", ""),
+            source_url=(document_metadata or {}).get("source_url", ""),
+            content_scope=(document_metadata or {}).get("content_scope", "unknown"),
             char_count=len(parsed.text),
             chunks=[(cid, i, text) for i, (cid, text) in enumerate(zip(chunk_ids, chunks))],
         )

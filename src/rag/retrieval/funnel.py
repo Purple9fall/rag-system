@@ -100,6 +100,10 @@ class RetrievalFunnel:
                 continue
             hit.text = row["text"]
             hit.file_name = row["file_name"]
+            hit.source_title = row.get("source_title", "") or ""
+            hit.doi = row.get("doi", "") or ""
+            hit.source_url = row.get("source_url", "") or ""
+            hit.content_scope = row.get("content_scope", "unknown") or "unknown"
             candidates.append(hit)
 
         # Tang 3: rerank

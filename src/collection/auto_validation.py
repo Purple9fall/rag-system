@@ -5,6 +5,7 @@ import re
 from urllib.parse import urlparse
 
 from .publisher import REVIEWED_ARTICLE_TYPES
+from .licensing import verified_reuse_license
 
 
 def _normalize(value: str) -> str:
@@ -62,6 +63,11 @@ def validate_automatically(
         reasons.append("ResearchGate full-text reuse rights are not verified")
 
     document_type = record.get("document_type")
+    if (document_type in {"journal_article", "conference_paper"}
+            and record.get("content_scope") == "full_text"
+            and not verified_reuse_license(record)):
+        return "needs_review", ["full text has no verified CC BY 4.0 or CC0 reuse license"]
+
     if document_type == "technical_documentation":
         if not _trusted_documentation_source(record, source, policy):
             reasons.append("documentation source/domain is not allowlisted")

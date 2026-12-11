@@ -18,6 +18,7 @@ class FiltersIn(BaseModel):
     file_types: list[str] | None = None
     languages: list[str] | None = None
     tags: list[str] | None = None
+    content_scope: str | None = None
     file_names: list[str] | None = None
     created_after: datetime | None = None
     created_before: datetime | None = None
@@ -73,6 +74,10 @@ def query(body: QueryIn) -> dict:
                 "chunk_id": c.chunk_id,
                 "doc_id": c.doc_id,
                 "file_name": c.file_name,
+                "title": c.source_title,
+                "doi": c.doi,
+                "source_url": c.source_url,
+                "content_scope": c.content_scope,
                 "chunk_index": c.chunk_index,
                 "hybrid_score": c.hybrid_score,
                 "rerank_score": c.rerank_score,

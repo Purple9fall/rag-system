@@ -42,6 +42,10 @@ class PostgresStore:
         parser: str,
         language: str,
         tags: list[str],
+        source_title: str = "",
+        doi: str = "",
+        source_url: str = "",
+        content_scope: str = "unknown",
         char_count: int,
         chunks: list[tuple[str, int, str]],  # (chunk_id, chunk_index, text)
     ) -> None:
@@ -51,8 +55,9 @@ class PostgresStore:
                     """
                     INSERT INTO documents
                         (id, file_name, source_path, file_type, sha256, parser,
-                         language, tags, char_count)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s::text[], %s)
+                         language, tags, source_title, doi, source_url,
+                         content_scope, char_count)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s::text[], %s, %s, %s, %s, %s)
                     """,
                     (
                         uuid.UUID(doc_id),
@@ -63,6 +68,10 @@ class PostgresStore:
                         parser,
                         language,
                         tags,
+                        source_title,
+                        doi,
+                        source_url,
+                        content_scope,
                         char_count,
                     ),
                 )
@@ -93,8 +102,12 @@ class PostgresStore:
             clauses.append("language = ANY(%s::text[])")
             params.append(f.languages)
         if f.tags:
-            clauses.append("tags && %s::text[]")
+            # Multiple requested tags are conjunctive; e.g. collection + topic.
+            clauses.append("tags @> %s::text[]")
             params.append(f.tags)
+        if f.content_scope:
+            clauses.append("content_scope = %s")
+            params.append(f.content_scope)
         if f.file_names:
             clauses.append("file_name = ANY(%s::text[])")
             params.append(f.file_names)
@@ -119,7 +132,8 @@ class PostgresStore:
         with self._connect() as conn:
             rows = conn.execute(
                 """
-                SELECT c.id, c.doc_id, c.chunk_index, c.text, d.file_name
+                SELECT c.id, c.doc_id, c.chunk_index, c.text, d.file_name,
+                       d.source_title, d.doi, d.source_url, d.content_scope
                 FROM chunks c
                 JOIN documents d ON d.id = c.doc_id
                 WHERE c.id = ANY(%s::uuid[])
