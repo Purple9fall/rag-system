@@ -53,77 +53,102 @@ def fmt(x, pct=True):
 
 
 # ---------- chạy một hệ thống ----------
-def run_system(name, fn, questions, judge):
-    rows = []
+INVALID = {"system_error", "judge_error"}
+
+
+def run_system(name, fn, questions, judge, sink, done, save, delay):
     for q in questions:
+        key = (name, q["id"])
+        if key in done:
+            sink.append(done[key])
+            print(f"  [{name}] {q['id']}: dùng lại kết quả cũ", flush=True)
+            continue
         t = time.time()
         err = None
         try:
             out = fn(q["question"], q.get("topic_id"))
         except Exception as exc:  # noqa: BLE001
-            out, err = {"answer": "", "retrieved": [], "cited": []}, repr(exc)
+            out, err = {"answer": "", "retrieved": [], "cited": []}, f"system: {exc!r}"
         latency = time.time() - t
-        verdict = None if err else judge(q, out)
+        verdict = None
+        if not err:
+            try:
+                verdict = judge(q, out)
+            except Exception as exc:  # noqa: BLE001
+                err = f"judge: {type(exc).__name__}: {str(exc)[:200]}"
         correct = bool(verdict and verdict.correct)
         ret = recall_at_k(out["retrieved"], q["ref_docs"], K)
         cit = citation_accuracy(out["cited"], out["retrieved"], q["ref_docs"])
-        cause = "system_error" if err else error_cause(None, ret, correct, cit)
-        if cause == "generation_error" and not out["retrieved"]:
-            cause = "wrong_without_retrieval"
-        rows.append({
+        if err:
+            cause = "system_error" if err.startswith("system") else "judge_error"
+        else:
+            cause = error_cause(None, ret, correct, cit)
+            if cause == "generation_error" and not out["retrieved"]:
+                cause = "wrong_without_retrieval"
+        sink.append({
             "system": name, "id": q["id"], "category": q.get("category", ""),
-            "correct": correct,
+            "correct": correct, "valid": cause not in INVALID,
             "fact_coverage": min(1.0, verdict.facts_covered / max(1, len(q["gold_facts"]))) if verdict else 0.0,
             "recall@5": ret, "citation_acc": cit, "cause": cause,
             "latency_s": round(latency, 2), "error": err,
             "answer": out["answer"], "judge_reason": verdict.reason if verdict else "",
         })
-        print(f"  [{name}] {q['id']}: {'đúng' if correct else 'sai'} ({cause})", flush=True)
-    return rows
+        save()
+        label = "lỗi, chưa tính" if cause in INVALID else ("đúng" if correct else "sai")
+        print(f"  [{name}] {q['id']}: {label} ({cause})", flush=True)
+        if delay:
+            time.sleep(delay)
 
 
 # ---------- báo cáo ----------
 def build_report(rows, systems, baseline, n_boot, seed):
     by = {s: {r["id"]: r for r in rows if r["system"] == s} for s in systems}
+    valid = {s: {i for i, r in by[s].items() if r.get("valid", True)} for s in systems}
     ids = sorted(by[baseline])
     L = [f"# So sánh hệ thống ({len(ids)} câu hỏi, top-k={K})\n"]
     L.append("## Tổng hợp\n")
-    L.append("| Hệ thống | Accuracy | Fact coverage | Recall@5 | Citation acc | Latency TB (s) | Lỗi hệ thống |")
-    L.append("|---|---|---|---|---|---|---|")
+    L.append("| Hệ thống | Câu hợp lệ | Accuracy | Fact coverage | Recall@5 | Citation acc | Latency TB (s) | Câu lỗi (không tính) |")
+    L.append("|---|---|---|---|---|---|---|---|")
     summary = {}
     for s in systems:
-        rs = list(by[s].values())
+        rs = [by[s][i] for i in sorted(valid[s])]
         summary[s] = {
+            "valid": len(rs), "total": len(by[s]),
             "accuracy": mean([float(r["correct"]) for r in rs]),
             "fact_coverage": mean([r["fact_coverage"] for r in rs]),
             "recall@5": mean([r["recall@5"] for r in rs]),
             "citation_acc": mean([r["citation_acc"] for r in rs]),
             "latency_s": mean([r["latency_s"] for r in rs]),
-            "system_errors": sum(1 for r in rs if r["error"]),
+            "invalid": len(by[s]) - len(rs),
         }
         m = summary[s]
-        L.append(f"| {s} | {fmt(m['accuracy'])} | {fmt(m['fact_coverage'])} | {fmt(m['recall@5'])} | "
-                 f"{fmt(m['citation_acc'])} | {fmt(m['latency_s'], False)} | {m['system_errors']} |")
-    L.append("\nRecall@5 và Citation acc là `n/a` với hệ thống không truy xuất (LLM thuần). "
-             "Citation acc chỉ tính trên các câu có trích dẫn, nên câu không trích dẫn không bị phạt ở chỉ số này.\n")
+        L.append(f"| {s} | {m['valid']}/{m['total']} | {fmt(m['accuracy'])} | {fmt(m['fact_coverage'])} | {fmt(m['recall@5'])} | "
+                 f"{fmt(m['citation_acc'])} | {fmt(m['latency_s'], False)} | {m['invalid']} |")
+    L.append("\nCâu lỗi hệ thống hoặc lỗi judge (503, 429...) **không** được tính là sai; chạy lại với `--resume` để bù. "
+             "Recall@5 và Citation acc là `n/a` với hệ thống không truy xuất (LLM thuần). "
+             "Citation acc chỉ tính trên các câu có trích dẫn.\n")
 
     L.append("## So sánh cặp với baseline\n")
     pairwise = {}
     for s in systems:
         if s == baseline:
             continue
-        a = [by[s][i]["correct"] for i in ids]
-        b = [by[baseline][i]["correct"] for i in ids]
-        only_s = sum(x and not y for x, y in zip(a, b))
-        only_b = sum(y and not x for x, y in zip(a, b))
-        both = sum(x and y for x, y in zip(a, b))
-        neither = len(ids) - only_s - only_b - both
-        diffs = [float(x) - float(y) for x, y in zip(a, b)]
+        common = [i for i in ids if i in valid[s] and i in valid[baseline]]
+        if not common:
+            L.append(f"**{s} so với {baseline}**: không có câu nào hợp lệ ở cả hai hệ thống.\n")
+            continue
+        a_ = [by[s][i]["correct"] for i in common]
+        b_ = [by[baseline][i]["correct"] for i in common]
+        only_s = sum(x and not y for x, y in zip(a_, b_))
+        only_b = sum(y and not x for x, y in zip(a_, b_))
+        both = sum(x and y for x, y in zip(a_, b_))
+        neither = len(common) - only_s - only_b - both
+        diffs = [float(x) - float(y) for x, y in zip(a_, b_)]
         lo, hi = bootstrap_ci(diffs, n_boot, seed)
         p = mcnemar_exact(only_s, only_b)
-        pairwise[s] = {"delta_accuracy": sum(diffs) / len(diffs), "ci95": [lo, hi], "p_value": p,
+        pairwise[s] = {"n": len(common), "delta_accuracy": sum(diffs) / len(diffs), "ci95": [lo, hi], "p_value": p,
                        "only_system": only_s, "only_baseline": only_b, "both_correct": both, "both_wrong": neither}
-        L.append(f"**{s} so với {baseline}**")
+        L.append(f"**{s} so với {baseline}** (trên {len(common)} câu hợp lệ ở cả hai)")
         L.append(f"- Chênh lệch accuracy: {sum(diffs) / len(diffs) * 100:+.1f} điểm % (khoảng tin cậy 95% bootstrap: {lo * 100:+.1f} đến {hi * 100:+.1f})")
         L.append(f"- Chỉ {s} đúng: {only_s} · chỉ {baseline} đúng: {only_b} · cả hai đúng: {both} · cả hai sai: {neither}")
         L.append(f"- Kiểm định dấu chính xác (McNemar): p = {p:.3f}")
@@ -138,7 +163,7 @@ def build_report(rows, systems, baseline, n_boot, seed):
         L.append("|---|---|" + "---|" * len(systems))
         for c in cats:
             cid = [i for i in ids if by[baseline][i]["category"] == c]
-            cells = [fmt(mean([float(by[s][i]["correct"]) for i in cid])) for s in systems]
+            cells = [fmt(mean([float(by[s][i]["correct"]) for i in cid if i in valid[s]])) for s in systems]
             L.append(f"| {c or '(trống)'} | {len(cid)} | " + " | ".join(cells) + " |")
         L.append("")
 
@@ -171,6 +196,8 @@ def main():
     ap.add_argument("--bootstrap", type=int, default=2000)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--output-dir", type=Path, default=DEFAULT_OUT)
+    ap.add_argument("--resume", action="store_true", help="Dùng lại các kết quả hợp lệ trong results.jsonl, chỉ chạy lại câu lỗi/chưa chạy")
+    ap.add_argument("--delay", type=float, default=0.0, help="Nghỉ N giây sau mỗi câu để tránh vượt giới hạn tốc độ API")
     ap.add_argument("--mock", action="store_true", help="Chạy thử khung báo cáo với dữ liệu giả, không gọi RAG/LLM")
     a = ap.parse_args()
     baseline = a.baseline or a.systems[0]
@@ -206,14 +233,27 @@ def main():
         systems = {n: SYSTEMS[n] for n in a.systems}
         judge = make_judge(False)
 
+    a.output_dir.mkdir(parents=True, exist_ok=True)
+    results_path = a.output_dir / "results.jsonl"
+    ids_now = {q["id"] for q in questions}
+    done = {}
+    if a.resume and results_path.exists():
+        for line in results_path.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                r = json.loads(line)
+                if r.get("valid", True) and r["system"] in systems and r["id"] in ids_now:
+                    done[(r["system"], r["id"])] = r
+        print(f"--resume: dùng lại {len(done)} kết quả hợp lệ từ {results_path}")
+
     rows = []
+
+    def save():
+        results_path.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n", encoding="utf-8")
+
     for name, fn in systems.items():
         print(f"Chạy {name} ({len(questions)} câu)...")
-        rows += run_system(name, fn, questions, judge)
-
-    a.output_dir.mkdir(parents=True, exist_ok=True)
-    (a.output_dir / "results.jsonl").write_text(
-        "\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n", encoding="utf-8")
+        run_system(name, fn, questions, judge, rows, done, save, a.delay)
+    save()
     report, summary, pairwise = build_report(rows, list(systems), baseline, a.bootstrap, a.seed)
     (a.output_dir / "report.md").write_text(report, encoding="utf-8")
     (a.output_dir / "summary.json").write_text(

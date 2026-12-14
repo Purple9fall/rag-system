@@ -1,8 +1,14 @@
 from __future__ import annotations
 
+import logging
+import time
+
 from qdrant_client import QdrantClient, models
+from qdrant_client.http.exceptions import ResponseHandlingException
 
 from ..models import Candidate, ChunkVectors, QueryVectors
+
+log = logging.getLogger(__name__)
 
 DENSE = "dense"
 SPARSE = "sparse"
@@ -11,8 +17,14 @@ SPARSE = "sparse"
 class QdrantStore:
     """Tang vector: dense + sparse trong cung mot collection."""
 
-    def __init__(self, url: str, collection: str, api_key: str | None = None):
-        self.client = QdrantClient(url=url, api_key=api_key)
+    def __init__(
+        self,
+        url: str,
+        collection: str,
+        api_key: str | None = None,
+        timeout: int = 120,
+    ):
+        self.client = QdrantClient(url=url, api_key=api_key, timeout=timeout)
         self.collection = collection
 
     def ensure_collection(self, dense_dim: int) -> None:
@@ -34,26 +46,37 @@ class QdrantStore:
             field_schema=models.PayloadSchemaType.KEYWORD,
         )
 
-    def upsert(self, items: list[ChunkVectors], batch_size: int = 128) -> None:
+    def upsert(
+        self, items: list[ChunkVectors], batch_size: int = 32, retries: int = 3
+    ) -> None:
         for start in range(0, len(items), batch_size):
             batch = items[start : start + batch_size]
-            self.client.upsert(
-                collection_name=self.collection,
-                points=[
-                    models.PointStruct(
-                        id=it.chunk_id,
-                        vector={
-                            DENSE: it.dense,
-                            SPARSE: models.SparseVector(
-                                indices=it.sparse_indices, values=it.sparse_values
-                            ),
-                        },
-                        payload={"doc_id": it.doc_id, "chunk_index": it.chunk_index},
+            points = [
+                models.PointStruct(
+                    id=it.chunk_id,
+                    vector={
+                        DENSE: it.dense,
+                        SPARSE: models.SparseVector(
+                            indices=it.sparse_indices, values=it.sparse_values
+                        ),
+                    },
+                    payload={"doc_id": it.doc_id, "chunk_index": it.chunk_index},
+                )
+                for it in batch
+            ]
+            for attempt in range(1, retries + 1):
+                try:
+                    self.client.upsert(
+                        collection_name=self.collection, points=points, wait=True
                     )
-                    for it in batch
-                ],
-                wait=True,
-            )
+                    break
+                except ResponseHandlingException as exc:
+                    if attempt == retries:
+                        raise
+                    log.warning(
+                        "Upsert loi mang (lan %d/%d): %s. Thu lai...", attempt, retries, exc
+                    )
+                    time.sleep(2 * attempt)
 
     def delete_by_doc(self, doc_id: str) -> None:
         self.client.delete(

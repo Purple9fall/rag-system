@@ -1,4 +1,5 @@
 import argparse, json, os, statistics, time
+from pathlib import Path
 from collections import Counter, defaultdict
 from pydantic import BaseModel, Field
 
@@ -31,12 +32,49 @@ def citation_accuracy(cited, retrieved, ref_docs):
     return len(ok) / len(cited)
 
 
+def with_retry(fn, tries=5, base=5.0):
+    """Gọi lại khi gặp lỗi tạm thời (429/quá tải), chờ tăng dần 5s, 10s, 20s, 40s."""
+    def run(*args, **kwargs):
+        for attempt in range(tries):
+            try:
+                return fn(*args, **kwargs)
+            except Exception as exc:  # noqa: BLE001
+                if attempt == tries - 1:
+                    raise
+                wait = base * 2 ** attempt
+                print(f"  judge lỗi ({type(exc).__name__}), thử lại sau {wait:.0f}s", flush=True)
+                time.sleep(wait)
+    return run
+
+
+_KEY_ENV = {"google_genai": "GOOGLE_API_KEY", "anthropic": "ANTHROPIC_API_KEY", "openai": "OPENAI_API_KEY"}
+
+
 def make_judge(mock):
     if mock:
         return lambda q, out: Verdict(correct=True, facts_covered=len(q["gold_facts"]), reason="mock")
+    # Nạp .env ở gốc repo; override=True để .env thắng các biến cũ còn sót trong phiên PowerShell.
+    try:
+        from dotenv import load_dotenv
+        load_dotenv(Path(__file__).resolve().parents[1] / ".env", override=True)
+    except ImportError:
+        pass
+    provider = os.getenv("JUDGE_PROVIDER", "anthropic").strip()
+    model = os.getenv("JUDGE_MODEL", "claude-sonnet-4-6").strip()
+    if "://" in provider:
+        raise SystemExit(
+            f"JUDGE_PROVIDER đang là một URL ({provider!r}). Nó phải là tên nhà cung cấp, ví dụ google_genai. "
+            "Kiểm tra `Get-ChildItem Env:JUDGE*` trong PowerShell và file .env.")
+    key_env = _KEY_ENV.get(provider)
+    if key_env and not os.getenv(key_env) and os.getenv("JUDGE_API_KEY"):
+        os.environ[key_env] = os.environ["JUDGE_API_KEY"].strip()
+    if key_env and not os.getenv(key_env):
+        raise SystemExit(f"Thiếu {key_env} (hoặc JUDGE_API_KEY) cho judge {provider}.")
+    print(f"Judge: {provider} / {model}")
     from langchain.chat_models import init_chat_model
-    judge = init_chat_model(os.getenv("JUDGE_MODEL", "claude-sonnet-4-6"), model_provider=os.getenv("JUDGE_PROVIDER", "anthropic")).with_structured_output(Verdict)
+    judge = init_chat_model(model, model_provider=provider).with_structured_output(Verdict)
 
+    @with_retry
     def run(q, out):
         return judge.invoke(
             "Chấm câu trả lời so với đáp án chuẩn. Chỉ dựa vào đáp án chuẩn và các ý bắt buộc, không dùng kiến thức ngoài.\n"

@@ -47,8 +47,8 @@ class RetrievalFunnel:
         vectors: VectorStore,
         encoder: QueryEncoder,
         reranker: Reranker | None,
-        hybrid_top_k: int = 50,
-        final_top_k: int = 50,
+        hybrid_top_k: int = 20,
+        final_top_k: int = 5,
     ):
         self.metadata = metadata
         self.vectors = vectors
