@@ -30,6 +30,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+ui = ["chainlit>=2.0,<3"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

@@ -118,6 +118,26 @@ python scripts/query.py "Điều khoản thanh toán là gì?" --no-answer     #
 
 Lần chạy đầu sẽ tải model (bge-m3, bge-reranker-v2-m3, BM25) và Docling tải model layout/OCR, nên mất thời gian.
 
+### Chat UI với Chainlit
+
+Chạy giao diện chat local, dùng lại retrieval, reranking và generation của project:
+
+```bash
+python -m pip install "chainlit>=2.0,<3"
+PYTHONPATH=src HYBRID_TOP_K=10 chainlit run scripts/chainlit_app.py -w
+```
+
+Mở địa chỉ local mà Chainlit in ra trong terminal (thường là `http://localhost:8000`).
+Ứng dụng đọc cấu hình từ `.env`; không cần khởi động lại PostgreSQL/Qdrant nếu đã dùng dịch vụ cloud.
+`HYBRID_TOP_K=10` giới hạn số đoạn đưa vào retrieval/reranking để thử nhanh; có thể bỏ biến này để dùng giá trị trong `.env`.
+
+Trong mỗi lượt hỏi, giao diện hiển thị hai bước của pipeline:
+
+1. **Truy xuất tài liệu**: chạy metadata filter, hybrid search và rerank; sau khi hoàn tất, hiển thị số đoạn tìm được, số đoạn trả về và thời gian từng bước.
+2. **Tạo câu trả lời**: gọi LLM với các đoạn đã xếp hạng và hiển thị số đoạn nguồn được dùng.
+
+Đây là trạng thái và số liệu thực tế của pipeline, không phải chain-of-thought hay nội dung suy luận nội bộ của LLM. Chainlit persistence được tắt trong app demo, nên lịch sử chat không được lưu vào PostgreSQL của RAG.
+
 ### Thu thập tài liệu PIC bằng crawler
 
 Crawler cho collection `01_photonicICfundamental` có 11 topic trong `configs/collection/topics/`. Nguồn, điều kiện lọc, giới hạn request và điểm chọn tài liệu nằm trong bốn file YAML dùng chung ở `configs/collection/`. Crawler dùng `urllib` để tải và BeautifulSoup để đọc HTML. **Crawl và ingestion là hai bước riêng:** `collect_data.py` không tạo embedding, không kết nối PostgreSQL/Qdrant và không tự gọi `ingest.py`. Bạn có thể thử crawl trước khi khởi động database hoặc cấu hình LLM.
