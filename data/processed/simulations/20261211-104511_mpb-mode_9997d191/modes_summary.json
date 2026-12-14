@@ -1,0 +1,30 @@
+[
+  {
+    "mode_index": 1,
+    "neff_real": 2.365682,
+    "group_index": 4.2228,
+    "te_polarization_fraction": 0.9837,
+    "guided": true
+  },
+  {
+    "mode_index": 2,
+    "neff_real": 1.569939,
+    "group_index": 3.3468,
+    "te_polarization_fraction": 0.0745,
+    "guided": true
+  },
+  {
+    "mode_index": 3,
+    "neff_real": 1.326951,
+    "group_index": 1.5047,
+    "te_polarization_fraction": 0.9992,
+    "guided": false
+  },
+  {
+    "mode_index": 4,
+    "neff_real": 1.257026,
+    "group_index": 1.6527,
+    "te_polarization_fraction": 0.6465,
+    "guided": false
+  }
+]

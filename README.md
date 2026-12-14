@@ -118,6 +118,26 @@ python scripts/query.py "Điều khoản thanh toán là gì?" --no-answer     #
 
 Lần chạy đầu sẽ tải model (bge-m3, bge-reranker-v2-m3, BM25) và Docling tải model layout/OCR, nên mất thời gian.
 
+### Chat UI với Chainlit
+
+Chạy giao diện chat local, dùng lại retrieval, reranking và generation của project:
+
+```bash
+python -m pip install "chainlit>=2.0,<3"
+PYTHONPATH=src HYBRID_TOP_K=10 chainlit run scripts/chainlit_app.py -w
+```
+
+Mở địa chỉ local mà Chainlit in ra trong terminal (thường là `http://localhost:8000`).
+Ứng dụng đọc cấu hình từ `.env`; không cần khởi động lại PostgreSQL/Qdrant nếu đã dùng dịch vụ cloud.
+`HYBRID_TOP_K=10` giới hạn số đoạn đưa vào retrieval/reranking để thử nhanh; có thể bỏ biến này để dùng giá trị trong `.env`.
+
+Trong mỗi lượt hỏi, giao diện hiển thị hai bước của pipeline:
+
+1. **Truy xuất tài liệu**: chạy metadata filter, hybrid search và rerank; sau khi hoàn tất, hiển thị số đoạn tìm được, số đoạn trả về và thời gian từng bước.
+2. **Tạo câu trả lời**: gọi LLM với các đoạn đã xếp hạng và hiển thị số đoạn nguồn được dùng.
+
+Đây là trạng thái và số liệu thực tế của pipeline, không phải chain-of-thought hay nội dung suy luận nội bộ của LLM. Chainlit persistence được tắt trong app demo, nên lịch sử chat không được lưu vào PostgreSQL của RAG.
+
 ### Thu thập tài liệu PIC bằng crawler
 
 Crawler cho collection `01_photonicICfundamental` có 11 topic trong `configs/collection/topics/`. Nguồn, điều kiện lọc, giới hạn request và điểm chọn tài liệu nằm trong bốn file YAML dùng chung ở `configs/collection/`. Crawler dùng `urllib` để tải và BeautifulSoup để đọc HTML. **Crawl và ingestion là hai bước riêng:** `collect_data.py` không tạo embedding, không kết nối PostgreSQL/Qdrant và không tự gọi `ingest.py`. Bạn có thể thử crawl trước khi khởi động database hoặc cấu hình LLM.
@@ -386,3 +406,24 @@ python scripts/collect_data.py --source pylumerical --topic eda_automation --dry
 ```
 
 Bỏ `--dry-run` để lưu kết quả.
+
+### Solver MIT Meep / MPB qua Tailscale
+
+Mac gửi job tới FastAPI trên PC Windows; Meep và MPB chạy trong WSL2 của PC. Trong `.env` của Mac, đặt `EDA_SERVER_URL` theo IP Tailscale và cổng **hiện tại** của PC (ví dụ `http://100.110.246.71:8002`), và đặt `EDA_API_TOKEN` giống token của server nếu bật xác thực. Không cần cài Meep trên Mac. Trên PC, khởi động lại server sau khi cập nhật các workflow Meep; kiểm tra `health` có `meep_ready: true` và `workflows` có cả `meep_mmi_2x2` trước khi gửi job.
+
+```bash
+source ../.venv/bin/activate
+python -m pip install -e .
+python scripts/run_solver.py health
+python scripts/run_solver.py workflows
+python scripts/run_solver.py meep-mode --width-nm 500 --height-nm 220 --wavelength-um 1.55
+python scripts/run_solver.py meep-fdtd --length-um 12 --width-nm 500
+python scripts/run_solver.py meep-mmi --length-um 14.5 --width-um 3 --offset-um 0.75
+python scripts/run_solver.py meep-mmi-2x2 --length-um 22 --width-um 4 --wg-width-nm 500 --input-offset-um 0.7 --output-offset-um 0.7 --port-length-um 3 --wl-min 1.50 --wl-max 1.60 --num-wavelengths 7 --resolution 20 --pml-um 1.0
+```
+
+`meep-mode` gọi MPB để tìm mode; `meep-fdtd` tính truyền qua waveguide 2D; `meep-mmi` tính MMI 1×2 2D; `meep-mmi-2x2` kích độc lập hai đầu vào của MMI 2×2 và trả về bốn phổ công suất `T31`, `T41`, `T32`, `T42`. Mặc định workflow 2×2 còn tính ma trận truyền phức **thuận** `[[S31,S32],[S41,S42]]`; dùng `--no-s-matrix` nếu chỉ muốn phổ công suất. Đây không phải toàn bộ S-matrix bốn cổng. Các ví dụ FDTD dùng `core_index=2.85` như chiết suất hiệu dụng **giả định**, không phải giá trị vật liệu Si khối; mô hình 2D cần kiểm chứng hội tụ và đối chiếu 3D cho thiết kế cuối. CLI gửi `POST /api/v1/jobs`, poll trạng thái và tải artifact JSON/PNG vào `data/processed/simulations/YYYYMMDD-HHMMSS_<loại>_<ID-ngắn>/` theo giờ Việt Nam, ví dụ `20261211-142749_meep-mmi-2x2_d80fa70f/`. File `job.json` trong đó giữ ID đầy đủ, tên workflow và thời gian server tạo job. Các thư mục cũ khác không bị đổi tên hàng loạt. Thêm `--no-download` nếu chỉ cần kết quả JSON trả về từ server. Job `failed` hoặc server chưa có `meep_ready` khiến CLI thoát với mã lỗi khác 0.
+
+Trong `scripts/chat.py`, `/sim-health`, `/sim-mode`, `/sim-wg`, `/sim-mmi`, `/sim-mmi-2x2` gọi server Meep/MPB. RAG API có `/eda/health`, `/eda/simulate`, `/eda/jobs/{job_id}`; `/eda/simulate` chấp nhận bốn workflow `meep_*`. `build_rag_and_eda_tools` đóng gói truy xuất tri thức và bốn solver thành LlamaIndex tools, nhưng chat hiện tại vẫn gọi solver bằng lệnh rõ ràng, chưa tự lập kế hoạch agent. Các lệnh CLI cũ `mode` và `waveguide` cho Lumerical vẫn còn để tương thích, và sẽ cần license Lumerical hợp lệ.
+
+Nếu `health` timeout, kiểm tra server, IP Tailscale và cổng trên PC. Ví dụ khởi động từ thư mục `lumerical-automation` trên Windows: `python scripts/run_server.py --host tailscale --port 8002`. Nếu `health` trả về nhưng `meep_ready` thiếu hoặc sai, server PC vẫn chạy bản cũ hoặc WSL2/Meep chưa sẵn sàng; kiểm tra lại sau khi khởi động bản server mới.

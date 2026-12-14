@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:rag-eda:simulation-request:1.0",
+  "title": "RAG–EDA simulation request v1.0",
+  "description": "Contract for a rectangular waveguide MODE/FDE job; not an implemented solver endpoint.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "request_id", "task", "geometry", "materials", "simulation", "outputs", "execution"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "request_id": {"type": "string", "format": "uuid"},
+    "task": {"const": "waveguide_mode"},
+    "geometry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["template", "width_um", "thickness_um"],
+      "properties": {
+        "template": {"const": "rectangular_waveguide"},
+        "width_um": {"type": "number", "exclusiveMinimum": 0},
+        "thickness_um": {"type": "number", "exclusiveMinimum": 0}
+      }
+    },
+    "materials": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["model", "core_index", "cladding_index"],
+      "properties": {
+        "model": {"const": "constant_index"},
+        "core_index": {"type": "number", "exclusiveMinimum": 0},
+        "cladding_index": {"type": "number", "exclusiveMinimum": 0}
+      }
+    },
+    "simulation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["solver", "wavelength_nm", "cross_section", "propagation_axis", "span_x_um", "span_y_um", "mesh_dx_nm", "mesh_dy_nm", "trial_modes", "boundary"],
+      "properties": {
+        "solver": {"const": "MODE_FDE"},
+        "wavelength_nm": {"type": "number", "exclusiveMinimum": 0},
+        "cross_section": {"const": "XY"},
+        "propagation_axis": {"const": "Z"},
+        "span_x_um": {"type": "number", "exclusiveMinimum": 0},
+        "span_y_um": {"type": "number", "exclusiveMinimum": 0},
+        "mesh_dx_nm": {"type": "number", "exclusiveMinimum": 0},
+        "mesh_dy_nm": {"type": "number", "exclusiveMinimum": 0},
+        "trial_modes": {"type": "integer", "minimum": 1, "maximum": 64},
+        "boundary": {"const": "PML"}
+      }
+    },
+    "outputs": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {"enum": ["effective_indices", "te_polarization_fractions", "mode_profiles"]}
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["timeout_seconds"],
+      "properties": {
+        "timeout_seconds": {"type": "integer", "minimum": 1, "maximum": 3600}
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["origin", "rag_chunk_ids", "assumptions"],
+      "properties": {
+        "origin": {"enum": ["manual", "rag", "optimizer"]},
+        "rag_chunk_ids": {
+          "type": "array",
+          "maxItems": 100,
+          "uniqueItems": true,
+          "items": {"type": "string", "format": "uuid"}
+        },
+        "assumptions": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {"type": "string", "minLength": 1, "maxLength": 2000}
+        }
+      },
+      "allOf": [{
+        "if": {"properties": {"origin": {"const": "rag"}}},
+        "then": {"properties": {"rag_chunk_ids": {"minItems": 1}}}
+      }]
+    }
+  }
+}
