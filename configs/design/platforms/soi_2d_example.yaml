@@ -1,0 +1,14 @@
+id: soi_2d_example_unverified_v1
+platform: SOI
+polarization: 2D_Ez_ODD_Z
+validation_status: unverified
+parameters:
+  core_index: 2.85
+  cladding_index: 1.444
+description: >-
+  Ví dụ chiết suất hiệu dụng từng dùng trong workflow; không phải PDK đã xác nhận.
+  Chỉ dùng khi người dùng chủ động chọn profile này để khảo sát.
+sources: []
+limitations:
+  - Chưa có phép tính EIM từ chiều dày và mặt cắt cụ thể.
+  - Không dùng profile này cho SiN.
