@@ -14,7 +14,7 @@ from threading import Thread, Lock
 from rag.orchestration.factory import create_run, resume_run
 from rag.orchestration.persistence import RunStore
 from rag.orchestration.reporting import write_report
-from rag.orchestration.schemas import Limits
+from rag.orchestration.schemas import Limits, Requirements
 from rag.orchestration.validation import load_profile
 
 RAG = "Hỏi đáp RAG"
@@ -196,6 +196,22 @@ class DesignSession:
         self.controller = create_run(self.settings, request, root=self.root,
                                      platform_path=options[platform_label], plan_only=mode == PLAN,
                                      limits=Limits(max_jobs=1))
+        return self.launch()
+
+    def start_manual(self, values):
+        from .manual_simulation import parse_form
+        if self.busy or self.controller:
+            raise ValueError('Chat đã có run. Resume hoặc tạo chat mới để chạy bộ tham số khác.')
+        parameters = parse_form(values)
+        self.controller = create_run(self.settings, 'Mô phỏng MMI 2×2 thủ công; tham số do người dùng nhập.',
+                                     root=self.root, simulation_path=None)
+        state = self.controller.state
+        state.manual_simulation = True
+        state.parameters = parameters
+        state.requirements = Requirements(wavelength_min_um=parameters['wavelength_min_um'],
+                                          wavelength_max_um=parameters['wavelength_max_um'])
+        state.status = 'validated'
+        self.controller.save()
         return self.launch()
 
     def launch(self, *, name=None, operation="run", answer=None, extend=False, llm=None):

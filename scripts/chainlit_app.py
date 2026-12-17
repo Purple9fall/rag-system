@@ -2,10 +2,13 @@
 from __future__ import annotations
 
 import asyncio
+import base64
+import json
 from functools import lru_cache
 from datetime import datetime, timezone
 from queue import Empty
 import time
+from uuid import uuid4
 
 import chainlit as cl
 from chainlit.input_widget import Select, Switch
@@ -14,6 +17,7 @@ from rag.config import load_settings
 from rag.ui.design_session import (DesignSession, RAG, PLAN, FULL, NO_PROFILE, NO_RUN,
                                    profiles, local_runs, redact, safe_step)
 from rag.ui.design_views import progress, block, design, knowledge, evaluation
+from rag.ui.manual_simulation import MANUAL, parse_form, form_rows
 
 
 @lru_cache(maxsize=1)
@@ -34,7 +38,8 @@ def disable_chainlit_persistence():
 async def chat_profiles():
     return [cl.ChatProfile(name=RAG, default=True, markdown_description="Truy xuất tài liệu và trả lời có nguồn; không gọi solver."),
             cl.ChatProfile(name=PLAN, markdown_description="Tìm tài liệu → đề xuất → validation. Dừng ở planned, chưa gửi PC."),
-            cl.ChatProfile(name=FULL, markdown_description="Tìm tài liệu → thiết kế → Meep → đánh giá. Tối đa một job cho run.")]
+            cl.ChatProfile(name=FULL, markdown_description="Tìm tài liệu → thiết kế → Meep → đánh giá. Tối đa một job cho run."),
+            cl.ChatProfile(name=MANUAL, markdown_description="Tự nhập đầy đủ tham số MMI 2×2 → PC Meep → JSON và hình. Không gọi LLM/RAG.")]
 
 
 def session():
@@ -61,6 +66,8 @@ async def controls():
     d = session()
     actions = [action('probe_gemini', 'Kiểm tra Gemini'), action('probe_pc', 'Kiểm tra PC'),
                action('resume_design', 'Tiếp tục phiên')]
+    if cl.user_session.get('chat_profile') == MANUAL:
+        actions = [action('probe_pc', 'Kiểm tra PC'), action('resume_design', 'Tiếp tục phiên')]
     s = d.snapshot()
     if s:
         if s.status == 'planned' and not s.job_id:
@@ -74,13 +81,18 @@ async def controls():
 async def chat_settings():
     d = session()
     runs = local_runs(d.root)
-    await cl.ChatSettings([
+    widgets = [
         Select(id='platform', label='Platform profile cho run mới', values=list(profiles()), initial_index=0,
                description='Không tự chọn SOI. Profile unverified chỉ dùng khảo sát 2D, chưa xác minh.'),
         Select(id='resume', label='Phiên local để tiếp tục', values=[NO_RUN, *runs], initial_index=0,
                description='Run đang gắn với chat luôn được ưu tiên; tạo chat mới để chọn run khác.'),
         Switch(id='extend', label='Khi resume: gia hạn deadline thêm 45 phút', initial=False),
-    ]).send()
+    ]
+    if cl.user_session.get('chat_profile') == MANUAL:
+        widgets = widgets[1:]  # Manual parameters do not use an agent platform profile.
+    values = await cl.ChatSettings(widgets).send()
+    if values:
+        cl.user_session.set('design_options', values)
 
 
 @cl.on_settings_update
@@ -96,6 +108,14 @@ async def on_chat_start():
     cl.user_session.set('design_session', DesignSession(load_settings()))
     await chat_settings()
     mode = cl.user_session.get('chat_profile') or RAG
+    if mode == MANUAL:
+        element = cl.CustomElement(name='ManualSimulationForm', props={
+            'form_id': uuid4().hex, 'rows': form_rows(), 'submitted': False, 'error': ''})
+        cl.user_session.set('manual_form', element)
+        await cl.Message(content='**Test MMI 2×2 thủ công** — điền bảng bên dưới rồi bấm Chạy mô phỏng.',
+                         elements=[element]).send()
+        await controls()
+        return
     await cl.Message(content=f'**{mode}**\n\nNhập câu hỏi hoặc yêu cầu MMI 2×2. '
                      'Có thể kiểm tra Gemini/PC ngay; mô hình và retrieval chỉ tải khi cần. '
                      'Stop dừng điều phối, không xác nhận hủy job PC.').send()
@@ -111,6 +131,10 @@ def check_action(a):
 async def files_message():
     elements = []
     for name, data in session().downloads():
+        if name.lower().endswith('.json') and name != 'state.json':
+            step = await make_step(f'JSON đầy đủ — {name}')
+            step.output = '```json\n' + data.decode('utf-8') + '\n```'
+            await step.update()
         if name.lower().endswith('.png'):
             elements.append(cl.Image(name=name, content=data, display='inline'))
         else:
@@ -118,7 +142,42 @@ async def files_message():
     await cl.Message(content='File từ checkpoint và artifact của run hiện tại.', elements=elements).send()
 
 
+async def manual_results(state):
+    element = cl.user_session.get('manual_form')
+    if not element:
+        rows = form_rows()
+        for row in rows:
+            row['value'] = (state.parameters or {}).get(row['name'], row['value'])
+        element = cl.CustomElement(name='ManualSimulationForm', props={
+            'form_id': uuid4().hex, 'rows': rows, 'submitted': True})
+        cl.user_session.set('manual_form', element)
+        await cl.Message(content='Mô phỏng thủ công', elements=[element]).send()
+    documents, images, files = [], [], []
+    for name, data in session().downloads():
+        if name.endswith('.png'):
+            images.append({'name': name, 'src': 'data:image/png;base64,' + base64.b64encode(data).decode()})
+        else:
+            files.append(cl.File(name=name, content=data, display='inline'))
+            if name.endswith('.json') and name != 'state.json':
+                try:
+                    documents.append({'name': name, 'data': json.loads(data)})
+                except (ValueError, UnicodeError):
+                    pass
+    if not documents and (state.job or {}).get('result'):
+        documents.append({'name': 'Kết quả solver', 'data': state.job['result']})
+    element.props.update(submitted=True, status=(state.job or {}).get('status', state.status),
+                         documents=documents, images=images,
+                         error=redact('\n'.join(state.errors + state.artifact_errors), session().settings))
+    await element.update()
+    if files:
+        await cl.Message(content='Tải file kết quả và checkpoint', elements=files).send()
+    await controls()
+
+
 async def show_result(state, steps):
+    if state.manual_simulation:
+        await manual_results(state)
+        return
     s = state.model_dump(mode='json')
     d = session()
     for key, title, body in [
@@ -130,6 +189,8 @@ async def show_result(state, steps):
         field = {'supervisor': 'requirements', 'knowledge': 'evidence', 'design': 'candidate', 'evaluation': 'evaluation'}[key]
         if not s.get(field):
             continue
+        if state.manual_simulation and key == 'supervisor':
+            title = 'Dải bước sóng do người dùng nhập'
         if key not in steps:
             steps[key] = await make_step(title)
         steps[key].output = redact(body, d.settings)
@@ -146,6 +207,11 @@ async def show_result(state, steps):
     if state.status in {'waiting', 'cancelling', 'submission_unknown'}:
         text += '\n\nChưa xác nhận job PC đã hủy. Tiếp tục bằng cùng checkpoint; không gửi lại POST.'
     await cl.Message(content=redact(text, d.settings)).send()
+    if state.manual_simulation:
+        step = await make_step('Tham số thực gửi và phản hồi đầy đủ từ PC')
+        step.output = redact(block({'parameters': state.parameters, 'job': state.job,
+                                    'artifact_dir': state.artifact_dir}), d.settings)
+        await step.update()
     await files_message()
     await controls()
 
@@ -160,6 +226,12 @@ async def watch(execution):
                     event = execution.events.get_nowait()
                 except Empty:
                     break
+                if execution.controller.state.manual_simulation:
+                    element = cl.user_session.get('manual_form')
+                    if element:
+                        element.props['status'] = event.get('status') or (event.get('state') or {}).get('status', 'waiting')
+                        await element.update()
+                    continue
                 row = progress(event)
                 if not row:
                     continue
@@ -223,6 +295,10 @@ async def on_message(message: cl.Message):
     async with lock():
         try:
             mode = cl.user_session.get('chat_profile') or RAG
+            if mode == MANUAL:
+                await cl.Message(content='Điền thông số vào bảng ở đầu chat và bấm **Chạy mô phỏng**. '
+                                 'Tin nhắn không được dùng làm tham số hay lệnh chạy.').send()
+                return
             if mode == RAG:
                 await rag_question(question)
                 return
@@ -283,6 +359,30 @@ async def submit_design(a):
     async def operation():
         execution = session().launch(operation='submit', extend=cl.user_session.get('design_options').get('extend', False))
         await a.remove()
+        await watch(execution)
+    await regular_action(a, operation)
+
+
+@cl.action_callback('run_manual')
+async def run_manual(a):
+    async def operation():
+        if cl.user_session.get('chat_profile') != MANUAL:
+            raise ValueError('Chọn profile mô phỏng thủ công trước.')
+        element = cl.user_session.get('manual_form')
+        if not element or a.payload.get('form_id') != element.props['form_id']:
+            raise ValueError('Bảng nhập không thuộc phiên hiện tại. Tạo chat mới để thử.')
+        if session().controller or element.props['submitted']:
+            raise ValueError('Bảng này đã có run. Tiếp tục phiên hoặc tạo chat mới.')
+        try:
+            payload = parse_form(a.payload.get('parameters', {}))
+        except (ValueError, TypeError) as exc:
+            element.props['error'] = redact(str(exc), session().settings)
+            await element.update()
+            return
+        execution = session().start_manual(payload)
+        element.props['submitted'] = True
+        element.props['error'] = ''
+        await element.update()
         await watch(execution)
     await regular_action(a, operation)
 

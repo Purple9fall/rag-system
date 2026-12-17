@@ -123,6 +123,7 @@ class RunState(Contract):
     deadline: str
     status: str = "received"
     plan_only: bool = False
+    manual_simulation: bool = False
     requirements: Requirements | None = None
     knowledge: KnowledgeResult | None = None
     evidence: list[Evidence] = Field(default_factory=list)

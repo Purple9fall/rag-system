@@ -135,6 +135,18 @@ Mở `http://127.0.0.1:8000`. Chọn chế độ ở góc trên:
 | **Hỏi đáp RAG** | Retrieval → rerank → generation, không gọi solver |
 | **MMI — chỉ đề xuất** | Supervisor → Knowledge → Design → validation, dừng ở `planned` |
 | **MMI — chạy đầy đủ** | Tiếp tục sang Meep trên PC và đánh giá số liệu, tối đa một job/run |
+| **MMI — mô phỏng thủ công** | Nhập tham số như `run_solver.py meep-mmi-2x2`, chạy PC, xem JSON/hình; không gọi LLM/RAG |
+
+**Test thủ công:** chọn profile trên → bảng **Thông số / Đơn vị / Giá trị** xuất hiện ngay trong chat.
+Điền trực tiếp L/W, waveguide, offset vào/ra, port length, dải/số điểm bước sóng,
+chiết suất lõi/cladding, resolution, PML và checkbox ma trận truyền/lưu hình.
+Bấm **Chạy mô phỏng** ngay dưới bảng. Không cần gõ chat, JSON hay script.
+Lỗi nhập liệu hiển thị trong bảng; bảng khóa sau khi đã tạo run để ngăn gửi trùng.
+Giá trị mẫu giống CLI, không phải thiết kế đã xác minh. Giao diện kiểm tra số hữu hạn, miền giá trị,
+dải bước sóng, chiết suất và hình học cổng trước khi POST. Mỗi chat chạy một bộ tham số;
+resume giữ nguyên job. Kết quả gồm phản hồi PC đầy đủ, từng JSON tải về và ảnh PNG inline.
+Không đặt ngưỡng CTKT trong chế độ này nên không tự kết luận thiết kế đạt/chưa đạt.
+Xem hướng dẫn đầy đủ: `history-report/2026-12-17-chainlit-manual-simulation.md` (local, gitignored).
 
 Giao diện đọc `.env` hiện có: LLM, PostgreSQL/Qdrant, embedding/rerank và EDA. Khởi động chat chưa tải model/chưa kết nối database. Các nút **Kiểm tra Gemini** và **Kiểm tra PC** chạy độc lập với retrieval.
 

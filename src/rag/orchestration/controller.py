@@ -9,7 +9,7 @@ from threading import Event
 from .agents import BudgetExceeded
 from .metrics import evaluate_mmi
 from .reporting import write_report
-from .schemas import Requirements
+from .schemas import Requirements, MMIParameters
 from .validation import validate_candidate
 
 
@@ -179,12 +179,14 @@ class Controller:
 
     async def simulate_step(self):
         self.require_active()
-        if not self.state.parameters or self.state.candidate is None:
+        if not self.state.parameters or (self.state.candidate is None and not self.state.manual_simulation):
             raise ValueError("No validated design; cannot call solver")
         if self.plan_only:
             raise ValueError("Plan-only run cannot submit")
         # Revalidate after resume before any side effect.
-        if validate_candidate(self.state, self.state.candidate) != self.state.parameters:
+        validated = (MMIParameters.model_validate(self.state.parameters).model_dump()
+                     if self.state.manual_simulation else validate_candidate(self.state, self.state.candidate))
+        if validated != self.state.parameters:
             raise ValueError("Saved candidate and submitted parameters differ")
         self.store.event("simulation_started", job_id=self.state.job_id)
         try:
@@ -207,7 +209,8 @@ class Controller:
         self.state.evaluation = evaluate_mmi(self.state.job.get("result") or {}, self.state.requirements)
         self.save()
         self.store.event("metrics_computed")
-        self.state.explanation = await self.agents.explain()
+        self.state.explanation = ("Mô phỏng thủ công; thông số do người dùng nhập. Không gọi LLM."
+                                  if self.state.manual_simulation else await self.agents.explain())
         self.state.status = "completed"
         self.save()
         self.store.event("evaluation_finished", verdict=self.state.evaluation["design_verdict"])
@@ -257,9 +260,12 @@ class Controller:
                 self.save()
                 await self.simulate_step()
                 if self.state.status == "evaluating":
-                    self.agents = agents or SpecialistAgents(self, llm=llm)
+                    if not self.state.manual_simulation:
+                        self.agents = agents or SpecialistAgents(self, llm=llm)
                     await self.evaluate_step()
             else:
+                if self.state.manual_simulation:
+                    raise ValueError("Manual simulation requires a complete validated payload")
                 self.agents = agents or SpecialistAgents(self, llm=llm)
                 await run_supervisor(self, llm=llm)
             if self.state.status not in {"completed", "planned", "needs_input", "submission_unknown", "failed", "cancelled", "waiting"}:

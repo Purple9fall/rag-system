@@ -36,6 +36,7 @@ class Capture(BaseChainlitEmitter):
     async def send_step(self, row): self.rows.append(json.loads(json.dumps(row)))
     async def update_step(self, row): self.rows.append(json.loads(json.dumps(row)))
     async def emit(self, event, data): self.rows.append({'event': event, 'data': data})
+    async def send_element(self, element): self.rows.append({'element': element})
 
 
 async def context(d, profile=PLAN):
@@ -130,4 +131,68 @@ def test_actual_callback_rejects_message_during_active_operation(tmp_path):
         wire = json.dumps(emitter.rows, ensure_ascii=False)
         assert 'Không tạo run/job mới' in wire
         assert d.controller is None and pc.submits == 0
+    asyncio.run(run())
+
+
+def test_manual_profile_renders_all_json_and_png_without_agents(tmp_path, monkeypatch):
+    from rag.ui.manual_simulation import MANUAL, defaults
+    from rag.orchestration.factory import resume_run as real_resume
+    from rag.orchestration.tools.simulation import SimulationTool
+    from rag.orchestration.agents import SpecialistAgents
+    c, pc = helpers.setup(tmp_path)
+    d = DesignSession(c.settings, root=tmp_path / 'manual_runs')
+    def resume(*a, **kw):
+        controller = real_resume(*a, **kw)
+        controller.simulation = SimulationTool(c.settings, lambda: pc)
+        return controller
+    monkeypatch.setattr('rag.ui.design_session.resume_run', resume)
+    def forbidden(*a, **kw): pytest.fail('Manual UI called agents')
+    monkeypatch.setattr(SpecialistAgents, '__init__', forbidden)
+    old_get = pc.get_job
+    def get(job_id):
+        job = old_get(job_id)
+        job['result']['extra_server_field'] = {'custom_value': 12345}
+        job['artifacts'].append({'filename': 'result.png'})
+        return job
+    pc.get_job = get
+    async def run():
+        emitter = await context(d, MANUAL)
+        cl.user_session.set('design_options', defaults())
+        element = cl.CustomElement(name='ManualSimulationForm', props={'form_id': 'test-form', 'submitted': False})
+        cl.user_session.set('manual_form', element)
+        a = cl.Action(name='run_manual', label='Run', payload={'form_id': 'test-form', 'parameters': defaults()})
+        await app.run_manual(a)
+        wire = json.dumps(emitter.rows, ensure_ascii=False)
+        assert 'spectra' in wire and 'T31' in wire
+        assert 'documents' in wire and 'data:image/png;base64,' in wire
+        assert 'JSON đầy đủ' not in wire and 'result.png' in wire
+        assert 'succeeded' in wire and pc.submits == 1
+        await app.run_manual(a)
+        assert pc.submits == 1
+    asyncio.run(run())
+
+
+def test_manual_table_rejects_invalid_fields_and_chat_text(tmp_path, monkeypatch):
+    from rag.ui.manual_simulation import MANUAL, defaults, form_rows
+    c, pc = helpers.setup(tmp_path)
+    d = DesignSession(c.settings, root=tmp_path)
+    def forbidden(*a, **kw): pytest.fail('Invalid form or chat attempted submission')
+    monkeypatch.setattr(d, 'start_manual', forbidden)
+    async def run():
+        emitter = await context(d, MANUAL)
+        el = cl.CustomElement(name='ManualSimulationForm', props={
+            'form_id': 'current', 'rows': form_rows(), 'submitted': False, 'error': ''})
+        cl.user_session.set('manual_form', el)
+        await cl.Message(content='Form', elements=[el]).send()
+        await app.run_manual(cl.Action(name='run_manual', payload={
+            'form_id': 'current', 'parameters': {**defaults(), 'mmi_width_um': ''}}))
+        assert el.props['error'] and not el.props['submitted']
+        await app.run_manual(cl.Action(name='run_manual', payload={
+            'form_id': 'stale', 'parameters': defaults()}))
+        await app.on_message(cl.Message(content='python scripts/run_solver.py meep-mmi-2x2'))
+        wire = json.dumps(emitter.rows, ensure_ascii=False)
+        assert 'ManualSimulationForm' in wire
+        assert 'Bảng nhập không thuộc phiên' in wire
+        assert 'Tin nhắn không được dùng' in wire
+        assert pc.submits == 0
     asyncio.run(run())

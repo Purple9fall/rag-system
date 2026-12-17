@@ -6,7 +6,8 @@ def write_report(store, state):
     def block(value):
         return "```json\n" + json.dumps(value, ensure_ascii=False, indent=2) + "\n```\n"
 
-    lines = ["# MMI 2×2 — Multi-agent design run", f"Run: {state.run_id}",
+    title = "# MMI 2×2 — Mô phỏng thủ công" if state.manual_simulation else "# MMI 2×2 — Multi-agent design run"
+    lines = [title, f"Run: {state.run_id}",
              f"Status: **{state.status}**", "## Yêu cầu", state.request,
              "## CTKT", block(state.requirements.model_dump() if state.requirements else {}),
              "## Thiết kế và nguồn tham số", block(state.candidate.model_dump() if state.candidate else {}),
@@ -18,7 +19,7 @@ def write_report(store, state):
     lines += ["## Kết quả solver", f"Job: {state.job_id or 'not submitted'}",
               "Không coi job thành công là thiết kế đạt CTKT.",
               "## Đánh giá bằng code", block(state.evaluation),
-              "## Giải thích của Evaluation Agent", state.explanation or "Chưa có giải thích.",
+              "## Giải thích kết quả", state.explanation or "Chưa có giải thích.",
               "## Thông tin cần bổ sung", block(state.questions),
               "## Lỗi", block(state.errors),
               "## Artifact", block(state.local_artifacts), block(state.artifact_errors),
