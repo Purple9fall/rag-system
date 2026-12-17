@@ -104,7 +104,7 @@ class SpecialistAgents:
                               system_prompt=RULES + instructions + "\nJSON schema:\n" + json.dumps(schema.model_json_schema()),
                               tools=[*(tools or []), FunctionTool.from_defaults(fn=publish_result, return_direct=True)])
         try:
-            await agent.run(user_msg=json.dumps(data, ensure_ascii=False), max_iterations=8)
+            await self.controller.workflow(agent.run(user_msg=json.dumps(data, ensure_ascii=False), max_iterations=8))
         except Exception as exc:
             self.controller.store.event("specialist_failed", role=name,
                                         error=self.controller.clean_error(exc))

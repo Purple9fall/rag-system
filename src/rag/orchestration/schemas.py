@@ -122,6 +122,7 @@ class RunState(Contract):
     created_at: str = Field(default_factory=now)
     deadline: str
     status: str = "received"
+    plan_only: bool = False
     requirements: Requirements | None = None
     knowledge: KnowledgeResult | None = None
     evidence: list[Evidence] = Field(default_factory=list)
@@ -131,6 +132,7 @@ class RunState(Contract):
     simulation_profile: dict[str, Any] = Field(default_factory=dict)
     limits: Limits = Field(default_factory=Limits)
     retrievals: int = 0
+    retrieval_queries: list[str] = Field(default_factory=list)
     llm_calls: int = 0
     repairs: int = 0
     jobs_submitted: int = 0

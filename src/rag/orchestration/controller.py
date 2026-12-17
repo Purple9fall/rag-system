@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 from datetime import datetime, timezone
 import os
+from threading import Event
 
 from .agents import BudgetExceeded
 from .metrics import evaluate_mmi
@@ -18,6 +19,37 @@ class Controller:
         self.retrieval, self.simulation = retrieval, simulation
         self.plan_only = plan_only
         self.agents = None
+        self.stop_event = Event()
+        self._workers = set()
+
+    async def blocking(self, function, *args):
+        """Drain an in-flight I/O worker before releasing the run's file lock."""
+        worker = asyncio.create_task(asyncio.to_thread(function, *args))
+        self._workers.add(worker)
+        worker.add_done_callback(self._workers.discard)
+        try:
+            return await asyncio.shield(worker)
+        except asyncio.CancelledError:
+            self.stop_event.set()
+            # A POST cannot safely be interrupted: persist its job ID or unknown outcome.
+            while not worker.done():
+                try:
+                    await asyncio.shield(worker)
+                except asyncio.CancelledError:
+                    pass
+                except Exception:
+                    break
+            if not worker.cancelled():
+                worker.exception()  # Consume a worker error; the saved checkpoint remains authoritative.
+            raise
+
+    async def workflow(self, handler):
+        """Cancel LlamaIndex's internal workflow too when the UI stops its caller."""
+        try:
+            return await handler
+        except asyncio.CancelledError:
+            await handler.cancel_run()
+            raise
 
     def clean_error(self, exc):
         text = f"{type(exc).__name__}: {exc}"
@@ -33,6 +65,8 @@ class Controller:
         self.store.save(self.state)
 
     def check_time(self):
+        if self.stop_event.is_set():
+            raise asyncio.CancelledError()
         if datetime.now(timezone.utc) >= datetime.fromisoformat(self.state.deadline):
             raise BudgetExceeded("Session deadline exceeded; extend on resume if needed")
 
@@ -67,8 +101,8 @@ class Controller:
         except ValueError as exc:
             self.repair(str(exc))
             raise
-        self.store.event("requirements_recorded")
         self.save()
+        self.store.event("requirements_recorded")
         return self.receipt()
 
     async def retrieve(self, query):
@@ -76,10 +110,11 @@ class Controller:
         if self.state.retrievals >= self.state.limits.max_retrievals:
             return {"error": "Retrieval budget exhausted", "evidence": [e.model_dump() for e in self.state.evidence]}
         self.state.retrievals += 1
+        self.state.retrieval_queries.append(query)
         self.save()
         self.store.event("retrieval_started", query=query)
         try:
-            rows = await asyncio.to_thread(self.retrieval.search, query)
+            rows = await self.blocking(self.retrieval.search, query)
         except Exception as exc:
             self.state.status = "failed"
             self.state.errors.append(self.clean_error(exc))
@@ -124,6 +159,7 @@ class Controller:
         self.state.candidate = candidate
         self.state.status = "validating"
         self.save()
+        self.store.event("candidate_recorded")
         missing = candidate.missing_fields + self.state.knowledge.missing_fields + self.state.knowledge.conflicts
         if missing:
             self.ask(missing)
@@ -132,6 +168,7 @@ class Controller:
             self.state.parameters = validate_candidate(self.state, candidate)
         except ValueError as exc:
             self.repair(str(exc))
+            self.store.event("validation_failed", error=self.clean_error(exc))
             self.state.status = "designing"
             self.save()
             return {**self.receipt(), "validation_error": str(exc)}
@@ -151,7 +188,8 @@ class Controller:
             raise ValueError("Saved candidate and submitted parameters differ")
         self.store.event("simulation_started", job_id=self.state.job_id)
         try:
-            job = await asyncio.to_thread(self.simulation.execute, self.state, self.store)
+            self.simulation.stop_event = self.stop_event
+            job = await self.blocking(self.simulation.execute, self.state, self.store)
         except Exception as exc:
             if self.state.job_id and self.state.status not in {"failed", "cancelled"}:
                 self.state.status = "waiting"
@@ -168,6 +206,7 @@ class Controller:
             raise ValueError("Evaluation requires a succeeded solver job")
         self.state.evaluation = evaluate_mmi(self.state.job.get("result") or {}, self.state.requirements)
         self.save()
+        self.store.event("metrics_computed")
         self.state.explanation = await self.agents.explain()
         self.state.status = "completed"
         self.save()
@@ -189,20 +228,22 @@ class Controller:
     async def run(self, agents=None, llm=None):
         from .agents import SpecialistAgents
         from .supervisor import run_supervisor
+        # CLI may explicitly override a previously persisted plan-only mode.
+        self.state.plan_only = self.plan_only
         try:
             if self.state.status == "completed":
                 if self.state.artifact_errors:
                     # Explicit resume may repair file transfers without regenerating the design/report explanation.
-                    await asyncio.to_thread(self.simulation.execute, self.state, self.store)
+                    self.simulation.stop_event = self.stop_event
+                    await self.blocking(self.simulation.execute, self.state, self.store)
                 return self.state
             if self.state.status in {"cancelled", "needs_input", "submission_unknown"}:
                 return self.state
             if self.state.status == "cancelling":
-                await asyncio.to_thread(self.simulation.refresh_cancellation, self.state, self.store)
+                await self.blocking(self.simulation.refresh_cancellation, self.state, self.store)
                 if self.state.status != "evaluating":
                     return self.state
             self.check_time()
-            self.agents = agents or SpecialistAgents(self, llm=llm)
             if self.state.status == "failed" and not self.state.job_id:
                 self.state.status = "validated" if self.state.parameters else "received"
                 self.save()
@@ -210,17 +251,25 @@ class Controller:
                 if self.plan_only:
                     return self.state
                 self.state.status = "validated"
-            if self.state.job_id:
+            if self.state.job_id or (self.state.parameters and not self.plan_only):
                 # Resume submitted jobs without letting a new LLM re-propose or re-submit.
-                self.state.status = "waiting"
+                self.state.status = "waiting" if self.state.job_id else "validated"
                 self.save()
                 await self.simulate_step()
                 if self.state.status == "evaluating":
+                    self.agents = agents or SpecialistAgents(self, llm=llm)
                     await self.evaluate_step()
             else:
+                self.agents = agents or SpecialistAgents(self, llm=llm)
                 await run_supervisor(self, llm=llm)
             if self.state.status not in {"completed", "planned", "needs_input", "submission_unknown", "failed", "cancelled", "waiting"}:
                 raise RuntimeError("Supervisor stopped without completing the required steps")
+        except asyncio.CancelledError:
+            self.stop_event.set()
+            if self.state.job_id and self.state.status not in {"completed", "cancelled", "failed", "cancelling"}:
+                self.state.status = "waiting"
+            self.save()
+            self.store.event("coordination_stopped", job_id=self.state.job_id)
         except BudgetExceeded as exc:
             self.state.status = "waiting" if self.state.job_id else "budget_exhausted"
             self.state.errors.append(self.clean_error(exc))
@@ -229,6 +278,13 @@ class Controller:
                 self.state.status = "failed"
             self.state.errors.append(self.clean_error(exc))
         finally:
+            # Workflow cancellation may stop its tool task before synchronous I/O ends.
+            # Hold the file lock until every state-mutating worker has actually drained.
+            while self._workers:
+                try:
+                    await asyncio.shield(asyncio.gather(*self._workers, return_exceptions=True))
+                except asyncio.CancelledError:
+                    self.stop_event.set()
             self.save()
             write_report(self.store, self.state)
         return self.state

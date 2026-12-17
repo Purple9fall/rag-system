@@ -11,7 +11,7 @@ def write_report(store, state):
              "## CTKT", block(state.requirements.model_dump() if state.requirements else {}),
              "## Thiết kế và nguồn tham số", block(state.candidate.model_dump() if state.candidate else {}),
              "## Cấu hình thực gửi", block(state.parameters),
-             "## Bằng chứng"]
+             "## Truy vấn RAG", block(state.retrieval_queries), "## Bằng chứng"]
     for e in state.evidence:
         lines += [f"### {e.evidence_id}", f"File: {e.file_name}; doc: {e.doc_id}; chunk: {e.chunk_index}",
                   f"Scope: {e.content_scope}; DOI: {e.doi or 'unknown'}", e.text]

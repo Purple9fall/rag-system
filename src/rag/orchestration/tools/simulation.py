@@ -6,6 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 import time
+from threading import Event
 
 from rag.integrations.artifact_paths import local_artifact_dir
 from rag.integrations.lumerical_tools import build_eda_client
@@ -15,8 +16,14 @@ class SimulationTool:
     def __init__(self, settings, client_factory=None):
         self.settings = settings
         self.client_factory = client_factory or (lambda: build_eda_client(settings))
+        self.stop_event = Event()
+
+    def check_stop(self):
+        if self.stop_event.is_set():
+            raise InterruptedError("Coordination stopped; PC job is not cancelled. Resume this run.")
 
     def execute(self, state, store):
+        self.check_stop()
         s = self.settings
         server = (s.eda_server_url or "").rstrip("/")
         if not server:
@@ -45,6 +52,7 @@ class SimulationTool:
                      "profile": state.profile, "simulation_profile": state.simulation_profile},
                     sort_keys=True, ensure_ascii=False).encode()).hexdigest()
                 state.status = "submitting"
+                self.check_stop()
                 state.jobs_submitted += 1
                 store.save(state)
                 store.event("submit_intent", fingerprint=state.fingerprint)
@@ -66,16 +74,19 @@ class SimulationTool:
                         time.monotonic() + max(0, (datetime.fromisoformat(state.deadline)
                                                    - datetime.now(timezone.utc)).total_seconds()))
             while True:
+                self.check_stop()
                 job = client.get_job(state.job_id)
                 state.job = job
                 store.save(state)
+                store.event("job_updated", job_id=state.job_id, status=job.get("status"),
+                            duration_seconds=job.get("duration_seconds"))
                 if job.get("status") in {"succeeded", "failed", "cancelled"}:
                     break
                 if time.monotonic() >= until:
                     state.status = "waiting"
                     store.save(state)
                     raise TimeoutError("Polling stopped; PC job may still be running. Resume the same run.")
-                time.sleep(max(0.01, s.eda_job_poll_interval))
+                self.stop_event.wait(max(0.01, s.eda_job_poll_interval))
             if job["status"] != "succeeded":
                 state.status = job["status"]
                 store.save(state)
@@ -84,6 +95,7 @@ class SimulationTool:
             state.artifact_dir = str(dest)
             state.artifact_errors = []
             for artifact in job.get("artifacts") or []:
+                self.check_stop()
                 filename = artifact.get("filename", "")
                 if not filename or Path(filename).name != filename or filename in {".", ".."}:
                     continue
@@ -118,12 +130,15 @@ class SimulationTool:
                 raise ValueError("Cannot cancel on a different server")
             with self.client_factory() as client:
                 state.job = client.cancel_job(state.job_id)
-            state.status = "cancelled" if state.job.get("status") == "cancelled" else "cancelling"
+            status = state.job.get("status")
+            state.status = status if status in {"cancelled", "failed"} else (
+                "evaluating" if status == "succeeded" else "cancelling")
         elif state.status in {"submitting", "submission_unknown"}:
             raise ValueError("Attach the unknown remote job before cancelling it")
         else:
             state.status = "cancelled"
         store.save(state)
+        store.event("cancel_requested", job_id=state.job_id, status=state.status)
 
     def refresh_cancellation(self, state, store):
         """Observe the original job after a cancel request; do not restart it."""

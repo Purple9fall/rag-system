@@ -14,6 +14,8 @@ from .schemas import Limits, RunState
 class RunStore:
     def __init__(self, folder: str | Path):
         self.folder = Path(folder).expanduser().resolve()
+        self.on_event = None
+        self._snapshot = None
 
     @classmethod
     def create(cls, root, request, *, profile=None, simulation_profile=None, limits=None):
@@ -37,14 +39,18 @@ class RunStore:
             handle.flush()
             os.fsync(handle.fileno())
         tmp.replace(self.folder / "state.json")
+        self._snapshot = state.model_dump(mode="json")
 
     def load(self) -> RunState:
         return RunState.model_validate_json((self.folder / "state.json").read_text())
 
     def event(self, action: str, **details):
+        event = {"time": datetime.now(timezone.utc).isoformat(), "action": action, **details}
         with (self.folder / "events.jsonl").open("a", encoding="utf-8") as handle:
-            handle.write(json.dumps({"time": datetime.now(timezone.utc).isoformat(),
-                                     "action": action, **details}, ensure_ascii=False) + "\n")
+            handle.write(json.dumps(event, ensure_ascii=False) + "\n")
+        if self.on_event:
+            # The consumer queues immutable checkpoint data, never Chainlit calls here.
+            self.on_event({**event, "state": self._snapshot})
 
     @contextmanager
     def lock(self):
