@@ -118,25 +118,44 @@ python scripts/query.py "Điều khoản thanh toán là gì?" --no-answer     #
 
 Lần chạy đầu sẽ tải model (bge-m3, bge-reranker-v2-m3, BM25) và Docling tải model layout/OCR, nên mất thời gian.
 
-### Chat UI với Chainlit
+### Chat UI với Chainlit: RAG và Orchestrator MMI 2×2
 
-Chạy giao diện chat local, dùng lại retrieval, reranking và generation của project:
+Từ thư mục `rag-system`, dùng venv chung đã cài project:
 
 ```bash
-python -m pip install "chainlit>=2.0,<3"
-PYTHONPATH=src HYBRID_TOP_K=10 chainlit run scripts/chainlit_app.py -w
+source ../.venv/bin/activate
+python -m pip install -e '.[ui]'
+PYTHONPATH=src chainlit run scripts/chainlit_app.py --host 127.0.0.1 --port 8000
 ```
 
-Mở địa chỉ local mà Chainlit in ra trong terminal (thường là `http://localhost:8000`).
-Ứng dụng đọc cấu hình từ `.env`; không cần khởi động lại PostgreSQL/Qdrant nếu đã dùng dịch vụ cloud.
-`HYBRID_TOP_K=10` giới hạn số đoạn đưa vào retrieval/reranking để thử nhanh; có thể bỏ biến này để dùng giá trị trong `.env`.
+Mở `http://127.0.0.1:8000`. Chọn chế độ ở góc trên:
 
-Trong mỗi lượt hỏi, giao diện hiển thị hai bước của pipeline:
+| Chế độ | Hành vi |
+|---|---|
+| **Hỏi đáp RAG** | Retrieval → rerank → generation, không gọi solver |
+| **MMI — chỉ đề xuất** | Supervisor → Knowledge → Design → validation, dừng ở `planned` |
+| **MMI — chạy đầy đủ** | Tiếp tục sang Meep trên PC và đánh giá số liệu, tối đa một job/run |
 
-1. **Truy xuất tài liệu**: chạy metadata filter, hybrid search và rerank; sau khi hoàn tất, hiển thị số đoạn tìm được, số đoạn trả về và thời gian từng bước.
-2. **Tạo câu trả lời**: gọi LLM với các đoạn đã xếp hạng và hiển thị số đoạn nguồn được dùng.
+Giao diện đọc `.env` hiện có: LLM, PostgreSQL/Qdrant, embedding/rerank và EDA. Khởi động chat chưa tải model/chưa kết nối database. Các nút **Kiểm tra Gemini** và **Kiểm tra PC** chạy độc lập với retrieval.
 
-Đây là trạng thái và số liệu thực tế của pipeline, không phải chain-of-thought hay nội dung suy luận nội bộ của LLM. Chainlit persistence được tắt trong app demo, nên lịch sử chat không được lưu vào PostgreSQL của RAG.
+1. Mở cài đặt cạnh ô nhập, chọn platform profile nếu cần. Mặc định **không chọn**. Profile SOI ví dụ hiện là `unverified`; chỉ dùng khảo sát 2D, không thay cho SiN/PDK đã xác nhận.
+2. Nhập CTKT bằng ngôn ngữ tự nhiên. Mở từng bước để xem yêu cầu, bằng chứng, tham số/đơn vị/nguồn gốc, validation và chỉ số thực đo. Khi `needs_input`, trả lời ngay trong chat để bổ sung cùng run.
+3. Với `planned`, nút **Chạy ứng viên đã đề xuất** gửi đúng cấu hình đã lưu và validation lại. Nút **Tiếp tục phiên** tiếp tục checkpoint; nếu đã có job ID thì chỉ GET job đó.
+4. **Stop** hoặc đóng trình duyệt dừng điều phối/chờ, giữ checkpoint; không xác nhận job PC đã hủy. **Hủy job PC** gọi API cancel và quan sát trạng thái thực. Có thể phải chờ I/O đang chạy kết thúc trước khi resume.
+5. Sau khi mở chat mới, chọn checkpoint trong cài đặt rồi bấm **Tiếp tục phiên**. Bật tùy chọn gia hạn thêm 45 phút nếu deadline cũ đã hết; không tự tăng ngân sách LLM. Một chat gắn một run, tạo chat mới cho yêu cầu khác.
+6. Xem ảnh và tải `state.json`, `report.md`, JSON kết quả bằng nút **Tải báo cáo**. File lấy từ checkpoint/artifact của đúng run, không từ nội dung LLM tự tạo.
+
+Run lưu ở `data/processed/design_runs/` (đổi bằng `DESIGN_RUNS_DIR`); artifact theo `EDA_DOWNLOAD_DIR`. Chainlit persistence được tắt; dữ liệu run trên đĩa độc lập với lịch sử chat. Không dùng `-w` khi đang có job để tránh reload tiến trình giữa chừng. Bản này dành cho một người dùng local, bind `127.0.0.1`.
+
+Nếu `submission_unknown`, không bấm chạy lại: kiểm tra PC và dùng CLI `scripts/design.py --resume ... --attach-job ...` để gắn job khớp tham số. Chưa có nút nhập job ID tùy ý trên web.
+
+Có thể thử UI hoàn toàn bằng dữ liệu giả lập (không gọi Gemini/PC, không đụng database):
+
+```bash
+PYTHONPATH=src:tests/orchestration chainlit run tests/ui/chainlit_fixture.py --host 127.0.0.1 --port 8031
+```
+
+Fixture có nhãn rõ ràng; ảnh và số liệu test không phải kết quả Meep thật. Cần `pytest` trong môi trường chạy fixture. Đã kiểm thử giao diện với Chainlit 2.12.0.
 
 ### Thu thập tài liệu PIC bằng crawler
 

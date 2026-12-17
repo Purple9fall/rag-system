@@ -1,14 +1,17 @@
-# Welcome to Chainlit! 🚀🤖
+# RAG–EDA · MMI 2×2
 
-Hi there, Developer! 👋 We're excited to have you on board. Chainlit is a powerful tool designed to help you prototype, debug and share applications built on top of LLMs.
+Chọn chế độ ở góc trên của chat:
 
-## Useful Links 🔗
+| Chế độ | Kết quả |
+|---|---|
+| Hỏi đáp RAG | Câu trả lời có nguồn, không chạy solver |
+| MMI — chỉ đề xuất | Tìm tài liệu, đề xuất và validation; dừng ở `planned` |
+| MMI — chạy đầy đủ | Đề xuất hợp lệ → Meep trên PC → đánh giá CTKT |
 
-- **Documentation:** Get started with our comprehensive [Chainlit Documentation](https://docs.chainlit.io) 📚
-- **Discord Community:** Join our friendly [Chainlit Discord](https://discord.gg/k73SQ3FyUh) to ask questions, share your projects, and connect with other developers! 💬
+Mở cài đặt cạnh ô nhập để chọn **platform profile**, checkpoint cần **resume**, hoặc chủ động **gia hạn deadline**. Profile `unverified` dùng khảo sát 2D, chưa được xác minh cho chế tạo. Không tự dùng SOI cho SiN.
 
-We can't wait to see what you create with Chainlit! Happy coding! 💻😊
+Mở từng bước agent để xem CTKT, nguồn, tham số, giả định và chỉ số. Tin nhắn sau `needs_input` bổ sung cho cùng run. Một chat gắn với một run; tạo chat mới cho yêu cầu khác.
 
-## Welcome screen
+**Stop** dừng điều phối/chờ và giữ checkpoint; PC có thể vẫn chạy. **Hủy job PC** gửi yêu cầu hủy và kiểm tra trạng thái thực. Mỗi run tối đa một job; resume job có ID bằng GET, không tự gửi lại POST chưa rõ kết quả.
 
-To modify the welcome screen, edit the `chainlit.md` file at the root of your project. If you do not want a welcome screen, just leave this file empty.
+Checkpoint và báo cáo nằm trong `data/processed/design_runs/`. Artifact nằm trong thư mục simulations đã cấu hình. Lịch sử chat không lưu vào PostgreSQL. Giao diện dành cho một người dùng local.
