@@ -18,3 +18,5 @@ data/processed/*
 data/metadata/*.jsonl
 data/temp/*
 !data/temp/.gitkeep
+# Local migration input (implementation is copied into src/, scripts/, tests/, docs/)
+/21_12_2026_Orchestrator/

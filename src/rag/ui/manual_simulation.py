@@ -2,7 +2,7 @@
 from inspect import signature
 
 from rag.integrations.meep_tools import run_meep_mmi_2x2
-from rag.orchestration.schemas import MMIParameters
+from rag.orchestration.eda.parameters import MMIParameters
 
 MANUAL = 'MMI — mô phỏng thủ công'
 LABELS = {

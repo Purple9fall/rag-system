@@ -1,32 +1,31 @@
-"""Local Chainlit chat: RAG Q&A or checkpointed MMI engineering orchestration."""
+"""Chainlit UI for the LangChain knowledge agent, LangGraph loop and manual Meep."""
 from __future__ import annotations
 
 import asyncio
 import base64
 import json
 from functools import lru_cache
-from datetime import datetime, timezone
-from queue import Empty
-import time
+from pathlib import Path
+from queue import Empty, Queue
 from uuid import uuid4
 
 import chainlit as cl
-from chainlit.input_widget import Select, Switch
+from chainlit.input_widget import Select, Slider, Switch
 
 from rag.config import load_settings
-from rag.ui.design_session import (DesignSession, RAG, PLAN, FULL, NO_PROFILE, NO_RUN,
-                                   profiles, local_runs, redact, safe_step)
-from rag.ui.design_views import progress, block, design, knowledge, evaluation
-from rag.ui.manual_simulation import MANUAL, parse_form, form_rows
+from rag.orchestration.config import load_lc_settings
+from rag.orchestration.errors import redact as clean
+from rag.orchestration.eda.spec import DesignSpec
+from rag.orchestration.eda.simulators import MeepMMI2x2Simulator, SyntheticMMISimulator
+from rag.orchestration.retriever import FunnelRetriever, NullRetriever
+from rag.ui.design_session import DesignSession, RAG, KNOWLEDGE, PLAN, FULL
+from rag.ui.manual_simulation import MANUAL, form_rows, parse_form
 
 
 @lru_cache(maxsize=1)
-def get_runtime():
-    # Import/load models and connect databases only on the first actual RAG query.
+def get_funnel():
     from rag.factory import build_funnel
-    from rag.generation.answer import build_llm
-    settings = load_settings()
-    return build_funnel(settings), build_llm(settings.llm_model)
+    return build_funnel(load_settings())
 
 
 @cl.data_layer
@@ -36,63 +35,29 @@ def disable_chainlit_persistence():
 
 @cl.set_chat_profiles
 async def chat_profiles():
-    return [cl.ChatProfile(name=RAG, default=True, markdown_description="Truy xuất tài liệu và trả lời có nguồn; không gọi solver."),
-            cl.ChatProfile(name=PLAN, markdown_description="Tìm tài liệu → đề xuất → validation. Dừng ở planned, chưa gửi PC."),
-            cl.ChatProfile(name=FULL, markdown_description="Tìm tài liệu → thiết kế → Meep → đánh giá. Tối đa một job cho run."),
-            cl.ChatProfile(name=MANUAL, markdown_description="Tự nhập đầy đủ tham số MMI 2×2 → PC Meep → JSON và hình. Không gọi LLM/RAG.")]
+    return [cl.ChatProfile(name=RAG, default=True, markdown_description='Hỏi đáp từ phễu RAG.'),
+            cl.ChatProfile(name=KNOWLEDGE, markdown_description='LangChain agent tìm và đọc tài liệu qua tool.'),
+            cl.ChatProfile(name=PLAN, markdown_description='LangGraph tìm kiến thức, ước lượng và kiểm tra ứng viên.'),
+            cl.ChatProfile(name=FULL, markdown_description='LangGraph lặp mô phỏng và tối ưu theo CTKT.'),
+            cl.ChatProfile(name=MANUAL, markdown_description='Nhập tham số trực tiếp, chạy Meep và xem kết quả.')]
 
 
-def session():
-    return cl.user_session.get('design_session')
+def mode():
+    return cl.user_session.get('chat_profile') or RAG
 
 
-def lock():
-    return cl.user_session.get('operation_lock')
+async def send_error(exc):
+    await cl.Message(content=clean(f'{type(exc).__name__}: {exc}')).send()
 
 
-async def make_step(title):
-    step = cl.Step(name=title, type='tool', show_input=False)
-    step.start = datetime.now(timezone.utc).isoformat()
-    await step.send()
-    return step
-
-
-def action(name, label):
-    c = session().controller
-    return cl.Action(name=name, label=label, payload={'run_id': c.state.run_id if c else None})
-
-
-async def controls():
-    d = session()
-    actions = [action('probe_gemini', 'Kiểm tra Gemini'), action('probe_pc', 'Kiểm tra PC'),
-               action('resume_design', 'Tiếp tục phiên')]
-    if cl.user_session.get('chat_profile') == MANUAL:
-        actions = [action('probe_pc', 'Kiểm tra PC'), action('resume_design', 'Tiếp tục phiên')]
-    s = d.snapshot()
-    if s:
-        if s.status == 'planned' and not s.job_id:
-            actions.append(action('submit_design', 'Chạy ứng viên đã đề xuất'))
-        if s.job_id and (s.job or {}).get('status') not in {'succeeded', 'failed', 'cancelled'}:
-            actions.append(action('cancel_design', 'Hủy job PC'))
-        actions.append(action('download_design', 'Tải báo cáo'))
-    await cl.Message(content='Chọn thao tác. Resume dùng checkpoint local trong cài đặt chat.', actions=actions).send()
-
-
-async def chat_settings():
-    d = session()
-    runs = local_runs(d.root)
-    widgets = [
-        Select(id='platform', label='Platform profile cho run mới', values=list(profiles()), initial_index=0,
-               description='Không tự chọn SOI. Profile unverified chỉ dùng khảo sát 2D, chưa xác minh.'),
-        Select(id='resume', label='Phiên local để tiếp tục', values=[NO_RUN, *runs], initial_index=0,
-               description='Run đang gắn với chat luôn được ưu tiên; tạo chat mới để chọn run khác.'),
-        Switch(id='extend', label='Khi resume: gia hạn deadline thêm 45 phút', initial=False),
-    ]
-    if cl.user_session.get('chat_profile') == MANUAL:
-        widgets = widgets[1:]  # Manual parameters do not use an agent platform profile.
-    values = await cl.ChatSettings(widgets).send()
-    if values:
-        cl.user_session.set('design_options', values)
+async def run_blocking(fn, *args):
+    # Keep the session lock until the worker really finishes if the UI cancels waiting.
+    task = asyncio.create_task(asyncio.to_thread(fn, *args))
+    try:
+        return await asyncio.shield(task)
+    except asyncio.CancelledError:
+        await asyncio.gather(task, return_exceptions=True)
+        raise
 
 
 @cl.on_settings_update
@@ -103,334 +68,233 @@ async def settings_updated(settings):
 @cl.on_chat_start
 async def on_chat_start():
     cl.user_session.set('operation_lock', asyncio.Lock())
-    cl.user_session.set('cancel_pending', False)
-    cl.user_session.set('design_options', {'platform': NO_PROFILE, 'resume': NO_RUN, 'extend': False})
-    cl.user_session.set('design_session', DesignSession(load_settings()))
-    await chat_settings()
-    mode = cl.user_session.get('chat_profile') or RAG
-    if mode == MANUAL:
+    cl.user_session.set('thread_id', uuid4().hex)
+    if mode() == MANUAL:
         element = cl.CustomElement(name='ManualSimulationForm', props={
             'form_id': uuid4().hex, 'rows': form_rows(), 'submitted': False, 'error': ''})
         cl.user_session.set('manual_form', element)
-        await cl.Message(content='**Test MMI 2×2 thủ công** — điền bảng bên dưới rồi bấm Chạy mô phỏng.',
-                         elements=[element]).send()
-        await controls()
+        await cl.Message(content='Điền bảng thông số rồi bấm **Chạy mô phỏng**.', elements=[element]).send()
         return
-    await cl.Message(content=f'**{mode}**\n\nNhập câu hỏi hoặc yêu cầu MMI 2×2. '
-                     'Có thể kiểm tra Gemini/PC ngay; mô hình và retrieval chỉ tải khi cần. '
-                     'Stop dừng điều phối, không xác nhận hủy job PC.').send()
-    await controls()
+    if mode() in (PLAN, FULL):
+        lc = load_lc_settings()
+        options = await cl.ChatSettings([
+            Select(id='backend', label='Simulator', values=['synthetic', 'meep'], initial_index=0),
+            Slider(id='max_iterations', label='Số lượt tối đa', initial=min(20, lc.max_iterations), min=1, max=20, step=1),
+            Slider(id='max_el', label='Excess loss tối đa (dB)', initial=1, min=0, max=5, step=0.1),
+            Slider(id='max_imb', label='Imbalance tối đa (dB)', initial=1, min=0, max=5, step=0.1),
+            Slider(id='min_bw', label='Băng thông tối thiểu (nm), 0 = bỏ qua', initial=0, min=0, max=200, step=5),
+            Slider(id='center', label='Bước sóng trung tâm (µm)', initial=1.55, min=0.5, max=2.0, step=0.01),
+            Slider(id='span', label='Dải quét (µm)', initial=0.1, min=0.01, max=0.3, step=0.01),
+            Slider(id='width', label='Chiều rộng MMI (µm)', initial=4, min=1.2, max=20, step=0.1),
+            Slider(id='core_index', label='Chiết suất lõi hiệu dụng 2D (giả định)', initial=2.85, min=1.1, max=5.0, step=0.01),
+            Slider(id='cladding_index', label='Chiết suất lớp bao', initial=1.444, min=1.0, max=4.0, step=0.001),
+            Slider(id='wg_width', label='Độ rộng waveguide (nm)', initial=500, min=200, max=2000, step=10),
+            Switch(id='retrieval', label='Truy xuất RAG', initial=True),
+            Switch(id='llm', label='LLM cố vấn biên tìm kiếm', initial=False),
+        ]).send()
+        cl.user_session.set('design_options', options or {})
+        await cl.Message(content='Chọn CTKT trong cài đặt chat và bấm **Bắt đầu**. '
+                         'Synthetic dùng dữ liệu tổng hợp. Meep chạy trên PC và cần duyệt từng ứng viên.',
+                         actions=[cl.Action(name='start_design', label='Bắt đầu', payload={})]).send()
+        return
+    await cl.Message(content=f'**{mode()}** — Nhập câu hỏi về PIC.').send()
 
 
-def check_action(a):
-    s = session().snapshot()
-    if a.payload.get('run_id') and (not s or a.payload['run_id'] != s.run_id):
-        raise ValueError('Nút thuộc run khác. Dùng các nút mới nhất của phiên này.')
+def build_design(options, plan):
+    lc = load_lc_settings()
+    backend = options.get('backend', 'synthetic')
+    spec = DesignSpec(max_excess_loss_db=options.get('max_el', 1), max_imbalance_db=options.get('max_imb', 1),
+                      min_bandwidth_nm=options.get('min_bw') or None, center_wavelength_um=options.get('center', 1.55),
+                      wavelength_span_um=options.get('span', .1), device={
+                          'mmi_width_um': options.get('width', 4), 'wg_width_nm': options.get('wg_width', 500),
+                          'core_index': options.get('core_index', 2.85), 'cladding_index': options.get('cladding_index', 1.444)})
+    retriever = NullRetriever()
+    if options.get('retrieval', True):
+        retriever = FunnelRetriever(funnel=get_funnel(), k=lc.top_k)
+    llm = None
+    if options.get('llm'):
+        from rag.orchestration.llm import build_chat_model
+        llm = build_chat_model(lc)
+    simulator = MeepMMI2x2Simulator(load_settings()) if backend == 'meep' else SyntheticMMISimulator()
+    return DesignSession(spec, retriever=retriever, simulator=simulator, llm=llm,
+                         max_iterations=int(options.get('max_iterations', lc.max_iterations)),
+                         pause_before_simulation=plan or backend == 'meep')
 
 
-async def files_message():
+async def show_artifacts(paths):
     elements = []
-    for name, data in session().downloads():
-        if name.lower().endswith('.json') and name != 'state.json':
-            step = await make_step(f'JSON đầy đủ — {name}')
-            step.output = '```json\n' + data.decode('utf-8') + '\n```'
-            await step.update()
-        if name.lower().endswith('.png'):
-            elements.append(cl.Image(name=name, content=data, display='inline'))
-        else:
-            elements.append(cl.File(name=name, content=data, display='inline'))
-    await cl.Message(content='File từ checkpoint và artifact của run hiện tại.', elements=elements).send()
-
-
-async def manual_results(state):
-    element = cl.user_session.get('manual_form')
-    if not element:
-        rows = form_rows()
-        for row in rows:
-            row['value'] = (state.parameters or {}).get(row['name'], row['value'])
-        element = cl.CustomElement(name='ManualSimulationForm', props={
-            'form_id': uuid4().hex, 'rows': rows, 'submitted': True})
-        cl.user_session.set('manual_form', element)
-        await cl.Message(content='Mô phỏng thủ công', elements=[element]).send()
-    documents, images, files = [], [], []
-    for name, data in session().downloads():
-        if name.endswith('.png'):
-            images.append({'name': name, 'src': 'data:image/png;base64,' + base64.b64encode(data).decode()})
-        else:
-            files.append(cl.File(name=name, content=data, display='inline'))
-            if name.endswith('.json') and name != 'state.json':
-                try:
-                    documents.append({'name': name, 'data': json.loads(data)})
-                except (ValueError, UnicodeError):
-                    pass
-    if not documents and (state.job or {}).get('result'):
-        documents.append({'name': 'Kết quả solver', 'data': state.job['result']})
-    element.props.update(submitted=True, status=(state.job or {}).get('status', state.status),
-                         documents=documents, images=images,
-                         error=redact('\n'.join(state.errors + state.artifact_errors), session().settings))
-    await element.update()
-    if files:
-        await cl.Message(content='Tải file kết quả và checkpoint', elements=files).send()
-    await controls()
-
-
-async def show_result(state, steps):
-    if state.manual_simulation:
-        await manual_results(state)
-        return
-    s = state.model_dump(mode='json')
-    d = session()
-    for key, title, body in [
-        ('supervisor', 'Supervisor — CTKT', block(s['requirements']) + '\n\n' + '\n'.join(s['questions'])),
-        ('knowledge', 'Knowledge Agent — bằng chứng', knowledge(s)),
-        ('design', 'Design Agent — ứng viên', design(s)),
-        ('evaluation', 'Evaluation — thực đo', evaluation(s)),
-    ]:
-        field = {'supervisor': 'requirements', 'knowledge': 'evidence', 'design': 'candidate', 'evaluation': 'evaluation'}[key]
-        if not s.get(field):
+    for item in paths:
+        path = Path(item)
+        if not path.is_file():
             continue
-        if state.manual_simulation and key == 'supervisor':
-            title = 'Dải bước sóng do người dùng nhập'
-        if key not in steps:
-            steps[key] = await make_step(title)
-        steps[key].output = redact(body, d.settings)
-        steps[key].end = datetime.now(timezone.utc).isoformat()
-        await steps[key].update()
-    text = f"Run `{state.run_id}` · **{state.status}** · job `{state.job_id or 'chưa gửi'}`"
-    if state.questions:
-        text += '\n\n**Cần bổ sung:**\n' + '\n'.join('- ' + x for x in state.questions)
-        text += '\n\nGửi thông tin trong tin nhắn tiếp theo để tiếp tục đúng run này.'
-    if state.errors:
-        text += '\n\n**Lỗi thực tế:**\n' + '\n'.join('- ' + x for x in state.errors[-3:])
-    if state.artifact_errors:
-        text += '\n\n**Thiếu artifact:**\n' + '\n'.join('- ' + x for x in state.artifact_errors)
-    if state.status in {'waiting', 'cancelling', 'submission_unknown'}:
-        text += '\n\nChưa xác nhận job PC đã hủy. Tiếp tục bằng cùng checkpoint; không gửi lại POST.'
-    await cl.Message(content=redact(text, d.settings)).send()
-    if state.manual_simulation:
-        step = await make_step('Tham số thực gửi và phản hồi đầy đủ từ PC')
-        step.output = redact(block({'parameters': state.parameters, 'job': state.job,
-                                    'artifact_dir': state.artifact_dir}), d.settings)
-        await step.update()
-    await files_message()
-    await controls()
+        if path.suffix == '.png':
+            elements.append(cl.Image(name=path.name, content=path.read_bytes(), display='inline'))
+        elif path.suffix in ('.json', '.md'):
+            elements.append(cl.File(name=path.name, content=path.read_bytes(), display='inline'))
+    if elements:
+        await cl.Message(content='Báo cáo và artifact', elements=elements).send()
 
 
-async def watch(execution):
-    steps = {}
-    started = time.monotonic()
+async def advance_design(design):
+    queue = Queue()
+    task = asyncio.create_task(run_blocking(design.advance, lambda node, data: queue.put((node, data))))
+    titles = {'retrieve': 'Truy xuất tri thức', 'plan': 'Ước lượng và biên tìm kiếm', 'propose': 'Đề xuất ứng viên',
+              'check': 'Kiểm tra tham số', 'simulate': 'Mô phỏng', 'evaluate': 'Đánh giá CTKT', 'write_report': 'Báo cáo'}
     try:
-        while True:
-            while True:
-                try:
-                    event = execution.events.get_nowait()
-                except Empty:
-                    break
-                if execution.controller.state.manual_simulation:
-                    element = cl.user_session.get('manual_form')
-                    if element:
-                        element.props['status'] = event.get('status') or (event.get('state') or {}).get('status', 'waiting')
-                        await element.update()
-                    continue
-                row = progress(event)
-                if not row:
-                    continue
-                key, title, body = row
-                if key not in steps:
-                    steps[key] = await make_step(title)
-                if key == 'simulation':
-                    body += f'\n\nGiao diện đã chờ: {time.monotonic() - started:.1f} s.'
-                steps[key].output = redact(body, session().settings)
-                await steps[key].update()
-                if event['action'] == 'job_attached':
-                    await cl.Message(content='Job đã được PC tiếp nhận. Stop giữ checkpoint; Hủy job PC gửi yêu cầu hủy.',
-                                     actions=[action('cancel_design', 'Hủy job PC')]).send()
-            if execution.done.done():
-                break
-            await asyncio.sleep(.15)
-        for step in steps.values():
-            step.end = datetime.now(timezone.utc).isoformat()
-            await step.update()
-        await show_result(execution.done.result(), steps)
+        while not task.done() or not queue.empty():
+            try:
+                node, data = queue.get_nowait()
+            except Empty:
+                await asyncio.sleep(.1)
+                continue
+            async with cl.Step(name=titles.get(node, node), type='tool') as step:
+                step.output = clean(json.dumps(data, ensure_ascii=False, default=str, indent=2))[:18000]
+        state = await task
     except asyncio.CancelledError:
-        execution.stop()
+        await asyncio.gather(task, return_exceptions=True)
         raise
+    if design.pending_simulation():
+        token = uuid4().hex
+        cl.user_session.set('approval_token', token)
+        candidate = state['candidate']
+        table = '\n'.join(f'| {key} | {value} |' for key, value in candidate.items())
+        await cl.Message(content=f"Ứng viên lượt {state['iteration'] + 1} — {design.simulator.name}\n\n| Tham số | Giá trị |\n|---|---|\n{table}",
+                         actions=[cl.Action(name='approve_design', label='Chạy ứng viên', payload={'token': token}),
+                                  cl.Action(name='stop_design', label='Dừng vòng lặp', payload={'token': token})]).send()
+    else:
+        await cl.Message(content=clean(state['report'])).send()
+    if design.folder:
+        await show_artifacts([design.folder / 'history.json', design.folder / 'report.md'])
+    if not design.pending_simulation() and state.get('best'):
+        await show_artifacts((state['best'].get('meta') or {}).get('local_artifacts', []))
 
 
-async def rag_question(question):
-    from rag.models import SearchFilters
-    from rag.generation.answer import generate_answer
-    async with safe_step(cl.Step(name='Truy xuất tài liệu (filter → hybrid search → rerank)', type='tool'), session().settings) as step:
-        funnel, llm = await asyncio.to_thread(get_runtime)
-        result = await asyncio.to_thread(funnel.search, question, filters=SearchFilters())
-        stats = result.stats
-        step.output = (f'Hybrid: {stats.hybrid_hits} đoạn · trả về: {stats.returned} · '
-                       f'rerank: {stats.reranked}\n\nThời gian (ms): ' + block(stats.timings_ms))
-    async with safe_step(cl.Step(name='Tạo câu trả lời từ các đoạn nguồn', type='llm'), session().settings) as step:
-        answer = await asyncio.to_thread(generate_answer, llm, question, result.candidates)
-        step.output = f'Dùng {len(result.candidates)} đoạn nguồn.'
-    sources = '\n'.join(f'[{i}] `{c.file_name}` — chunk {c.chunk_index}\n\n{c.text}'
-                        for i, c in enumerate(result.candidates, 1))
-    await cl.Message(content=redact(answer, session().settings)).send()
-    if sources:
-        async with safe_step(cl.Step(name='Nguồn truy xuất', type='retrieval'), session().settings) as step:
-            step.output = redact(sources, session().settings)
-
-
-async def error_message(exc):
-    s = session().snapshot()
-    await cl.Message(content=f"Run `{s.run_id if s else 'chưa tạo'}` · "
-                     + redact(f'{type(exc).__name__}: {exc}', session().settings)).send()
-    await controls()
-
-
-@cl.on_message
-async def on_message(message: cl.Message):
-    if lock().locked() or session().busy:
-        await cl.Message(content='Đang có tác vụ. Không tạo run/job mới; hãy chờ hoặc dùng Stop.').send()
+@cl.action_callback('start_design')
+async def start_design(action):
+    lock = cl.user_session.get('operation_lock')
+    if lock.locked():
         return
-    question = message.content.strip()
-    if not question:
-        return
-    async with lock():
+    async with lock:
+        if cl.user_session.get('design'):
+            await cl.Message(content='Tạo chat mới để chạy thiết kế khác.').send()
+            return
         try:
-            mode = cl.user_session.get('chat_profile') or RAG
-            if mode == MANUAL:
-                await cl.Message(content='Điền thông số vào bảng ở đầu chat và bấm **Chạy mô phỏng**. '
-                                 'Tin nhắn không được dùng làm tham số hay lệnh chạy.').send()
-                return
-            if mode == RAG:
-                await rag_question(question)
-                return
-            current = session().snapshot()
-            if current:
-                if current.status == 'needs_input':
-                    ex = session().launch(answer=question, extend=cl.user_session.get('design_options').get('extend', False))
-                else:
-                    await cl.Message(content='Chat đã có run. Dùng Tiếp tục phiên/Chạy ứng viên, hoặc tạo chat mới cho yêu cầu khác.').send()
-                    await controls()
-                    return
-            else:
-                ex = session().start(question, mode, cl.user_session.get('design_options').get('platform', NO_PROFILE))
-            await watch(ex)
+            design = await run_blocking(build_design, cl.user_session.get('design_options') or {}, mode() == PLAN)
+            cl.user_session.set('design', design)
+            await advance_design(design)
         except Exception as exc:
-            await error_message(exc)
+            await send_error(exc)
 
 
-async def regular_action(a, operation):
-    if lock().locked() or session().busy:
-        await cl.Message(content='Tác vụ đang chạy; thao tác lặp đã được bỏ qua.').send()
+@cl.action_callback('approve_design')
+async def approve_design(action):
+    lock = cl.user_session.get('operation_lock')
+    if lock.locked():
         return
-    async with lock():
+    async with lock:
+        design = cl.user_session.get('design')
+        if not design or action.payload.get('token') != cl.user_session.get('approval_token') or not design.pending_simulation():
+            return
+        cl.user_session.set('approval_token', None)
         try:
-            check_action(a)
-            await operation()
+            await advance_design(design)
         except Exception as exc:
-            await error_message(exc)
+            await send_error(exc)
 
 
-@cl.action_callback('probe_gemini')
-async def probe_gemini(a):
-    async def operation():
-        from rag.orchestration.agents import probe_llm
-        async with safe_step(cl.Step(name='Kiểm tra Gemini function calling', type='tool'), session().settings) as step:
-            result = await probe_llm(session().settings)
-            step.output = block(result)
-        await cl.Message(content='Gemini đã hoàn thành probe tool calling; chưa gọi RAG hoặc PC.').send()
-    await regular_action(a, operation)
-
-
-@cl.action_callback('probe_pc')
-async def probe_pc(a):
-    # Capture settings before crossing threads: Chainlit user_session is context-local.
-    settings = session().settings
-    def probe():
-        from rag.integrations.lumerical_tools import build_eda_client
-        with build_eda_client(settings) as client:
-            return {'health': client.health(), 'workflows': client.list_workflows()}
-    async def operation():
-        async with safe_step(cl.Step(name='Kiểm tra PC — health và workflow', type='tool'), settings) as step:
-            step.output = redact(block(await asyncio.to_thread(probe)), settings)
-    await regular_action(a, operation)
-
-
-@cl.action_callback('submit_design')
-async def submit_design(a):
-    async def operation():
-        execution = session().launch(operation='submit', extend=cl.user_session.get('design_options').get('extend', False))
-        await a.remove()
-        await watch(execution)
-    await regular_action(a, operation)
+@cl.action_callback('stop_design')
+async def stop_design(action):
+    lock = cl.user_session.get('operation_lock')
+    if lock.locked():
+        return
+    async with lock:
+        design = cl.user_session.get('design')
+        if design and action.payload.get('token') == cl.user_session.get('approval_token') and design.pending_simulation():
+            cl.user_session.set('approval_token', None)
+            state = design.stop()
+            await cl.Message(content=state['report']).send()
+            await show_artifacts([design.folder / 'history.json', design.folder / 'report.md'])
 
 
 @cl.action_callback('run_manual')
-async def run_manual(a):
-    async def operation():
-        if cl.user_session.get('chat_profile') != MANUAL:
-            raise ValueError('Chọn profile mô phỏng thủ công trước.')
+async def run_manual(action):
+    lock = cl.user_session.get('operation_lock')
+    if lock.locked():
+        return
+    async with lock:
         element = cl.user_session.get('manual_form')
-        if not element or a.payload.get('form_id') != element.props['form_id']:
-            raise ValueError('Bảng nhập không thuộc phiên hiện tại. Tạo chat mới để thử.')
-        if session().controller or element.props['submitted']:
-            raise ValueError('Bảng này đã có run. Tiếp tục phiên hoặc tạo chat mới.')
+        if not element or element.props['submitted'] or element.props['form_id'] != action.payload.get('form_id'):
+            return
         try:
-            payload = parse_form(a.payload.get('parameters', {}))
+            params = parse_form(action.payload.get('parameters', {}))
         except (ValueError, TypeError) as exc:
-            element.props['error'] = redact(str(exc), session().settings)
+            element.props['error'] = clean(exc)
             await element.update()
             return
-        execution = session().start_manual(payload)
-        element.props['submitted'] = True
-        element.props['error'] = ''
+        element.props.update(submitted=True, status='waiting', error='')
         await element.update()
-        await watch(execution)
-    await regular_action(a, operation)
+        try:
+            from rag.integrations.meep_tools import run_meep_mmi_2x2
+            from functools import partial
+            job = await run_blocking(partial(run_meep_mmi_2x2, **params))
+            element.props['status'] = job.get('status', 'failed')
+            element.props['error'] = clean(job.get('error') or '')
+            documents, images = [], []
+            paths = job.get('local_artifacts', [])
+            if job.get('result') is not None:
+                documents.append({'name': 'Kết quả solver', 'data': job['result']})
+            for item in paths:
+                path = Path(item)
+                if path.suffix == '.png' and path.is_file():
+                    images.append({'name': path.name, 'src': 'data:image/png;base64,' + base64.b64encode(path.read_bytes()).decode()})
+                elif path.suffix == '.json' and path.is_file():
+                    documents.append({'name': path.name, 'data': json.loads(path.read_text())})
+            element.props.update(documents=documents, images=images)
+            await show_artifacts(paths)
+        except Exception as exc:
+            element.props.update(status='failed', error=clean(exc))
+        await element.update()
 
 
-@cl.action_callback('resume_design')
-async def resume_design(a):
-    async def operation():
-        options = cl.user_session.get('design_options')
-        name = None if session().controller else options.get('resume')
-        await watch(session().launch(name=name, extend=options.get('extend', False)))
-    await regular_action(a, operation)
+def knowledge_answer(question):
+    from langgraph.checkpoint.memory import InMemorySaver
+    from rag.orchestration.knowledge_agent import ask, build_knowledge_agent
+    from rag.orchestration.llm import build_chat_model
+    from rag.orchestration.toolbox import KnowledgeToolBox
+    from rag.orchestration.tools import build_knowledge_tools
+    toolbox = cl.user_session.get('toolbox')
+    agent = cl.user_session.get('knowledge_agent')
+    if agent is None:
+        toolbox = KnowledgeToolBox(get_funnel())
+        agent = build_knowledge_agent(build_chat_model(), build_knowledge_tools(toolbox), InMemorySaver())
+        cl.user_session.set('toolbox', toolbox)
+        cl.user_session.set('knowledge_agent', agent)
+    return ask(agent, question, cl.user_session.get('thread_id'), toolbox)
 
 
-@cl.action_callback('download_design')
-async def download_design(a):
-    await regular_action(a, files_message)
-
-
-@cl.action_callback('cancel_design')
-async def cancel_design(a):
-    # Serialize against the original worker AND the observer before mutating its state.
-    if cl.user_session.get('cancel_pending'):
+@cl.on_message
+async def on_message(message):
+    lock = cl.user_session.get('operation_lock')
+    if lock.locked():
         return
-    cl.user_session.set('cancel_pending', True)
-    try:
-        check_action(a)
-        session().stop()
-        execution = session().execution
-        if execution:
-            await asyncio.shield(asyncio.wrap_future(execution.done))
-        async with lock():
-            await watch(session().launch(operation='cancel'))
-    except Exception as exc:
-        await error_message(exc)
-    finally:
-        cl.user_session.set('cancel_pending', False)
-
-
-@cl.on_stop
-async def on_stop():
-    session().stop()
-    await cl.Message(content='Đã yêu cầu dừng điều phối. Checkpoint sẽ giữ job ID hoặc kết quả POST chưa rõ; '
-                     'chưa xác nhận hủy job PC. Chờ I/O đang chạy kết thúc trước khi resume.').send()
-    await controls()
-
-
-@cl.on_chat_end
-async def on_chat_end():
-    # Do not cancel the PC job when the browser closes. Worker drains current network I/O.
-    if session():
-        session().stop()
+    async with lock:
+        try:
+            if mode() in (PLAN, FULL, MANUAL):
+                await cl.Message(content='Dùng bảng tham số hoặc cài đặt CTKT và nút chạy của chế độ này.').send()
+            elif mode() == KNOWLEDGE:
+                answer = await run_blocking(knowledge_answer, message.content)
+                async with cl.Step(name='Công cụ LangChain', type='tool') as step:
+                    step.output = clean(json.dumps(answer['tool_calls'], ensure_ascii=False))
+                sources = '\n'.join(f"[{s['ref']}] {s['file_name']} — chunk {s['chunk_index']}" for s in answer['cited'])
+                await cl.Message(content=clean(answer['text'] + ('\n\n**Nguồn**\n' + sources if sources else ''))).send()
+            else:
+                from rag.generation.answer import build_llm, generate_answer
+                async with cl.Step(name='Truy xuất tài liệu', type='retrieval') as step:
+                    result = await run_blocking(lambda: get_funnel().search(message.content))
+                    step.output = f'{len(result.candidates)} đoạn sau hybrid/rerank.'
+                async with cl.Step(name='Sinh câu trả lời', type='llm'):
+                    answer = await run_blocking(lambda: generate_answer(build_llm(load_settings().llm_model), message.content, result.candidates))
+                sources = '\n'.join(f'[{i}] {c.file_name} — chunk {c.chunk_index}' for i, c in enumerate(result.candidates, 1))
+                await cl.Message(content=clean(answer + '\n\n**Nguồn**\n' + sources)).send()
+        except Exception as exc:
+            await send_error(exc)

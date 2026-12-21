@@ -93,7 +93,8 @@ class PostgresStore:
             clauses.append("language = ANY(%s::text[])")
             params.append(f.languages)
         if f.tags:
-            clauses.append("tags && %s::text[]")
+            op = "@>" if f.tags_match_all else "&&"
+            clauses.append(f"tags {op} %s::text[]")
             params.append(f.tags)
         if f.file_names:
             clauses.append("file_name = ANY(%s::text[])")
@@ -119,7 +120,7 @@ class PostgresStore:
         with self._connect() as conn:
             rows = conn.execute(
                 """
-                SELECT c.id, c.doc_id, c.chunk_index, c.text, d.file_name
+                SELECT c.id, c.doc_id, c.chunk_index, c.text, d.file_name, d.tags
                 FROM chunks c
                 JOIN documents d ON d.id = c.doc_id
                 WHERE c.id = ANY(%s::uuid[])
@@ -127,3 +128,23 @@ class PostgresStore:
                 ([uuid.UUID(c) for c in chunk_ids],),
             ).fetchall()
         return {str(r["id"]): r for r in rows}
+
+    def list_documents(self, *, tag: str | None = None, file_type: str | None = None) -> list[dict]:
+        with self._connect() as conn:
+            return conn.execute(
+                """SELECT d.file_name, d.file_type, d.tags,
+                          (SELECT count(*) FROM chunks c WHERE c.doc_id = d.id) AS chunk_count
+                   FROM documents d
+                   WHERE (%s::text IS NULL OR %s::text = ANY(d.tags))
+                     AND (%s::text IS NULL OR d.file_type = %s::text)
+                   ORDER BY d.file_name LIMIT 100""",
+                (tag, tag, file_type, file_type),
+            ).fetchall()
+
+    def get_context(self, doc_id: str, chunk_index: int, window: int) -> list[dict]:
+        with self._connect() as conn:
+            return conn.execute(
+                """SELECT id, chunk_index, text FROM chunks WHERE doc_id = %s
+                   AND chunk_index BETWEEN %s AND %s ORDER BY chunk_index""",
+                (uuid.UUID(doc_id), max(0, chunk_index - window), chunk_index + window),
+            ).fetchall()

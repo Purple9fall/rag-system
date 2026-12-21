@@ -61,7 +61,9 @@ rag-system/
 │   ├── ingest.py             # nạp file hoặc collection manifest
 │   ├── query.py              # hỏi đáp, hỗ trợ lọc collection/topic
 │   ├── collect_data.py       # chạy collection
-│   └── evaluate_rag.py       # đánh giá retrieval
+│   ├── evaluate_rag.py       # đánh giá retrieval
+│   ├── lc_chat.py            # agent tri thức LangChain
+│   └── lc_design.py          # vòng kín MMI bằng LangGraph
 ├── src/collection/           # tìm kiếm, crawl, tải, lọc, chấm điểm, metadata
 ├── src/ingestion/            # điều phối ingest corpus
 ├── src/retrieval/            # truy xuất và đánh giá corpus
@@ -81,6 +83,7 @@ rag-system/
 │   │   ├── funnel.py         # phễu filter → hybrid → rerank
 │   │   └── reranker.py       # CrossEncoderReranker
 │   ├── generation/answer.py  # prompt + LlamaIndex LLM
+│   ├── orchestration/        # LangChain agent + LangGraph thiết kế MMI
 │   └── api/main.py           # FastAPI
 └── tests/test_funnel.py      # test logic phễu bằng fake store
 ```
@@ -118,56 +121,51 @@ python scripts/query.py "Điều khoản thanh toán là gì?" --no-answer     #
 
 Lần chạy đầu sẽ tải model (bge-m3, bge-reranker-v2-m3, BM25) và Docling tải model layout/OCR, nên mất thời gian.
 
-### Chat UI với Chainlit: RAG và Orchestrator MMI 2×2
+### Orchestrator LangChain / LangGraph
 
-Từ thư mục `rag-system`, dùng venv chung đã cài project:
+Orchestrator được triển khai tại `src/rag/orchestration/`. LangChain gọi tool tri thức và LLM cố vấn. LangGraph chạy vòng thiết kế MMI 2×2 theo graph có feedback:
+
+```text
+retrieve → plan → propose → check → simulate → evaluate → write_report
+                     ↑         │                     │
+                     └─────────┴─────────────────────┘
+```
+
+Từ thư mục `rag-system` với venv chung:
 
 ```bash
 source ../.venv/bin/activate
-python -m pip install -e '.[ui]'
+python -m pip install -e '.[lc,ui,dev]'
+# Chạy vòng thiết kế thử offline (dữ liệu tổng hợp)
+python scripts/lc_design.py --backend synthetic --no-retrieval
+# Dùng RAG và LLM cố vấn
+python scripts/lc_design.py --backend synthetic --llm
+# Mô phỏng trên PC với Meep, duyệt mỗi ứng viên
+python scripts/run_solver.py health
+python scripts/lc_design.py --backend meep --human-approval --max-iter 4
+# Agent hỏi đáp
+python scripts/lc_chat.py --no-eda
+```
+
+`python scripts/design.py` cũng gọi CLI LangGraph mới. CLI nhận CTKT có cấu trúc qua các cờ `--max-el`, `--max-imb`, `--min-bw`, `--center`, `--span`, `--width`, `--core-index`, `--cladding-index`, `--wg-width-nm`, `--num-wavelengths`. Mô hình 2D mặc định dùng chiết suất hiệu dụng ví dụ chưa được xác minh. Xem [hướng dẫn chi tiết](docs/langchain-agent.md).
+
+### Chat UI với Chainlit
+
+```bash
 PYTHONPATH=src chainlit run scripts/chainlit_app.py --host 127.0.0.1 --port 8000
 ```
 
-Mở `http://127.0.0.1:8000`. Chọn chế độ ở góc trên:
+Mở `http://127.0.0.1:8000`. Chọn chế độ:
 
 | Chế độ | Hành vi |
 |---|---|
-| **Hỏi đáp RAG** | Retrieval → rerank → generation, không gọi solver |
-| **MMI — chỉ đề xuất** | Supervisor → Knowledge → Design → validation, dừng ở `planned` |
-| **MMI — chạy đầy đủ** | Tiếp tục sang Meep trên PC và đánh giá số liệu, tối đa một job/run |
-| **MMI — mô phỏng thủ công** | Nhập tham số như `run_solver.py meep-mmi-2x2`, chạy PC, xem JSON/hình; không gọi LLM/RAG |
+| **Hỏi đáp RAG** | Retrieval → rerank → generation có nguồn |
+| **Agent tri thức LangChain** | Gọi công cụ tìm kiếm, liệt kê tài liệu và đọc chunk lân cận |
+| **MMI — chỉ đề xuất** | LangGraph dừng trước mô phỏng, hiển thị ứng viên để duyệt |
+| **MMI — chạy đầy đủ** | Chạy vòng kín đến khi đạt, hết lượt hoặc lỗi; duyệt từng job Meep |
+| **MMI — mô phỏng thủ công** | Điền bảng tham số, gửi một job Meep, xem số liệu và ảnh |
 
-**Test thủ công:** chọn profile trên → bảng **Thông số / Đơn vị / Giá trị** xuất hiện ngay trong chat.
-Điền trực tiếp L/W, waveguide, offset vào/ra, port length, dải/số điểm bước sóng,
-chiết suất lõi/cladding, resolution, PML và checkbox ma trận truyền/lưu hình.
-Bấm **Chạy mô phỏng** ngay dưới bảng. Không cần gõ chat, JSON hay script.
-Lỗi nhập liệu hiển thị trong bảng; bảng khóa sau khi đã tạo run để ngăn gửi trùng.
-Giá trị mẫu giống CLI, không phải thiết kế đã xác minh. Giao diện kiểm tra số hữu hạn, miền giá trị,
-dải bước sóng, chiết suất và hình học cổng trước khi POST. Mỗi chat chạy một bộ tham số;
-resume giữ nguyên job. Kết quả gồm phản hồi PC đầy đủ, từng JSON tải về và ảnh PNG inline.
-Không đặt ngưỡng CTKT trong chế độ này nên không tự kết luận thiết kế đạt/chưa đạt.
-Xem hướng dẫn đầy đủ: `history-report/2026-12-17-chainlit-manual-simulation.md` (local, gitignored).
-
-Giao diện đọc `.env` hiện có: LLM, PostgreSQL/Qdrant, embedding/rerank và EDA. Khởi động chat chưa tải model/chưa kết nối database. Các nút **Kiểm tra Gemini** và **Kiểm tra PC** chạy độc lập với retrieval.
-
-1. Mở cài đặt cạnh ô nhập, chọn platform profile nếu cần. Mặc định **không chọn**. Profile SOI ví dụ hiện là `unverified`; chỉ dùng khảo sát 2D, không thay cho SiN/PDK đã xác nhận.
-2. Nhập CTKT bằng ngôn ngữ tự nhiên. Mở từng bước để xem yêu cầu, bằng chứng, tham số/đơn vị/nguồn gốc, validation và chỉ số thực đo. Khi `needs_input`, trả lời ngay trong chat để bổ sung cùng run.
-3. Với `planned`, nút **Chạy ứng viên đã đề xuất** gửi đúng cấu hình đã lưu và validation lại. Nút **Tiếp tục phiên** tiếp tục checkpoint; nếu đã có job ID thì chỉ GET job đó.
-4. **Stop** hoặc đóng trình duyệt dừng điều phối/chờ, giữ checkpoint; không xác nhận job PC đã hủy. **Hủy job PC** gọi API cancel và quan sát trạng thái thực. Có thể phải chờ I/O đang chạy kết thúc trước khi resume.
-5. Sau khi mở chat mới, chọn checkpoint trong cài đặt rồi bấm **Tiếp tục phiên**. Bật tùy chọn gia hạn thêm 45 phút nếu deadline cũ đã hết; không tự tăng ngân sách LLM. Một chat gắn một run, tạo chat mới cho yêu cầu khác.
-6. Xem ảnh và tải `state.json`, `report.md`, JSON kết quả bằng nút **Tải báo cáo**. File lấy từ checkpoint/artifact của đúng run, không từ nội dung LLM tự tạo.
-
-Run lưu ở `data/processed/design_runs/` (đổi bằng `DESIGN_RUNS_DIR`); artifact theo `EDA_DOWNLOAD_DIR`. Chainlit persistence được tắt; dữ liệu run trên đĩa độc lập với lịch sử chat. Không dùng `-w` khi đang có job để tránh reload tiến trình giữa chừng. Bản này dành cho một người dùng local, bind `127.0.0.1`.
-
-Nếu `submission_unknown`, không bấm chạy lại: kiểm tra PC và dùng CLI `scripts/design.py --resume ... --attach-job ...` để gắn job khớp tham số. Chưa có nút nhập job ID tùy ý trên web.
-
-Có thể thử UI hoàn toàn bằng dữ liệu giả lập (không gọi Gemini/PC, không đụng database):
-
-```bash
-PYTHONPATH=src:tests/orchestration chainlit run tests/ui/chainlit_fixture.py --host 127.0.0.1 --port 8031
-```
-
-Fixture có nhãn rõ ràng; ảnh và số liệu test không phải kết quả Meep thật. Cần `pytest` trong môi trường chạy fixture. Đã kiểm thử giao diện với Chainlit 2.12.0.
+Chọn CTKT và backend trong cài đặt chat rồi bấm **Bắt đầu**. Synthetic là kết quả tổng hợp để thử vòng lặp. Meep là mô phỏng FDTD 2D trên PC. Mở các bước graph để xem dữ liệu truy xuất, ứng viên, kiểm tra, mô phỏng và đánh giá. Bản ghi `history.json` và `report.md` nằm trong `data/processed/design_runs/`; artifacts Meep nằm trong `EDA_DOWNLOAD_DIR`. Checkpoint graph trên UI ở bộ nhớ của phiên hiện tại. Các checkpoint `state.json` cũ thuộc kiến trúc trước, có thể đọc bằng file báo cáo cũ nhưng CLI mới không resume chúng. Trong chế độ thủ công, mỗi bảng chỉ gửi một job và vẫn hiển thị ảnh, kết quả JSON dạng bảng. Khi mất kết nối PC, kiểm tra trạng thái job trên PC trước khi gửi lại.
 
 ### Thu thập tài liệu PIC bằng crawler
 
@@ -455,6 +453,6 @@ python scripts/run_solver.py meep-mmi-2x2 --length-um 22 --width-um 4 --wg-width
 
 `meep-mode` gọi MPB để tìm mode; `meep-fdtd` tính truyền qua waveguide 2D; `meep-mmi` tính MMI 1×2 2D; `meep-mmi-2x2` kích độc lập hai đầu vào của MMI 2×2 và trả về bốn phổ công suất `T31`, `T41`, `T32`, `T42`. Mặc định workflow 2×2 còn tính ma trận truyền phức **thuận** `[[S31,S32],[S41,S42]]`; dùng `--no-s-matrix` nếu chỉ muốn phổ công suất. Đây không phải toàn bộ S-matrix bốn cổng. Các ví dụ FDTD dùng `core_index=2.85` như chiết suất hiệu dụng **giả định**, không phải giá trị vật liệu Si khối; mô hình 2D cần kiểm chứng hội tụ và đối chiếu 3D cho thiết kế cuối. CLI gửi `POST /api/v1/jobs`, poll trạng thái và tải artifact JSON/PNG vào `data/processed/simulations/YYYYMMDD-HHMMSS_<loại>_<ID-ngắn>/` theo giờ Việt Nam, ví dụ `20261211-142749_meep-mmi-2x2_d80fa70f/`. File `job.json` trong đó giữ ID đầy đủ, tên workflow và thời gian server tạo job. Các thư mục cũ khác không bị đổi tên hàng loạt. Thêm `--no-download` nếu chỉ cần kết quả JSON trả về từ server. Job `failed` hoặc server chưa có `meep_ready` khiến CLI thoát với mã lỗi khác 0.
 
-Trong `scripts/chat.py`, `/sim-health`, `/sim-mode`, `/sim-wg`, `/sim-mmi`, `/sim-mmi-2x2` gọi server Meep/MPB. RAG API có `/eda/health`, `/eda/simulate`, `/eda/jobs/{job_id}`; `/eda/simulate` chấp nhận bốn workflow `meep_*`. `build_rag_and_eda_tools` đóng gói truy xuất tri thức và bốn solver thành LlamaIndex tools, nhưng chat hiện tại vẫn gọi solver bằng lệnh rõ ràng, chưa tự lập kế hoạch agent. Các lệnh CLI cũ `mode` và `waveguide` cho Lumerical vẫn còn để tương thích, và sẽ cần license Lumerical hợp lệ.
+Trong `scripts/chat.py`, `/sim-health`, `/sim-mode`, `/sim-wg`, `/sim-mmi`, `/sim-mmi-2x2` gọi server Meep/MPB. RAG API có `/eda/health`, `/eda/simulate`, `/eda/jobs/{job_id}`; `/eda/simulate` chấp nhận bốn workflow `meep_*`. Orchestrator `src/rag/orchestration/` dùng LangChain cho tool tri thức và LangGraph cho vòng thiết kế MMI 2×2. Các lệnh CLI cũ `mode` và `waveguide` cho Lumerical vẫn còn để tương thích, và sẽ cần license Lumerical hợp lệ.
 
 Nếu `health` timeout, kiểm tra server, IP Tailscale và cổng trên PC. Ví dụ khởi động từ thư mục `lumerical-automation` trên Windows: `python scripts/run_server.py --host tailscale --port 8002`. Nếu `health` trả về nhưng `meep_ready` thiếu hoặc sai, server PC vẫn chạy bản cũ hoặc WSL2/Meep chưa sẵn sàng; kiểm tra lại sau khi khởi động bản server mới.

@@ -1,41 +1,33 @@
-"""Preserve provider tool-call metadata across LlamaIndex chat round trips.
+"""Tạo chat model của LangChain từ cùng biến .env mà rag.generation đang dùng."""
+from __future__ import annotations
 
-Gemini's OpenAI-compatible API requires opaque thought signatures on continuation.
-LlamaIndex 0.14 converts tool calls into blocks that omit provider extras when sent
-back. Retain the SDK's original tool-call objects through the legacy serializer.
-Signatures stay in in-memory chat only; they are not persisted as run events.
-"""
-import asyncio
-
-from llama_index.core.base.llms.types import ToolCallBlock
-from llama_index.llms.openai_like import OpenAILike
-from openai import APITimeoutError
+from .config import LCSettings, load_lc_settings
 
 
-def preserve_tool_metadata(messages):
-    converted = []
-    for message in messages:
-        if message.additional_kwargs.get("tool_calls") and any(isinstance(b, ToolCallBlock) for b in message.blocks):
-            message = message.model_copy(deep=True)
-            message.blocks = [b for b in message.blocks if not isinstance(b, ToolCallBlock)]
-        converted.append(message)
-    return converted
+def build_chat_model(settings: LCSettings | None = None):
+    """Trả về BaseChatModel.
 
+    - openai_compatible: OpenAI hoặc dịch vụ tương thích (Groq, Gemini qua endpoint
+      OpenAI, Mistral...) qua LLM_API_BASE.
+    - google_genai: gọi Gemini trực tiếp (cần GOOGLE_API_KEY, gói langchain-google-genai).
+      Dùng khi `thought_signature` của Gemini 3 bị mất qua endpoint OpenAI-compatible.
 
-class AgentLLM(OpenAILike):
-    async def achat(self, messages, **kwargs):
-        try:
-            # SDK socket timeouts measure individual reads; also bound the entire call.
-            return await asyncio.wait_for(
-                super().achat(preserve_tool_metadata(messages), **kwargs), timeout=self.timeout)
-        except (APITimeoutError, asyncio.TimeoutError) as exc:
-            raise TimeoutError(f"LLM API did not respond within the configured {self.timeout}s total request deadline "
-                               f"(model={self.model}); no automatic retry was made.") from exc
+    Không truyền temperature: một số model Gemini mới không chấp nhận.
+    """
+    s = settings or load_lc_settings()
+    if s.llm_provider == "google_genai":
+        from langchain.chat_models import init_chat_model
 
-    def chat(self, messages, **kwargs):
-        try:
-            return super().chat(preserve_tool_metadata(messages), **kwargs)
-        except APITimeoutError as exc:
-            raise TimeoutError(f"LLM API did not respond within the configured {self.timeout}s request timeout "
-                               f"(model={self.model}); no automatic retry was made.") from exc
+        # Reuse the existing Gemini key if GOOGLE_API_KEY is not set.
+        import os
+        key = os.getenv("GOOGLE_API_KEY") or s.llm_api_key
+        return init_chat_model(s.llm_model, model_provider="google_genai", api_key=key, max_retries=0, timeout=120)
 
+    from langchain_openai import ChatOpenAI
+
+    if not s.llm_api_key:
+        raise RuntimeError("Thiếu LLM_API_KEY (hoặc OPENAI_API_KEY) trong .env")
+    kwargs = {"model": s.llm_model, "api_key": s.llm_api_key, "max_retries": 0, "timeout": 120}
+    if s.llm_api_base:
+        kwargs["base_url"] = s.llm_api_base
+    return ChatOpenAI(**kwargs)

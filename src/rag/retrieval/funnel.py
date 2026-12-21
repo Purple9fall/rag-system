@@ -100,6 +100,7 @@ class RetrievalFunnel:
                 continue
             hit.text = row["text"]
             hit.file_name = row["file_name"]
+            hit.tags = list(row.get("tags") or [])
             candidates.append(hit)
 
         # Tang 3: rerank
