@@ -402,3 +402,22 @@ def test_diagnostics_never_include_secret_key(monkeypatch):
     assert secret not in json.dumps(diagnostics)
     assert diagnostics["revision"] == "agent-probe-total-deadline-v2"
     assert diagnostics["api_host"] == "generativelanguage.googleapis.com"
+
+
+def test_design_service_error_stops_without_secondary_failed_state_error(tmp_path):
+    c, pc = setup(tmp_path)
+    llm = scripted_llm()
+    original = llm.achat
+
+    async def unavailable(messages, **kwargs):
+        if len(llm._seen) >= 5:
+            raise RuntimeError("Gemini HTTP 503")
+        return await original(messages, **kwargs)
+
+    object.__setattr__(llm, "achat", unavailable)
+    with c.store.lock():
+        state = asyncio.run(c.run(llm=llm))
+    assert state.status == "failed"
+    assert state.knowledge is not None and state.parameters is None
+    assert state.errors == ["RuntimeError: Gemini HTTP 503"]
+    assert pc.submits == 0

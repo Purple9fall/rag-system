@@ -20,7 +20,9 @@ async def run_supervisor(controller, llm=None):
             c.state.errors.append(c.clean_error(exc))
             c.save()
             c.store.event("step_failed", error=c.clean_error(exc))
-            return json.dumps(c.receipt(), ensure_ascii=False)
+            # A failed specialist must stop the workflow. Returning a receipt lets
+            # the LLM request another step against a terminal failed state.
+            raise
 
     def record_requirements(requirements: dict) -> str:
         """Extract only the user's CTKT into the Requirements schema and record it once."""

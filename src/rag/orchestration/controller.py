@@ -282,7 +282,9 @@ class Controller:
         except Exception as exc:
             if self.state.status not in {"submission_unknown", "waiting", "needs_input", "cancelled", "cancelling", "completed"}:
                 self.state.status = "failed"
-            self.state.errors.append(self.clean_error(exc))
+            error = self.clean_error(exc)
+            if not self.state.errors or self.state.errors[-1] != error:
+                self.state.errors.append(error)
         finally:
             # Workflow cancellation may stop its tool task before synchronous I/O ends.
             # Hold the file lock until every state-mutating worker has actually drained.
