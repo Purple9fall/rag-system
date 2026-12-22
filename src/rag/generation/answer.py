@@ -57,3 +57,12 @@ def generate_answer(llm, question: str, candidates: list[Candidate]) -> str:
     if not candidates:
         return "Không tìm thấy tài liệu phù hợp với câu hỏi và bộ lọc đã chọn."
     return llm.complete(build_prompt(question, candidates)).text.strip()
+
+
+def generate_llm_only_answer(llm, question: str) -> str:
+    prompt = (
+        "Trả lời câu hỏi sau bằng kiến thức của bạn, không dùng tài liệu truy xuất "
+        "hay web. Nếu không chắc, hãy nói rõ; không tạo trích dẫn giả. "
+        f"Trả lời bằng tiếng Việt.\n\nCÂU HỎI: {question}"
+    )
+    return llm.complete(prompt).text.strip()

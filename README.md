@@ -132,11 +132,23 @@ Mở `http://127.0.0.1:8000`. Chọn chế độ ở góc trên:
 
 | Chế độ | Hành vi |
 |---|---|
-| **Hỏi đáp RAG** | Retrieval → rerank → generation, không gọi solver |
+| **Hỏi đáp RAG** | Hiện RAG, LLM only, Web only và RAG + Web; không gọi solver |
 | **MMI — chỉ đề xuất** | Supervisor → Knowledge → Design → validation, dừng ở `planned` |
 | **MMI — chạy đầy đủ** | Tiếp tục sang Meep trên PC và đánh giá số liệu, tối đa một job/run |
 
-Giao diện đọc `.env` hiện có: LLM, PostgreSQL/Qdrant, embedding/rerank và EDA. Khởi động chat chưa tải model/chưa kết nối database. Các nút **Kiểm tra Gemini** và **Kiểm tra PC** chạy độc lập với retrieval.
+Giao diện đọc `.env` hiện có: LLM, PostgreSQL/Qdrant, embedding/rerank và EDA. Để có câu trả lời Web only và RAG + Web, thêm `TAVILY_API_KEY` vào `.env` (lấy từ Tavily); chế độ này dùng Tavily Search và LLM đã cấu hình, không dùng Gemini Google Search grounding. Khởi động chat chưa tải model/chưa kết nối database. Các nút **Kiểm tra Gemini** và **Kiểm tra PC** chạy độc lập với retrieval.
+
+Trong **Hỏi đáp RAG**, mỗi câu hỏi hiển thị bốn mục: **RAG**, **LLM only**, **Web only** và **RAG + Web**. Câu trả lời thứ tư dùng lại các chunk RAG và kết quả tìm web của cùng câu hỏi, rồi yêu cầu LLM đối chiếu hai nhóm bằng chứng. Nguồn RAG nằm trong bước *Nguồn RAG* và được dẫn bằng `[R1]`, `[R2]`... trong câu trả lời kết hợp; nguồn web có URL ở bước *Nguồn web* và được dẫn bằng `[W1]`, `[W2]`... Nếu thiếu một trong hai nhóm nguồn, mục RAG + Web sẽ báo không thể kết hợp. Các lượt độc lập vẫn được thử nếu lượt khác lỗi. Kết quả web dùng đoạn trích tìm kiếm nên cần mở tài liệu gốc để kiểm chứng công thức và thông số thiết kế; trích dẫn tự động không bảo đảm độ chính xác.
+
+Để chạy tự động 50 câu trong `pic_bench/questions_50_comparison.jsonl` qua cùng bốn luồng trả lời mà không nhập từng câu trong Chainlit:
+
+```bash
+source .venv-chainlit/bin/activate
+HYBRID_TOP_K=10 PYTHONPATH=src python scripts/compare_answer_modes.py --limit 3
+HYBRID_TOP_K=10 PYTHONPATH=src python scripts/compare_answer_modes.py --delay 5
+```
+
+Script dùng `.env` hiện tại và cần `TAVILY_API_KEY`, PostgreSQL/Qdrant, embedding/rerank và LLM hoạt động. Kết quả được lưu sau mỗi lượt trả lời trong `data/processed/answer_comparison/answers.json`; báo cáo dễ đọc ở `answers.md`, bảng so sánh ở `answers.csv`. Chạy lại cùng lệnh sẽ bỏ qua câu trả lời đã thành công và thử lại mục lỗi. Có thể thêm `--delay 5` để giảm tốc độ gọi API, hoặc `--output-dir` để lưu một lượt chạy mới. Bộ 50 câu này chưa có đáp án chuẩn và **chưa được chấm độ chính xác**; cần đối chiếu với nguồn và bổ sung gold answer trước khi dùng làm benchmark định lượng. Một lượt đầy đủ có thể gọi tới 50 lần tìm web và 200 lượt tạo câu trả lời bằng LLM.
 
 1. Mở cài đặt cạnh ô nhập, chọn platform profile nếu cần. Mặc định **không chọn**. Profile SOI ví dụ hiện là `unverified`; chỉ dùng khảo sát 2D, không thay cho SiN/PDK đã xác nhận.
 2. Nhập CTKT bằng ngôn ngữ tự nhiên. Mở từng bước để xem yêu cầu, bằng chứng, tham số/đơn vị/nguồn gốc, validation và chỉ số thực đo. Khi `needs_input`, trả lời ngay trong chat để bổ sung cùng run.

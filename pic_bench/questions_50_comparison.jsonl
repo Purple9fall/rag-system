@@ -1,0 +1,50 @@
+{"id":"Q001","category":"PIC và MMI","question":"Mạch tích hợp quang tử (PIC) là gì và gồm những thành phần cơ bản nào?"}
+{"id":"Q002","category":"PIC và MMI","question":"Ánh sáng được dẫn truyền trong optical waveguide nhờ cơ chế nào?"}
+{"id":"Q003","category":"PIC và MMI","question":"Mode quang trong waveguide là gì? Single mode và multimode khác nhau thế nào?"}
+{"id":"Q004","category":"PIC và MMI","question":"MMI coupler là gì và thường được dùng để làm gì?"}
+{"id":"Q005","category":"PIC và MMI","question":"Hiện tượng self-imaging trong MMI xảy ra như thế nào?"}
+{"id":"Q006","category":"PIC và MMI","question":"Vì sao một vùng dẫn sóng multimode có thể tạo ra nhiều ảnh của trường quang đầu vào?"}
+{"id":"Q007","category":"PIC và MMI","question":"Beat length L_pi trong lý thuyết MMI biểu thị điều gì?"}
+{"id":"Q008","category":"PIC và MMI","question":"MMI 1×2 và MMI 2×2 khác nhau về số cổng và chức năng ra sao?"}
+{"id":"Q009","category":"PIC và MMI","question":"Tại sao MMI coupler có thể chia công suất quang gần tỷ lệ 50:50?"}
+{"id":"Q010","category":"PIC và MMI","question":"MMI coupler khác directional coupler ở nguyên lý hoạt động và độ nhạy với bước sóng như thế nào?"}
+{"id":"Q011","category":"Hình học MMI","question":"Chiều rộng vùng MMI ảnh hưởng thế nào đến số mode được kích thích?"}
+{"id":"Q012","category":"Hình học MMI","question":"Chiều dài vùng MMI ảnh hưởng thế nào đến tỷ lệ chia công suất?"}
+{"id":"Q013","category":"Hình học MMI","question":"Vị trí các waveguide đầu vào và đầu ra ảnh hưởng thế nào đến hiệu suất MMI 2×2?"}
+{"id":"Q014","category":"Hình học MMI","question":"Vì sao thiết kế MMI cần xét effective width thay vì chỉ dùng chiều rộng hình học?"}
+{"id":"Q015","category":"Hình học MMI","question":"Chiều rộng của access waveguide ảnh hưởng thế nào đến trường quang đi vào vùng MMI?"}
+{"id":"Q016","category":"Hình học MMI","question":"Taper ở đầu vào và đầu ra của MMI có tác dụng gì?"}
+{"id":"Q017","category":"Hình học MMI","question":"Khi tăng chiều rộng vùng MMI nhưng giữ nguyên các yếu tố khác, chiều dài tạo ảnh thường thay đổi theo xu hướng nào? Vì sao?"}
+{"id":"Q018","category":"Hình học MMI","question":"Làm thế nào để chọn chiều dài ban đầu cho một MMI 2×2 trước khi tối ưu bằng mô phỏng?"}
+{"id":"Q019","category":"Hình học MMI","question":"Những thông số hình học nào cần đưa vào một đợt parameter sweep cho MMI 2×2?"}
+{"id":"Q020","category":"Hình học MMI","question":"Nếu hai cổng đầu ra của MMI 2×2 có công suất lệch nhiều khỏi 50:50, nên kiểm tra những nguyên nhân thiết kế nào?"}
+{"id":"Q021","category":"Vật liệu SiN","question":"Vì sao silicon nitride (SiN) được dùng làm vật liệu waveguide trong PIC?"}
+{"id":"Q022","category":"Vật liệu SiN","question":"SiN và silicon khác nhau thế nào về chiết suất và khả năng giam giữ ánh sáng?"}
+{"id":"Q023","category":"Vật liệu SiN","question":"Lớp BOX hoặc lớp oxide bao quanh waveguide có vai trò gì?"}
+{"id":"Q024","category":"Vật liệu SiN","question":"Chiều dày lõi SiN ảnh hưởng thế nào đến mode và khả năng giam giữ ánh sáng?"}
+{"id":"Q025","category":"Vật liệu SiN","question":"Điều kiện nào khiến một waveguide SiN hỗ trợ nhiều mode thay vì một mode?"}
+{"id":"Q026","category":"Vật liệu SiN","question":"Phân cực TE và TM có thể làm hiệu suất MMI khác nhau như thế nào?"}
+{"id":"Q027","category":"Vật liệu SiN","question":"Tán sắc vật liệu và tán sắc waveguide ảnh hưởng gì đến băng thông MMI?"}
+{"id":"Q028","category":"Vật liệu SiN","question":"Vì sao thông số thiết kế MMI trên nền tảng SOI không thể áp dụng nguyên xi cho SiN?"}
+{"id":"Q029","category":"Vật liệu SiN","question":"Khi đổi bước sóng hoạt động, cần đánh giá lại những đặc tính nào của MMI?"}
+{"id":"Q030","category":"Vật liệu SiN","question":"PDK cung cấp những thông tin gì hữu ích cho thiết kế và chế tạo MMI?"}
+{"id":"Q031","category":"Mô phỏng và hiệu suất","question":"FDTD giải phương trình nào và phù hợp để đánh giá đặc tính gì của MMI?"}
+{"id":"Q032","category":"Mô phỏng và hiệu suất","question":"Eigenmode solver và FDTD khác nhau về đầu ra và mục đích sử dụng như thế nào?"}
+{"id":"Q033","category":"Mô phỏng và hiệu suất","question":"Khi mô phỏng MMI 2×2, cần đặt nguồn kích thích và các monitor ở đâu?"}
+{"id":"Q034","category":"Mô phỏng và hiệu suất","question":"Vì sao cần kiểm tra hội tụ theo kích thước lưới khi mô phỏng FDTD?"}
+{"id":"Q035","category":"Mô phỏng và hiệu suất","question":"Điều kiện biên PML có vai trò gì trong mô phỏng quang tử?"}
+{"id":"Q036","category":"Mô phỏng và hiệu suất","question":"S-parameters của MMI 2×2 mô tả quan hệ nào giữa các cổng?"}
+{"id":"Q037","category":"Mô phỏng và hiệu suất","question":"Insertion loss là gì và có thể tính từ công suất đầu vào, đầu ra như thế nào?"}
+{"id":"Q038","category":"Mô phỏng và hiệu suất","question":"Excess loss khác insertion loss như thế nào đối với bộ chia quang?"}
+{"id":"Q039","category":"Mô phỏng và hiệu suất","question":"Imbalance của bộ chia 50:50 là gì và nên đo nó bằng cách nào?"}
+{"id":"Q040","category":"Mô phỏng và hiệu suất","question":"Muốn đánh giá băng thông của MMI, cần mô phỏng và vẽ những đại lượng nào theo bước sóng?"}
+{"id":"Q041","category":"Tối ưu và chế tạo","question":"Parameter sweep giúp tìm thiết kế MMI tốt hơn bằng cách nào?"}
+{"id":"Q042","category":"Tối ưu và chế tạo","question":"Design of Experiments (DOE) khác một đợt sweep từng tham số riêng lẻ ở điểm nào?"}
+{"id":"Q043","category":"Tối ưu và chế tạo","question":"Bayesian Optimization có thể giúp giảm số lần mô phỏng khi tối ưu MMI như thế nào?"}
+{"id":"Q044","category":"Tối ưu và chế tạo","question":"Nên chọn những biến thiết kế và hàm mục tiêu nào để tối ưu MMI 2×2 chia 50:50?"}
+{"id":"Q045","category":"Tối ưu và chế tạo","question":"Vì sao bài toán tối ưu MMI có thể cần nhiều mục tiêu thay vì chỉ tối thiểu hóa insertion loss?"}
+{"id":"Q046","category":"Tối ưu và chế tạo","question":"Surrogate model là gì và được dùng ở bước nào trong quy trình tối ưu thiết kế?"}
+{"id":"Q047","category":"Tối ưu và chế tạo","question":"Làm thế nào để đánh giá một surrogate model trước khi dùng nó chọn thiết kế mới?"}
+{"id":"Q048","category":"Tối ưu và chế tạo","question":"Sai lệch chiều rộng do chế tạo có thể ảnh hưởng thế nào đến tỷ lệ chia của MMI?"}
+{"id":"Q049","category":"Tối ưu và chế tạo","question":"Nên kiểm tra độ bền của thiết kế MMI trước biến thiên chiều rộng, chiều dày và bước sóng như thế nào?"}
+{"id":"Q050","category":"Tối ưu và chế tạo","question":"Một thiết kế có hiệu suất mô phỏng cao nhưng rất nhạy với sai số chế tạo có nên được chọn không? Cần dựa trên những chỉ số nào để quyết định?"}
