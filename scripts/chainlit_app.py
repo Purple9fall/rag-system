@@ -17,12 +17,17 @@ from rag.ui.design_views import progress, block, design, knowledge, evaluation
 
 
 @lru_cache(maxsize=1)
-def get_runtime():
-    # Import/load models and connect databases only on the first actual RAG query.
-    from rag.factory import build_funnel
+def get_llm():
     from rag.generation.answer import build_llm
     settings = load_settings()
-    return build_funnel(settings), build_llm(settings.llm_model)
+    return build_llm(settings.llm_model)
+
+
+@lru_cache(maxsize=1)
+def get_runtime():
+    # Load retrieval models and databases only on the first actual RAG query.
+    from rag.factory import build_funnel
+    return build_funnel(load_settings()), get_llm()
 
 
 @cl.data_layer
@@ -32,7 +37,7 @@ def disable_chainlit_persistence():
 
 @cl.set_chat_profiles
 async def chat_profiles():
-    return [cl.ChatProfile(name=RAG, default=True, markdown_description="Truy xuất tài liệu và trả lời có nguồn; không gọi solver."),
+    return [cl.ChatProfile(name=RAG, default=True, markdown_description="So sánh RAG, LLM only, Web only và RAG + Web; không gọi solver."),
             cl.ChatProfile(name=PLAN, markdown_description="Tìm tài liệu → đề xuất → validation. Dừng ở planned, chưa gửi PC."),
             cl.ChatProfile(name=FULL, markdown_description="Tìm tài liệu → thiết kế → Meep → đánh giá. Tối đa một job cho run.")]
 
@@ -96,7 +101,9 @@ async def on_chat_start():
     cl.user_session.set('design_session', DesignSession(load_settings()))
     await chat_settings()
     mode = cl.user_session.get('chat_profile') or RAG
-    await cl.Message(content=f'**{mode}**\n\nNhập câu hỏi hoặc yêu cầu MMI 2×2. '
+    intro = ('Nhập câu hỏi để nhận RAG, LLM only, Web only và RAG + Web.'
+             if mode == RAG else 'Nhập yêu cầu MMI 2×2 để bắt đầu điều phối.')
+    await cl.Message(content=f'**{mode}**\n\n{intro} '
                      'Có thể kiểm tra Gemini/PC ngay; mô hình và retrieval chỉ tải khi cần. '
                      'Stop dừng điều phối, không xác nhận hủy job PC.').send()
     await controls()
@@ -187,22 +194,90 @@ async def watch(execution):
 
 async def rag_question(question):
     from rag.models import SearchFilters
-    from rag.generation.answer import generate_answer
-    async with safe_step(cl.Step(name='Truy xuất tài liệu (filter → hybrid search → rerank)', type='tool'), session().settings) as step:
-        funnel, llm = await asyncio.to_thread(get_runtime)
-        result = await asyncio.to_thread(funnel.search, question, filters=SearchFilters())
-        stats = result.stats
-        step.output = (f'Hybrid: {stats.hybrid_hits} đoạn · trả về: {stats.returned} · '
-                       f'rerank: {stats.reranked}\n\nThời gian (ms): ' + block(stats.timings_ms))
-    async with safe_step(cl.Step(name='Tạo câu trả lời từ các đoạn nguồn', type='llm'), session().settings) as step:
-        answer = await asyncio.to_thread(generate_answer, llm, question, result.candidates)
-        step.output = f'Dùng {len(result.candidates)} đoạn nguồn.'
-    sources = '\n'.join(f'[{i}] `{c.file_name}` — chunk {c.chunk_index}\n\n{c.text}'
-                        for i, c in enumerate(result.candidates, 1))
-    await cl.Message(content=redact(answer, session().settings)).send()
-    if sources:
-        async with safe_step(cl.Step(name='Nguồn truy xuất', type='retrieval'), session().settings) as step:
-            step.output = redact(sources, session().settings)
+    from rag.generation.answer import generate_answer, generate_llm_only_answer
+    from rag.generation.combined_answer import generate_combined_answer
+    from rag.generation.web_answer import generate_web_answer, search_web
+
+    settings = session().settings
+    rag_candidates = []
+    web_sources = []
+    try:
+        async with safe_step(cl.Step(name='RAG — truy xuất tài liệu', type='tool'), settings) as step:
+            funnel, llm = await asyncio.to_thread(get_runtime)
+            result = await asyncio.to_thread(funnel.search, question, filters=SearchFilters())
+            rag_candidates = result.candidates
+            stats = result.stats
+            step.output = (f'Hybrid: {stats.hybrid_hits} đoạn · trả về: {stats.returned} · '
+                           f'rerank: {stats.reranked}\n\nThời gian (ms): ' + block(stats.timings_ms))
+        async with safe_step(cl.Step(name='RAG — tạo câu trả lời', type='llm'), settings) as step:
+            rag_answer = await asyncio.to_thread(generate_answer, llm, question, result.candidates)
+            step.output = f'Dùng {len(result.candidates)} đoạn nguồn.'
+        await cl.Message(content='## RAG\n' + redact(rag_answer, settings)).send()
+        if result.candidates:
+            sources = '\n\n'.join(
+                f'[{i}] / [R{i}] `{c.file_name}` — chunk {c.chunk_index}\n\n{c.text}'
+                for i, c in enumerate(result.candidates, 1)
+            )
+            async with safe_step(cl.Step(name='Nguồn RAG', type='retrieval'), settings) as step:
+                step.output = redact(sources, settings)
+    except Exception as exc:
+        await cl.Message(content='## RAG\nKhông tạo được câu trả lời: '
+                         + redact(f'{type(exc).__name__}: {exc}', settings)).send()
+
+    try:
+        async with safe_step(cl.Step(name='LLM only — trả lời không có tài liệu', type='llm'), settings) as step:
+            llm = await asyncio.to_thread(get_llm)
+            llm_answer = await asyncio.to_thread(generate_llm_only_answer, llm, question)
+            step.output = 'Không dùng Knowledge Base hoặc tìm kiếm web.'
+        await cl.Message(content='## LLM only\n' + redact(llm_answer, settings)).send()
+    except Exception as exc:
+        await cl.Message(content='## LLM only\nKhông tạo được câu trả lời: '
+                         + redact(f'{type(exc).__name__}: {exc}', settings)).send()
+
+    try:
+        async with safe_step(cl.Step(name='Web — tìm nguồn', type='tool'), settings) as step:
+            web_sources = await asyncio.to_thread(search_web, question)
+            step.output = f'Tìm được {len(web_sources)} nguồn web.'
+        if web_sources:
+            async with safe_step(cl.Step(name='Web — tạo câu trả lời', type='llm'), settings) as step:
+                llm = await asyncio.to_thread(get_llm)
+                web_answer = await asyncio.to_thread(generate_web_answer, llm, question, web_sources)
+                step.output = f'Dùng {len(web_sources)} đoạn nguồn web.'
+            await cl.Message(content='## Web only\n' + redact(web_answer, settings)).send()
+            web_links = '\n'.join(
+                f'[W{i}] [{source.title}]({source.url})'
+                for i, source in enumerate(web_sources, 1)
+            )
+            async with safe_step(cl.Step(name='Nguồn web', type='retrieval'), settings) as step:
+                step.output = redact(web_links, settings)
+        else:
+            await cl.Message(content='## Web only\nKhông tìm thấy nguồn web phù hợp.').send()
+    except Exception as exc:
+        await cl.Message(content='## Web only\nKhông tạo được câu trả lời: '
+                         + redact(f'{type(exc).__name__}: {exc}', settings)).send()
+
+    if not rag_candidates or not web_sources:
+        missing = []
+        if not rag_candidates:
+            missing.append('đoạn RAG')
+        if not web_sources:
+            missing.append('nguồn web')
+        await cl.Message(content='## RAG + Web\nChưa thể kết hợp vì thiếu '
+                         + ' và '.join(missing) + '.').send()
+        return
+
+    try:
+        async with safe_step(cl.Step(name='RAG + Web — tổng hợp bằng chứng', type='llm'), settings) as step:
+            llm = await asyncio.to_thread(get_llm)
+            combined_answer = await asyncio.to_thread(
+                generate_combined_answer, llm, question, rag_candidates, web_sources
+            )
+            step.output = (f'Dùng {len(rag_candidates)} đoạn RAG [R1]... '
+                           f'và {len(web_sources)} nguồn web [W1]...')
+        await cl.Message(content='## RAG + Web\n' + redact(combined_answer, settings)).send()
+    except Exception as exc:
+        await cl.Message(content='## RAG + Web\nKhông tạo được câu trả lời: '
+                         + redact(f'{type(exc).__name__}: {exc}', settings)).send()
 
 
 async def error_message(exc):
