@@ -1,0 +1,7 @@
+{
+  "status": "client_probe_interrupted",
+  "reason": "User clarified thinking disabled by /no_think system prompt only; actual runtime flag not verified",
+  "last_observed_stream_seconds": 305,
+  "extraction_verified": false,
+  "solver_submitted": false
+}

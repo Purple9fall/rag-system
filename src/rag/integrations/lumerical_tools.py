@@ -12,6 +12,8 @@ from rag.integrations.lumerical_client import RemoteEDAClient
 def build_eda_client(settings: Settings | None = None) -> RemoteEDAClient:
     """Create a RemoteEDAClient from rag-system .env configuration."""
     s = settings or load_settings()
+    if getattr(s, "eda_target", "pc") == "off":
+        raise RuntimeError("Solver đang tắt. Chọn local hoặc pc bằng scripts/solver.py.")
     if not s.eda_server_url:
         raise RuntimeError(
             "Thiếu EDA_SERVER_URL trong .env (ví dụ: EDA_SERVER_URL=http://100.x.y.z:8000)."

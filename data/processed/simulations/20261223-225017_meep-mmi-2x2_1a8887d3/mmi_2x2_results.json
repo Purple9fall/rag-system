@@ -1,0 +1,228 @@
+{
+  "workflow": "meep_mmi_2x2",
+  "solver": "meep_fdtd",
+  "solver_version": "meep-1.36.0",
+  "parameters": {
+    "mmi_length_um": 21.09293373451233,
+    "mmi_width_um": 4.0,
+    "wg_width_nm": 500.0,
+    "input_offset_um": 0.7648760468423366,
+    "output_offset_um": 0.696234894350171,
+    "port_length_um": 3.5,
+    "wavelength_min_um": 1.5,
+    "wavelength_max_um": 1.6,
+    "num_wavelengths": 15,
+    "core_index": 2.85,
+    "cladding_index": 1.444,
+    "resolution": 20,
+    "pml_um": 1.0,
+    "compute_transmission_matrix": false
+  },
+  "port_convention": {
+    "input_1": {
+      "position": "upper-left",
+      "y_um": 0.7648760468423366
+    },
+    "input_2": {
+      "position": "lower-left",
+      "y_um": -0.7648760468423366
+    },
+    "output_3": {
+      "position": "upper-right",
+      "y_um": 0.696234894350171
+    },
+    "output_4": {
+      "position": "lower-right",
+      "y_um": -0.696234894350171
+    },
+    "bar_cross_mapping": {
+      "input_1": {
+        "bar": "output_3 (T31)",
+        "cross": "output_4 (T41)"
+      },
+      "input_2": {
+        "bar": "output_4 (T42)",
+        "cross": "output_3 (T32)"
+      }
+    }
+  },
+  "wavelengths_um": [
+    1.5,
+    1.50673,
+    1.51351,
+    1.52036,
+    1.52727,
+    1.53425,
+    1.54128,
+    1.54839,
+    1.55556,
+    1.56279,
+    1.57009,
+    1.57746,
+    1.58491,
+    1.59242,
+    1.6
+  ],
+  "spectra": {
+    "wavelengths_um": [
+      1.5,
+      1.50673,
+      1.51351,
+      1.52036,
+      1.52727,
+      1.53425,
+      1.54128,
+      1.54839,
+      1.55556,
+      1.56279,
+      1.57009,
+      1.57746,
+      1.58491,
+      1.59242,
+      1.6
+    ],
+    "T31": [
+      0.29699,
+      0.42915,
+      0.32308,
+      0.36965,
+      0.36124,
+      0.28516,
+      0.31428,
+      0.28423,
+      0.24809,
+      0.32506,
+      0.21574,
+      0.31611,
+      0.20818,
+      0.30636,
+      0.29094
+    ],
+    "T41": [
+      0.47988,
+      0.28867,
+      0.35763,
+      0.27143,
+      0.30066,
+      0.2806,
+      0.24847,
+      0.26451,
+      0.21672,
+      0.25457,
+      0.20625,
+      0.24498,
+      0.21794,
+      0.24337,
+      0.19115
+    ],
+    "T32": [
+      0.47988,
+      0.28867,
+      0.35763,
+      0.27143,
+      0.30066,
+      0.2806,
+      0.24847,
+      0.26451,
+      0.21672,
+      0.25457,
+      0.20625,
+      0.24498,
+      0.21794,
+      0.24337,
+      0.19115
+    ],
+    "T42": [
+      0.29699,
+      0.42915,
+      0.32308,
+      0.36965,
+      0.36124,
+      0.28516,
+      0.31428,
+      0.28423,
+      0.24809,
+      0.32506,
+      0.21574,
+      0.31611,
+      0.20818,
+      0.30636,
+      0.29094
+    ],
+    "total_input_1": [
+      0.77687,
+      0.71782,
+      0.68072,
+      0.64108,
+      0.6619,
+      0.56575,
+      0.56275,
+      0.54874,
+      0.46481,
+      0.57963,
+      0.42199,
+      0.56109,
+      0.42612,
+      0.54973,
+      0.48209
+    ],
+    "total_input_2": [
+      0.77687,
+      0.71782,
+      0.68072,
+      0.64108,
+      0.6619,
+      0.56575,
+      0.56275,
+      0.54874,
+      0.46481,
+      0.57963,
+      0.42199,
+      0.56109,
+      0.42612,
+      0.54973,
+      0.48209
+    ]
+  },
+  "metrics_center": {
+    "center_wavelength_um": 1.54839,
+    "input_1": {
+      "bar_port": "output_3",
+      "cross_port": "output_4",
+      "bar_transmission": 0.28423,
+      "cross_transmission": 0.26451,
+      "total_transmission": 0.54874,
+      "excess_loss_db": 2.6063,
+      "splitting_imbalance_db": 0.3122,
+      "bar_to_cross_ratio_db": 0.3122
+    },
+    "input_2": {
+      "bar_port": "output_4",
+      "cross_port": "output_3",
+      "bar_transmission": 0.28423,
+      "cross_transmission": 0.26451,
+      "total_transmission": 0.54874,
+      "excess_loss_db": 2.6063,
+      "splitting_imbalance_db": 0.3122,
+      "bar_to_cross_ratio_db": 0.3122
+    }
+  },
+  "transmission_matrix_2x2": null,
+  "solver_metadata": {
+    "solver": "meep_fdtd",
+    "solver_version": "meep-1.36.0",
+    "model_dimension": "2D_FDTD_effective_index",
+    "polarization": "2D_Ez_ODD_Z",
+    "y_symmetry_applied": false,
+    "independent_excitations": [
+      "input_1",
+      "input_2"
+    ],
+    "reference_normalization": "independent_straight_waveguide_reference_per_input",
+    "monitor_widths_um": {
+      "input_source_and_ref_sy_um": 1.2,
+      "output_port_sy_um": 1.2
+    },
+    "limitations": "2D FDTD effective-index approximation only; does not capture full 3D vertical confinement, sidewall roughness, or fabrication tolerances. Do not claim design sign-off without resolution/PML convergence checks and 3D cross-verification."
+  }
+}

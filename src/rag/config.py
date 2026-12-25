@@ -5,6 +5,8 @@ from dataclasses import dataclass
 
 from dotenv import load_dotenv
 
+from rag.solver_profiles import load_solver_profile
+
 
 def _bool(name: str, default: bool) -> bool:
     value = os.getenv(name)
@@ -52,10 +54,12 @@ class Settings:
     eda_job_poll_interval: float = 2.0
     eda_job_wait_timeout: float = 1800.0
     eda_download_dir: str = "data/processed/simulations"
+    eda_target: str = "pc"
 
 
 def load_settings() -> Settings:
     load_dotenv()
+    solver = load_solver_profile()
     embedding_provider = _str("EMBEDDING_PROVIDER", "local").lower()
     embedding_api_base = os.getenv("EMBEDDING_API_BASE", "").strip() or None
     embedding_api_key = os.getenv("EMBEDDING_API_KEY", "").strip() or None
@@ -96,8 +100,9 @@ def load_settings() -> Settings:
         final_top_k=int(_str("FINAL_TOP_K", "5")),
         llm_model=_str("LLM_MODEL", "gpt-4o-mini"),
         default_language=_str("DEFAULT_LANGUAGE", "vi"),
-        eda_server_url=os.getenv("EDA_SERVER_URL") or None,
-        eda_api_token=os.getenv("EDA_API_TOKEN") or None,
+        eda_server_url=solver.url,
+        eda_api_token=solver.token,
+        eda_target=solver.target,
         eda_request_timeout=float(_str("EDA_REQUEST_TIMEOUT", "30")),
         eda_job_poll_interval=float(_str("EDA_JOB_POLL_INTERVAL", "2.0")),
         eda_job_wait_timeout=float(_str("EDA_JOB_WAIT_TIMEOUT", "1800")),

@@ -97,7 +97,7 @@ def test_meep_adapter_reads_artifact(tmp_path):
 
     res = MeepMMI2x2Simulator(runner=runner).simulate(PARAMS)
     assert res["status"] == "ok" and res["metrics"]["center_wavelength_um"] == 1.55
-    assert seen["mmi_length_um"] == 21.6 and seen["compute_transmission_matrix"] is False
+    assert seen["mmi_length_um"] == 21.6 and seen["compute_transmission_matrix"] is True
     assert res["meta"]["warning"] == "2D"
 
 

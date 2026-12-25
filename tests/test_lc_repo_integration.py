@@ -10,6 +10,7 @@ import pytest
 from rag.orchestration.design_graph import build_design_graph, run_design
 from rag.orchestration.eda.metrics import metrics_from_mmi_spectra
 from rag.orchestration.eda.simulators import SyntheticMMISimulator
+from rag.orchestration.eda.optimizer import OptimizerConfig
 from rag.orchestration.eda.spec import DesignSpec
 from rag.orchestration.retriever import NullRetriever
 from rag.orchestration.toolbox import KnowledgeToolBox
@@ -64,7 +65,7 @@ def test_graph_stops_when_remote_submit_or_poll_is_uncertain():
 
 def test_design_session_approval_reuses_graph_and_writes_report(tmp_path):
     session = DesignSession(DesignSpec(), retriever=NullRetriever(), simulator=SyntheticMMISimulator(),
-                            pause_before_simulation=True, root=tmp_path)
+                            pause_before_simulation=True, root=tmp_path, optimizer=OptimizerConfig(method="random"))
     planned = session.advance()
     assert planned['status'] == 'awaiting_simulation' and not planned['history']
     folder = session.folder

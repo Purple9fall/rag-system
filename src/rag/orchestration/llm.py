@@ -4,7 +4,7 @@ from __future__ import annotations
 from .config import LCSettings, load_lc_settings
 
 
-def build_chat_model(settings: LCSettings | None = None):
+def build_chat_model(settings: LCSettings | None = None, *, timeout: float | None = None):
     """Trả về BaseChatModel.
 
     - openai_compatible: OpenAI hoặc dịch vụ tương thích (Groq, Gemini qua endpoint
@@ -15,19 +15,29 @@ def build_chat_model(settings: LCSettings | None = None):
     Không truyền temperature: một số model Gemini mới không chấp nhận.
     """
     s = settings or load_lc_settings()
+    timeout = s.llm_timeout if timeout is None else timeout
     if s.llm_provider == "google_genai":
         from langchain.chat_models import init_chat_model
 
         # Reuse the existing Gemini key if GOOGLE_API_KEY is not set.
         import os
-        key = os.getenv("GOOGLE_API_KEY") or s.llm_api_key
-        return init_chat_model(s.llm_model, model_provider="google_genai", api_key=key, max_retries=0, timeout=120)
+        key = s.llm_api_key or os.getenv("GOOGLE_API_KEY")
+        return init_chat_model(s.llm_model, model_provider="google_genai", api_key=key, max_retries=0, timeout=timeout)
 
     from langchain_openai import ChatOpenAI
 
     if not s.llm_api_key:
         raise RuntimeError("Thiếu LLM_API_KEY (hoặc OPENAI_API_KEY) trong .env")
-    kwargs = {"model": s.llm_model, "api_key": s.llm_api_key, "max_retries": 0, "timeout": 120}
+    if s.llm_api_base and '/api/v1/openai' in s.llm_api_base and not s.anythingllm_workspace:
+        raise RuntimeError('AnythingLLM requires LC_ANYTHINGLLM_WORKSPACE from /api/v1/openai/models; Qwen3.5-4B is the underlying model, not the workspace slug')
+    kwargs = {"model": s.anythingllm_workspace or s.llm_model, "api_key": s.llm_api_key, "max_retries": 0, "timeout": timeout}
     if s.llm_api_base:
         kwargs["base_url"] = s.llm_api_base
     return ChatOpenAI(**kwargs)
+
+
+def build_agent_models(settings: LCSettings | None = None):
+    """Build four independently configured role clients; does not send requests."""
+    from .config import AGENT_ROLES, load_agent_settings
+    base = settings or load_lc_settings()
+    return {role: build_chat_model(load_agent_settings(role, base)) for role in AGENT_ROLES}

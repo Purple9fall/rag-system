@@ -13,13 +13,13 @@ retrieve ─► plan ─► propose ─► check ─► simulate ─► evaluate
                       └──────────┴────────────────────────────┘
 ```
 
-**Phân vai.** LLM (tuỳ chọn, cờ `--llm`) chỉ làm hai việc: thu hẹp biên tìm kiếm dựa trên bằng chứng và viết tóm tắt. Chọn điểm tiếp theo, kiểm ràng buộc, chạy mô phỏng và chấm đạt/không đạt đều tất định, nên chạy lại với cùng seed cho cùng kết quả.
+**Phân vai.** LLM (tuỳ chọn, cờ `--llm`) chỉ làm hai việc: thu hẹp biên tìm kiếm dựa trên bằng chứng và viết tóm tắt. BO chọn điểm từ dữ liệu mô phỏng bằng seed; kiểm ràng buộc và chấm đạt dùng công thức. Tái lập cần giữ nguyên cấu hình, phiên bản thư viện và solver; bật LLM có thể làm thay đổi biên.
 
 ## 1. Cài đặt
 
 ```bash
 source ../.venv/bin/activate
-python -m pip install -e '.[lc,dev,ui]'
+python -m pip install -e '.[lc,bo,dev,ui]'
 pytest tests/test_lc_*.py
 ```
 
@@ -95,13 +95,16 @@ src/rag/orchestration/
   tools.py             build_knowledge_tools, build_eda_tools
   knowledge_agent.py   build_knowledge_agent, ask
   design_graph.py      DesignState, build_design_graph, run_design, save_run
+  session.py           DesignSession dùng chung CLI/UI, audit từng node
+  cli.py               entry point rag-design
   runtime.py           build_runtime, build_simulator (lắp thành phần thật của repo)
   eda/
     formulas.py        beat length, chiều dài MMI, vị trí cổng
     metrics.py         excess loss, imbalance, băng thông từ phổ truyền qua
     spec.py            DesignSpec, evaluate_spec
     constraints.py     FabConstraints, check_candidate
-    proposer.py        propose_next (tìm kiếm cục bộ có seed)
+    optimizer.py       OptimizerConfig, Sobol + SingleTaskGP + qLogNEI
+    proposer.py        baseline tìm kiếm cục bộ có seed
     simulators.py      SyntheticMMISimulator, MeepMMI2x2Simulator
 scripts/  lc_chat.py  lc_design.py  apply_lc_patches.py
 tests/    test_lc_*.py
@@ -110,7 +113,7 @@ tests/    test_lc_*.py
 ## 5. Mở rộng
 
 - **Thêm simulator** (ví dụ Lumerical qua REST): viết lớp có `name` và `simulate(params) -> {"status", "metrics", "meta", "error"}`, trong đó `metrics` đến từ `metrics_from_spectra`. Truyền vào `build_design_graph(simulator=...)`.
-- **Đổi bộ tối ưu**: thay `propose_next` (cùng chữ ký) bằng Bayesian optimization. Giữ nguyên `check` và `evaluate`.
+- **Chọn bộ tối ưu**: `--optimizer bayes` (mặc định) hoặc `random`. BO dùng `--initial-points` quan sát hợp lệ trước khi fit GP. CLI/UI mặc định đánh giá worst-case theo các mẫu trong dải (`--metric-scope band`).
 - **Ràng buộc thật**: `FabConstraints` đang là **placeholder** (độ rộng tối thiểu 0.2 µm, khe cổng tối thiểu 0.2 µm). Thay bằng design rule của PDK trước khi tin kết quả.
 - **Thêm chỉ tiêu**: bổ sung vào `evaluate_spec` (ví dụ dung sai độ rộng, chạy mô phỏng ở ±Δw).
 - **Thêm tool**: viết hàm có docstring rõ ràng với `@tool` rồi đưa vào danh sách tool của agent.
@@ -126,10 +129,12 @@ Xem báo cáo migration trong `history-report/2026-12-21-migration-langchain-orc
 - **`GraphRecursionError`.** Mỗi lượt thiết kế đi qua ~4 node; giới hạn mặc định của LangGraph (25) không đủ. Script đã đặt `4*max_iter + 12`; nếu tự gọi graph, truyền `recursion_limit`.
 - **Kho chủ yếu là abstract.** RAG phù hợp để gợi ý quan hệ định tính và công thức chung, không đủ số liệu dung sai. Bằng chứng `abstract_only` bị cấm làm cơ sở cho số liệu cụ thể trong prompt; mọi con số thiết kế phải đến từ mô phỏng.
 - **Biên của LLM chỉ được thu hẹp.** Biên nằm ngoài biên an toàn hoặc sai định dạng bị bỏ và ghi vào cảnh báo.
-- **Bộ đề xuất đơn giản.** Tìm kiếm cục bộ ngẫu nhiên đủ cho vòng thử; với mô phỏng thật tốn kém hãy dùng Bayesian optimization.
-- **Trí nhớ.** `InMemorySaver` mất khi thoát chương trình. `--postgres` dùng bảng riêng của LangGraph, không phải dữ liệu documents/chunks của RAG.
+- **Ngân sách BO.** Budget phải lớn hơn `initial_points` để có lượt GP đề xuất. Không bảo đảm hội tụ trong ngân sách nhỏ; dữ liệu cũ chưa tự warm start.
+- **Trí nhớ.** `InMemorySaver` mất khi thoát chương trình. `--postgres` của agent tri thức dùng bảng riêng của LangGraph, không phải dữ liệu documents/chunks của RAG.
 - **API thay đổi theo phiên bản.** `knowledge_agent.py` dùng `langchain.agents.create_agent` (LangChain 1.x) và lùi về `langgraph.prebuilt.create_react_agent` nếu thiếu.
 
 ## 8. Thay đổi so với kiến trúc trước
 
 Kiến trúc LlamaIndex Orchestrator cũ đã được thay thế bằng LangChain/LangGraph trong `src/rag/orchestration`. `scripts/design.py` trỏ đến CLI mới. Checkpoint `state.json` cũ giữ trên đĩa, giao thức resume trước không tương thích với graph mới. Các phiên mới lưu history/report và UI dùng InMemorySaver trong phiên. CTKT nhập bằng cờ CLI hoặc cài đặt UI, LLM chỉ làm cố vấn.
+
+Bản cập nhật BO ngày 23/12/2026, kết quả kiểm thử Meep local và hướng dẫn chạy lại: [weekly report](../weekly-report/2026-12-23-bayesian-orchestrator/README.md).

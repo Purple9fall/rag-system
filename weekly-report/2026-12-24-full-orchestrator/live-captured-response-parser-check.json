@@ -1,0 +1,9 @@
+{
+  "source": "live-intake-verification-restored/final-answer.txt",
+  "captured_real_response": true,
+  "replayed_after_parser_fix": true,
+  "normalized_center_um": 1.55,
+  "normalized_max_el_db": 0.5,
+  "field_questions_resolved": true,
+  "confirmation_valid": true
+}

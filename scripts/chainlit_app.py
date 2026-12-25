@@ -16,9 +16,11 @@ from rag.config import load_settings
 from rag.orchestration.config import load_lc_settings
 from rag.orchestration.errors import redact as clean
 from rag.orchestration.eda.spec import DesignSpec
+from rag.orchestration.requirements import RequirementsIntake, EXAMPLE_SPEC, LABELS, control_command
 from rag.orchestration.eda.simulators import MeepMMI2x2Simulator, SyntheticMMISimulator
 from rag.orchestration.retriever import FunnelRetriever, NullRetriever
-from rag.ui.design_session import DesignSession, RAG, KNOWLEDGE, PLAN, FULL
+from rag.orchestration.eda.optimizer import OptimizerConfig
+from rag.orchestration.session import DesignSession, RAG, KNOWLEDGE, PLAN, FULL
 from rag.ui.manual_simulation import MANUAL, form_rows, parse_form
 
 
@@ -63,6 +65,8 @@ async def run_blocking(fn, *args):
 @cl.on_settings_update
 async def settings_updated(settings):
     cl.user_session.set('design_options', settings)
+    cl.user_session.set('intake', None)
+    cl.user_session.set('spec_token', None)
 
 
 @cl.on_chat_start
@@ -79,10 +83,17 @@ async def on_chat_start():
         lc = load_lc_settings()
         options = await cl.ChatSettings([
             Select(id='backend', label='Simulator', values=['synthetic', 'meep'], initial_index=0),
-            Slider(id='max_iterations', label='Số lượt tối đa', initial=min(20, lc.max_iterations), min=1, max=20, step=1),
+            Select(id='optimizer', label='Optimizer', values=['bayes', 'random'], initial_index=0),
+            Select(id='metric_scope', label='Đánh giá phổ', values=['band', 'center'], initial_index=0),
+            Slider(id='initial_points', label='Số điểm khởi tạo BO', initial=4, min=2, max=12, step=1),
+            Slider(id='max_iterations', label='Số lượt tối đa', initial=min(40, lc.max_iterations), min=1, max=40, step=1),
             Slider(id='max_el', label='Excess loss tối đa (dB)', initial=1, min=0, max=5, step=0.1),
             Slider(id='max_imb', label='Imbalance tối đa (dB)', initial=1, min=0, max=5, step=0.1),
-            Slider(id='min_bw', label='Băng thông tối thiểu (nm), 0 = bỏ qua', initial=0, min=0, max=200, step=5),
+            Slider(id='max_il', label='IL tối đa mỗi nhánh (dB)', initial=4.6, min=3.01, max=10, step=.1),
+            Slider(id='max_phase', label='Sai số quadrature tối đa (độ)', initial=5, min=1, max=90, step=1),
+            Slider(id='min_rl', label='Return loss tối thiểu (dB)', initial=20, min=1, max=50, step=1),
+            Slider(id='num_wavelengths', label='Số mẫu phổ', initial=21, min=3, max=101, step=2),
+            Slider(id='min_bw', label='Băng thông tối thiểu (nm), 0 = bỏ qua', initial=50, min=0, max=100, step=5),
             Slider(id='center', label='Bước sóng trung tâm (µm)', initial=1.55, min=0.5, max=2.0, step=0.01),
             Slider(id='span', label='Dải quét (µm)', initial=0.1, min=0.01, max=0.3, step=0.01),
             Slider(id='width', label='Chiều rộng MMI (µm)', initial=4, min=1.2, max=20, step=0.1),
@@ -93,21 +104,23 @@ async def on_chat_start():
             Switch(id='llm', label='LLM cố vấn biên tìm kiếm', initial=False),
         ]).send()
         cl.user_session.set('design_options', options or {})
-        await cl.Message(content='Chọn CTKT trong cài đặt chat và bấm **Bắt đầu**. '
-                         'Synthetic dùng dữ liệu tổng hợp. Meep chạy trên PC và cần duyệt từng ứng viên.',
-                         actions=[cl.Action(name='start_design', label='Bắt đầu', payload={})]).send()
+        await cl.Message(content='Nhập CTKT bằng ngôn ngữ tự nhiên trong chat để trích xuất, bổ sung và xác nhận trước khi chạy. Hoặc dùng nút để duyệt CTKT từ settings. '
+                         'Synthetic dùng dữ liệu tổng hợp. Meep chạy theo profile local/PC và cần duyệt từng ứng viên.',
+                         actions=[cl.Action(name='start_design', label='Duyệt CTKT từ settings', payload={})]).send()
         return
     await cl.Message(content=f'**{mode()}** — Nhập câu hỏi về PIC.').send()
 
 
-def build_design(options, plan):
+def build_design(options, plan, confirmed_spec=None, requirements=None):
     lc = load_lc_settings()
     backend = options.get('backend', 'synthetic')
     spec = DesignSpec(max_excess_loss_db=options.get('max_el', 1), max_imbalance_db=options.get('max_imb', 1),
-                      min_bandwidth_nm=options.get('min_bw') or None, center_wavelength_um=options.get('center', 1.55),
+                      max_insertion_loss_db=options.get('max_il',4.6), max_phase_error_deg=options.get('max_phase',5), min_return_loss_db=options.get('min_rl',20),
+                      metric_scope=options.get('metric_scope', 'band'), min_bandwidth_nm=options.get('min_bw') or None, center_wavelength_um=options.get('center', 1.55),
                       wavelength_span_um=options.get('span', .1), device={
-                          'mmi_width_um': options.get('width', 4), 'wg_width_nm': options.get('wg_width', 500),
+                          'num_wavelengths': int(options.get('num_wavelengths',21)), 'mmi_width_um': options.get('width', 4), 'wg_width_nm': options.get('wg_width', 500),
                           'core_index': options.get('core_index', 2.85), 'cladding_index': options.get('cladding_index', 1.444)})
+    if confirmed_spec is not None: spec=confirmed_spec
     retriever = NullRetriever()
     if options.get('retrieval', True):
         retriever = FunnelRetriever(funnel=get_funnel(), k=lc.top_k)
@@ -116,9 +129,10 @@ def build_design(options, plan):
         from rag.orchestration.llm import build_chat_model
         llm = build_chat_model(lc)
     simulator = MeepMMI2x2Simulator(load_settings()) if backend == 'meep' else SyntheticMMISimulator()
-    return DesignSession(spec, retriever=retriever, simulator=simulator, llm=llm,
+    return DesignSession(spec, requirements=requirements, retriever=retriever, simulator=simulator, llm=llm,
                          max_iterations=int(options.get('max_iterations', lc.max_iterations)),
-                         pause_before_simulation=plan or backend == 'meep')
+                         stop_on_pass=False, pause_before_simulation=plan or backend == 'meep',
+                         optimizer=OptimizerConfig(options.get('optimizer', 'bayes'), int(options.get('initial_points', 4))))
 
 
 async def show_artifacts(paths):
@@ -169,18 +183,92 @@ async def advance_design(design):
         await show_artifacts((state['best'].get('meta') or {}).get('local_artifacts', []))
 
 
+async def present_intake(intake):
+    token = uuid4().hex
+    cl.user_session.set('spec_token', token)
+    actions=[]
+    try:
+        intake.validate(reviewed=True)
+        actions=[cl.Action(name='confirm_spec', label='Xác nhận CTKT và bắt đầu', payload={'token':token})]
+    except ValueError:
+        pass
+    options=cl.user_session.get('design_options') or {}
+    runtime={k:options.get(k) for k in ('backend','max_iterations','initial_points','optimizer','retrieval','llm')}
+    await cl.Message(content=intake.review()+'\n\nCấu hình phiên: '+clean(json.dumps(runtime,ensure_ascii=False))+'\n\nNhập bổ sung/sửa; “đề xuất” để tìm RAG; “chấp nhận đề xuất” sau khi xem nguồn, “chấp nhận giả định” cho cấu hình khởi đầu không có nguồn; “dùng mẫu thử” chỉ để demo; hoặc “hủy”.',actions=actions).send()
+
+
+async def intake_message(text):
+    if cl.user_session.get('design'):
+        await cl.Message(content='Phiên đã bắt đầu; tạo chat mới để đổi CTKT.').send()
+        return
+    if control_command(text)=='cancel':
+        cl.user_session.set('spec_token',None)
+        cl.user_session.set('intake',None)
+        await cl.Message(content='Đã hủy CTKT, chưa gửi job mới.').send()
+        return
+    if control_command(text)=='confirm':
+        await cl.Message(content='Xem lại bảng CTKT và bấm nút Xác nhận CTKT và bắt đầu. Nếu chưa có nút, cần bổ sung phần thiếu trước.').send()
+        return
+    cl.user_session.set('spec_token',None)
+    intake=cl.user_session.get('intake')
+    if intake is None:
+        from rag.orchestration.llm import build_chat_model
+        options=cl.user_session.get('design_options') or {}
+        intake=RequirementsIntake(build_chat_model(),technical={'num_wavelengths':int(options.get('num_wavelengths',21)),'resolution':20},
+            proposal_retriever_factory=(lambda:FunnelRetriever(funnel=get_funnel(),k=load_lc_settings().top_k)) if options.get('retrieval',True) else None)
+        cl.user_session.set('intake',intake)
+    if intake.llm is None:
+        from rag.orchestration.llm import build_chat_model
+        intake.llm=build_chat_model()
+    try:
+        async with cl.Step(name='Trích xuất và kiểm tra CTKT', type='llm') as step:
+            await run_blocking(intake.submit,text)
+            step.output='Đã nhận CTKT; xem bảng review trước khi xác nhận.'
+    except ValueError as exc:
+        if control_command(text) in ('proposals','accept_proposals','accept_assumptions','example'):
+            await cl.Message(content='Chưa áp dụng lựa chọn: '+clean(exc)).send()
+        else:
+            if not intake.errors:intake.errors=['LLM trả CTKT không hợp lệ: '+clean(exc)]
+    await present_intake(intake)
+
+
 @cl.action_callback('start_design')
 async def start_design(action):
-    lock = cl.user_session.get('operation_lock')
-    if lock.locked():
-        return
+    lock=cl.user_session.get('operation_lock')
+    if lock.locked():return
     async with lock:
-        if cl.user_session.get('design'):
-            await cl.Message(content='Tạo chat mới để chạy thiết kế khác.').send()
-            return
+        if cl.user_session.get('design'):return
+        options=cl.user_session.get('design_options') or {}
+        intake=RequirementsIntake(None,technical={'num_wavelengths':int(options.get('num_wavelengths',21)),'resolution':20},
+            proposal_retriever_factory=(lambda:FunnelRetriever(funnel=get_funnel(),k=load_lc_settings().top_k)) if options.get('retrieval',True) else None)
+        mapping={'max_excess_loss_db':'max_el','max_imbalance_db':'max_imb','max_insertion_loss_db':'max_il',
+                 'max_phase_error_deg':'max_phase','min_return_loss_db':'min_rl','min_bandwidth_nm':'min_bw',
+                 'center_wavelength_um':'center','wavelength_span_um':'span','mmi_width_um':'width',
+                 'wg_width_nm':'wg_width','core_index':'core_index','cladding_index':'cladding_index'}
+        intake.values=dict(EXAMPLE_SPEC)
+        for field,option in mapping.items():
+            if option in options:intake.values[field]=options[option]
+        if intake.values['min_bandwidth_nm']==0:intake.values['min_bandwidth_nm']=None
+        intake.sources={k:{'kind':'settings_review','quote':'Người dùng chọn duyệt settings'} for k in LABELS}
+        # Model is loaded only if the user subsequently edits the draft in text.
+        cl.user_session.set('intake',intake)
+        await present_intake(intake)
+
+
+@cl.action_callback('confirm_spec')
+async def confirm_spec(action):
+    lock=cl.user_session.get('operation_lock')
+    if lock.locked():return
+    async with lock:
+        intake=cl.user_session.get('intake')
+        expected=cl.user_session.get('spec_token')
+        if not expected or not intake or cl.user_session.get('design') or action.payload.get('token')!=expected:return
+        cl.user_session.set('spec_token',None)
         try:
-            design = await run_blocking(build_design, cl.user_session.get('design_options') or {}, mode() == PLAN)
-            cl.user_session.set('design', design)
+            spec,receipt=intake.confirm(reviewed=True)
+            options=cl.user_session.get('design_options') or {}
+            design=await run_blocking(build_design,options,mode()==PLAN,spec,receipt)
+            cl.user_session.set('design',design)
             await advance_design(design)
         except Exception as exc:
             await send_error(exc)
@@ -279,7 +367,9 @@ async def on_message(message):
         return
     async with lock:
         try:
-            if mode() in (PLAN, FULL, MANUAL):
+            if mode() in (PLAN, FULL):
+                await intake_message(message.content)
+            elif mode() == MANUAL:
                 await cl.Message(content='Dùng bảng tham số hoặc cài đặt CTKT và nút chạy của chế độ này.').send()
             elif mode() == KNOWLEDGE:
                 answer = await run_blocking(knowledge_answer, message.content)

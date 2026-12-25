@@ -1,4 +1,5 @@
 .env
+.solver-target
 AGENTS.md
 .ai/
 __pycache__/

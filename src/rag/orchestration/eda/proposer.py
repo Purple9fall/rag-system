@@ -1,9 +1,4 @@
-"""Chọn điểm thiết kế tiếp theo một cách tất định (không dùng LLM).
-
-Tìm kiếm cục bộ ngẫu nhiên có seed quanh điểm tốt nhất, bước thu nhỏ dần. Đây là bản tối
-giản để vòng lặp chạy được; thay bằng Bayesian optimization (scikit-optimize, BoTorch...)
-khi mỗi lần mô phỏng thật đã tốn nhiều thời gian.
-"""
+"""Legacy seeded local-search baseline. Bayesian policy lives in optimizer.py."""
 from __future__ import annotations
 
 import random

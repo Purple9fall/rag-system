@@ -1,0 +1,86 @@
+{"facts":[{"field":"device_type","value":"2x2","unit":"splitter","quote":"MMI 2x2"},{"field":"split_ratio","value":"0.5","unit":"dB","quote":"chia đều"},{"field":"center_wavelength_um","value":"1550","unit":"nm","quote":"1550 nm"},{"field":"max_excess_loss_db","value":"0.5","unit":"dB","quote":"EL tối đa 0.5 dB"}],"questions":[{"field":"wavelength_span_um","question":"What is the wavelength span (endpoints or center and span)?","reasoning":"Sweep given as endpoints (1550 nm) but no span specified"},{"field":"max_imbalance_db","question":"What is the maximum imbalance?","reasoning":"Not mentioned"},{"field":"max_insertion_loss_db","question":"What is the maximum insertion loss?","reasoning":"Not mentioned"},{"field":"max_phase_error_deg","question":"What is the maximum phase error?","reasoning":"Not mentioned"},{"field":"min_return_loss_db","question":"What is the minimum return loss?","reasoning":"Not mentioned"},{"field":"min_bandwidth_nm","question":"What is the minimum bandwidth?","reasoning":"Not mentioned"},{"field":"mmi_width_um","question":"What is the MMI width?","reasoning":"Not mentioned"},{"field":"wg_width_nm","question":"What is the waveguide width?","reasoning":"Not mentioned"},{"field":"core_index","question":"What is the core refractive index?","reasoning":"Not mentioned"},{"field":"cladding_index","question":"What is the cladding refractive index?","reasoning":"Not mentioned"}],"questions":[]}`
+
+{
+  "facts": [
+    {
+      "field": "device_type",
+      "value": "2x2",
+      "unit": "splitter",
+      "quote": "MMI 2x2",
+      "disabled": false
+    },
+    {
+      "field": "split_ratio",
+      "value": "0.5",
+      "unit": "dB",
+      "quote": "chia đều",
+      "disabled": false
+    },
+    {
+      "field": "center_wavelength_um",
+      "value": "1550",
+      "unit": "nm",
+      "quote": "1550 nm",
+      "disabled": false
+    },
+    {
+      "field": "max_excess_loss_db",
+      "value": "0.5",
+      "unit": "dB",
+      "quote": "EL tối đa 0.5 dB",
+      "disabled": false
+    }
+  ],
+  "questions": [
+    {
+      "field": "wavelength_span_um",
+      "question": "What is the wavelength span (endpoints or center and span)?",
+      "reasoning": "Sweep given as endpoints (1550 nm) but no span specified"
+    },
+    {
+      "field": "max_imbalance_db",
+      "question": "What is the maximum imbalance?",
+      "reasoning": "Not mentioned"
+    },
+    {
+      "field": "max_insertion_loss_db",
+      "question": "What is the maximum insertion loss?",
+      "reasoning": "Not mentioned"
+    },
+    {
+      "field": "max_phase_error_deg",
+      "question": "What is the maximum phase error?",
+      "reasoning": "Not mentioned"
+    },
+    {
+      "field": "min_return_loss_db",
+      "question": "What is the minimum return loss?",
+      "reasoning": "Not mentioned"
+    },
+    {
+      "field": "min_bandwidth_nm",
+      "question": "What is the minimum bandwidth?",
+      "reasoning": "Not mentioned"
+    },
+    {
+      "field": "mmi_width_um",
+      "question": "What is the MMI width?",
+      "reasoning": "Not mentioned"
+    },
+    {
+      "field": "wg_width_nm",
+      "question": "What is the waveguide width?",
+      "reasoning": "Not mentioned"
+    },
+    {
+      "field": "core_index",
+      "question": "What is the core refractive index?",
+      "reasoning": "Not mentioned"
+    },
+    {
+      "field": "cladding_index",
+      "question": "What is the cladding refractive index?",
+      "reasoning": "Not mentioned"
+    }
+  ]
+}

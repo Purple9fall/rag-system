@@ -9,6 +9,7 @@ wavelength_min_um, wavelength_max_um, num_wavelengths, core_index, cladding_inde
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 from typing import Any, Callable, Protocol
 
@@ -16,6 +17,7 @@ from ..errors import redact
 from .formulas import estimate_mmi
 from .metrics import metrics_from_spectra, metrics_from_mmi_spectra
 from .parameters import MMIParameters
+from .extended_metrics import extended_metrics
 
 
 class Simulator(Protocol):
@@ -68,7 +70,12 @@ class SyntheticMMISimulator:
                 r = 10 ** (-imb_db / 10)  # T_cross / T_bar
                 t_bar.append(total / (1 + r))
                 t_cross.append(total * r / (1 + r))
-            metrics = metrics_from_spectra(wls, t_bar, t_cross, center_um=wl_c)
+            sp = dict(wavelengths_um=wls, T31=t_bar,T41=t_cross,T42=t_bar,T32=t_cross,
+                      R11=[.001 + .005*(e_in**2+e_out**2)]*len(wls),
+                      R22=[.001 + .005*(e_in**2+e_out**2)]*len(wls))
+            phase = math.radians(90+10*(e_in+e_out))
+            coefficients = {k:[complex(math.sqrt(v),0) * (complex(math.cos(phase),math.sin(phase)) if k in ('S41','S32') else 1) for v in sp[k.replace('S','T')]] for k in ('S31','S41','S32','S42')}
+            metrics = extended_metrics(sp,center_um=wl_c,coefficients=coefficients)
         except (KeyError, ValueError, ZeroDivisionError) as exc:
             return _failed(f"synthetic: tham số không hợp lệ: {exc}")
         return {"status": "ok", "metrics": metrics, "error": None,
@@ -99,8 +106,8 @@ class MeepMMI2x2Simulator:
     def simulate(self, params: dict) -> dict:
         try:
             validated = MMIParameters.model_validate(params).model_dump()
-            # Preserve the scaffold default: skip complex coefficients during optimization.
-            validated["compute_transmission_matrix"] = params.get("compute_transmission_matrix", False)
+            # Phase metrics require the complex fundamental-mode transmission coefficients.
+            validated["compute_transmission_matrix"] = params.get("compute_transmission_matrix", True)
             job = self._run(**validated, download_artifacts=True)
         except Exception as exc:
             # A timeout or lost response may leave a remote job running.
@@ -124,7 +131,11 @@ class MeepMMI2x2Simulator:
             if not indices:
                 raise ValueError("Không có mẫu trong dải bước sóng yêu cầu")
             scoped = {key: [sp[key][i] for i in indices] for key in ("wavelengths_um", "T31", "T41", "T32", "T42")}
-            metrics = metrics_from_mmi_spectra(scoped, center_um=wl_c)
+            for key in ('R11','R22'):
+                if key in sp: scoped[key]=[sp[key][i] for i in indices]
+            matrix = data.get('transmission_matrix_2x2') or {}
+            coefficients = {k:[v[i] for i in indices] for k,v in matrix.get('spectra',{}).items()} or None
+            metrics = extended_metrics(scoped, center_um=wl_c, coefficients=coefficients)
         except (OSError, KeyError, ValueError, IndexError, TypeError) as exc:
             return _failed(f"meep: không đọc được kết quả: {exc}", {"job_id": job.get("job_id")})
         return {"status": "ok", "metrics": metrics, "error": None,

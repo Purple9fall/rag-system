@@ -1,4 +1,8 @@
+> CLI thiết kế hiện bắt buộc CTKT: [hướng dẫn chạy hiện tại](weekly-report/2026-12-24-full-orchestrator/RUNBOOK.md). Các ví dụ flags thiết kế cũ phía dưới được thay bằng --request/--request-file.
+
 # RAG System
+
+Chọn solver Mac local, PC hoặc tắt bằng `python scripts/solver.py local|pc|off`. Xem [hướng dẫn chuyển solver](docs/solver-targets.md).
 
 Hệ thống RAG xử lý tài liệu bằng **Docling / Unstructured / Apache Tika**, chunk và sinh câu trả lời bằng **LlamaIndex**, lưu trữ bằng **Qdrant** (vector database) và **PostgreSQL** (relational database). Truy xuất theo dạng **phễu**: `filter → hybrid search → rerank`.
 
@@ -135,14 +139,14 @@ Từ thư mục `rag-system` với venv chung:
 
 ```bash
 source ../.venv/bin/activate
-python -m pip install -e '.[lc,ui,dev]'
+python -m pip install -e '.[lc,bo,ui,dev]'
 # Chạy vòng thiết kế thử offline (dữ liệu tổng hợp)
-python scripts/lc_design.py --backend synthetic --no-retrieval
+python scripts/lc_design.py --request "Thiết kế MMI 2x2 chia đều tại 1550 nm" --backend synthetic --no-retrieval --max-iter 20
 # Dùng RAG và LLM cố vấn
-python scripts/lc_design.py --backend synthetic --llm
+python scripts/lc_design.py --request "Thiết kế MMI 2x2 chia đều tại 1550 nm" --backend synthetic --llm
 # Mô phỏng trên PC với Meep, duyệt mỗi ứng viên
 python scripts/run_solver.py health
-python scripts/lc_design.py --backend meep --human-approval --max-iter 4
+python scripts/lc_design.py --request "Thiết kế MMI 2x2 chia đều tại 1550 nm" --backend meep --human-approval --max-iter 4
 # Agent hỏi đáp
 python scripts/lc_chat.py --no-eda
 ```
@@ -456,3 +460,7 @@ python scripts/run_solver.py meep-mmi-2x2 --length-um 22 --width-um 4 --wg-width
 Trong `scripts/chat.py`, `/sim-health`, `/sim-mode`, `/sim-wg`, `/sim-mmi`, `/sim-mmi-2x2` gọi server Meep/MPB. RAG API có `/eda/health`, `/eda/simulate`, `/eda/jobs/{job_id}`; `/eda/simulate` chấp nhận bốn workflow `meep_*`. Orchestrator `src/rag/orchestration/` dùng LangChain cho tool tri thức và LangGraph cho vòng thiết kế MMI 2×2. Các lệnh CLI cũ `mode` và `waveguide` cho Lumerical vẫn còn để tương thích, và sẽ cần license Lumerical hợp lệ.
 
 Nếu `health` timeout, kiểm tra server, IP Tailscale và cổng trên PC. Ví dụ khởi động từ thư mục `lumerical-automation` trên Windows: `python scripts/run_server.py --host tailscale --port 8002`. Nếu `health` trả về nhưng `meep_ready` thiếu hoặc sai, server PC vẫn chạy bản cũ hoặc WSL2/Meep chưa sẵn sàng; kiểm tra lại sau khi khởi động bản server mới.
+
+Vòng thiết kế MMI đã tích hợp Bayesian Optimization (BoTorch), dùng chung runner cho CLI và Chainlit. Xem [báo cáo và hướng dẫn chạy BO](weekly-report/2026-12-23-bayesian-orchestrator/README.md).
+
+Bản full metrics + Qwen ngày 24/12/2026: [hướng dẫn hiện tại](weekly-report/2026-12-24-full-orchestrator/RUNBOOK.md).
