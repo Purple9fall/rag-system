@@ -1,8 +1,14 @@
 from types import SimpleNamespace
 
+<<<<<<< HEAD
 from rag.lc.eda.simulators import SyntheticMMISimulator
 from rag.lc.retriever import FunnelRetriever, NullRetriever, candidate_scope
 from rag.lc.tools import build_eda_tools, build_knowledge_tools
+=======
+from rag.orchestration.eda.simulators import SyntheticMMISimulator
+from rag.orchestration.retriever import FunnelRetriever, NullRetriever, candidate_scope
+from rag.orchestration.tools import build_eda_tools, build_knowledge_tools
+>>>>>>> 6b690e51dbe26c239d6b3e1a7bdba83d7d0dc5f2
 
 
 def cand(i, tags):

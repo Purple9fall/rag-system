@@ -1,0 +1,74 @@
+{
+  "status": "verified_end_to_end",
+  "test_harness": true,
+  "backend": "synthetic",
+  "thinking_configuration": "unchanged_by_client",
+  "initial_response_captured_from": "live-intake-confirmed/final-answer.txt",
+  "format_repair_uses_live_qwen": true,
+  "values": {
+    "device_type": "mmi_2x2",
+    "split_ratio": "50:50",
+    "center_wavelength_um": 1.55,
+    "max_excess_loss_db": 0.5
+  },
+  "sources": {
+    "device_type": {
+      "kind": "user",
+      "quote": "MMI 2x2",
+      "source_value": "MMI 2x2",
+      "source_unit": "MMI"
+    },
+    "split_ratio": {
+      "kind": "user",
+      "quote": "chia đều",
+      "source_value": "50:50",
+      "source_unit": "ratio"
+    },
+    "center_wavelength_um": {
+      "kind": "user",
+      "quote": "1550 nm",
+      "source_value": "1550",
+      "source_unit": "nm"
+    },
+    "max_excess_loss_db": {
+      "kind": "user",
+      "quote": "EL tối đa 0.5 dB",
+      "source_value": "0.5",
+      "source_unit": "dB"
+    }
+  },
+  "errors": [],
+  "questions": [],
+  "field_questions": {
+    "wavelength_span_um": "What is the wavelength span (endpoints or center and span)?",
+    "max_imbalance_db": "What is the maximum imbalance?",
+    "max_insertion_loss_db": "What is the maximum insertion loss?",
+    "max_phase_error_deg": "What is the maximum phase error?",
+    "min_return_loss_db": "What is the minimum return loss?",
+    "min_bandwidth_nm": "What is the minimum bandwidth?",
+    "mmi_width_um": "What is the MMI width?",
+    "wg_width_nm": "What is the waveguide width?",
+    "core_index": "What is the core refractive index?",
+    "cladding_index": "What is the cladding refractive index?"
+  },
+  "missing_before": [
+    "wavelength_span_um",
+    "max_imbalance_db",
+    "max_insertion_loss_db",
+    "max_phase_error_deg",
+    "min_return_loss_db",
+    "min_bandwidth_nm",
+    "mmi_width_um",
+    "wg_width_nm",
+    "core_index",
+    "cladding_index"
+  ],
+  "missing_blocks_confirmation": true,
+  "confirmation_simulated_for_synthetic_test": true,
+  "run_folder": "weekly-report/2026-12-24-full-orchestrator/live-intake-format-repair/runs/20261224-101211_mmi-2x2_71a488eb",
+  "campaign_status": "exhausted",
+  "trials": 1,
+  "response_chars": 1422,
+  "thinking_tag_seen": false,
+  "elapsed_seconds": 54.02345445800165
+}

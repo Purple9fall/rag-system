@@ -1,0 +1,501 @@
+{
+  "spec": {
+    "max_excess_loss_db": 0.01,
+    "max_imbalance_db": 0.01,
+    "min_bandwidth_nm": null,
+    "center_wavelength_um": 1.55,
+    "wavelength_span_um": 0.1,
+    "metric_scope": "band",
+    "n_images": 2,
+    "interference": "paired",
+    "device": {
+      "mmi_width_um": 4.0,
+      "wg_width_nm": 500.0,
+      "core_index": 2.85,
+      "cladding_index": 1.444,
+      "resolution": 10,
+      "num_wavelengths": 3,
+      "port_length_um": 3.5,
+      "pml_um": 1.0
+    }
+  },
+  "status": "exhausted",
+  "best": {
+    "iteration": 2,
+    "params": {
+      "mmi_width_um": 4.0,
+      "wg_width_nm": 500.0,
+      "core_index": 2.85,
+      "cladding_index": 1.444,
+      "resolution": 10,
+      "num_wavelengths": 3,
+      "port_length_um": 3.5,
+      "pml_um": 1.0,
+      "mmi_length_um": 20.763220977597243,
+      "input_offset_um": 0.8045340956985403,
+      "output_offset_um": 0.6938671074520864,
+      "wavelength_min_um": 1.5,
+      "wavelength_max_um": 1.6
+    },
+    "proposal": {
+      "phase": "bayes",
+      "training_points": 2,
+      "acquisition": "qLogNEI",
+      "acquisition_value": 3.0370454451577187
+    },
+    "status": "ok",
+    "metrics": {
+      "center_wavelength_um": 1.54839,
+      "excess_loss_db": 3.3285,
+      "imbalance_db": 1.1244,
+      "bar_transmission": 0.26225,
+      "cross_transmission": 0.20243,
+      "total_transmission": 0.46468,
+      "excess_loss_db_worst": 3.7225,
+      "imbalance_db_worst": 1.1244,
+      "num_wavelengths": 3,
+      "input_1": {
+        "center_wavelength_um": 1.54839,
+        "excess_loss_db": 3.3285,
+        "imbalance_db": 1.1244,
+        "bar_transmission": 0.26225,
+        "cross_transmission": 0.20243,
+        "total_transmission": 0.46468,
+        "excess_loss_db_worst": 3.7225,
+        "imbalance_db_worst": 1.1244,
+        "num_wavelengths": 3
+      },
+      "input_2": {
+        "center_wavelength_um": 1.54839,
+        "excess_loss_db": 3.3285,
+        "imbalance_db": 1.1244,
+        "bar_transmission": 0.26225,
+        "cross_transmission": 0.20243,
+        "total_transmission": 0.46468,
+        "excess_loss_db_worst": 3.7225,
+        "imbalance_db_worst": 1.1244,
+        "num_wavelengths": 3
+      }
+    },
+    "evaluation": {
+      "passed": false,
+      "checks": [
+        {
+          "name": "excess_loss_db",
+          "value": 3.7225,
+          "limit": 0.01,
+          "ok": false
+        },
+        {
+          "name": "imbalance_db",
+          "value": 1.1244,
+          "limit": 0.01,
+          "ok": false
+        }
+      ],
+      "metric_scope": "band",
+      "objective": 372.25
+    },
+    "objective": 372.25,
+    "meta": {
+      "job_id": "888fdf29a94642f5",
+      "artifact_dir": "/Users/dqbach/Downloads/ai-projects/rag-system/data/processed/simulations/20261223-220237_meep-mmi-2x2_888fdf29",
+      "solver_version": "meep-1.36.0",
+      "local_artifacts": [
+        "/Users/dqbach/Downloads/ai-projects/rag-system/data/processed/simulations/20261223-220237_meep-mmi-2x2_888fdf29/mmi_2x2_results.json",
+        "/Users/dqbach/Downloads/ai-projects/rag-system/data/processed/simulations/20261223-220237_meep-mmi-2x2_888fdf29/mmi_2x2_results.png"
+      ],
+      "warning": "2D FDTD effective-index approximation only; does not capture full 3D vertical confinement, sidewall roughness, or fabrication tolerances. Do not claim design sign-off without resolution/PML convergence checks and 3D cross-verification."
+    }
+  },
+  "history": [
+    {
+      "iteration": 0,
+      "params": {
+        "mmi_width_um": 4.0,
+        "wg_width_nm": 500.0,
+        "core_index": 2.85,
+        "cladding_index": 1.444,
+        "resolution": 10,
+        "num_wavelengths": 3,
+        "port_length_um": 3.5,
+        "pml_um": 1.0,
+        "mmi_length_um": 21.6314,
+        "input_offset_um": 0.7001,
+        "output_offset_um": 0.7001,
+        "wavelength_min_um": 1.5,
+        "wavelength_max_um": 1.6
+      },
+      "proposal": {
+        "phase": "initial",
+        "training_points": 0
+      },
+      "status": "ok",
+      "metrics": {
+        "center_wavelength_um": 1.54839,
+        "excess_loss_db": 3.3332,
+        "imbalance_db": 5.5173,
+        "bar_transmission": 0.10174,
+        "cross_transmission": 0.36243,
+        "total_transmission": 0.46417,
+        "excess_loss_db_worst": 4.2289,
+        "imbalance_db_worst": 8.3277,
+        "num_wavelengths": 3,
+        "input_1": {
+          "center_wavelength_um": 1.54839,
+          "excess_loss_db": 3.3332,
+          "imbalance_db": 5.5173,
+          "bar_transmission": 0.10174,
+          "cross_transmission": 0.36243,
+          "total_transmission": 0.46417,
+          "excess_loss_db_worst": 4.2289,
+          "imbalance_db_worst": 8.3277,
+          "num_wavelengths": 3
+        },
+        "input_2": {
+          "center_wavelength_um": 1.54839,
+          "excess_loss_db": 3.3332,
+          "imbalance_db": 5.5173,
+          "bar_transmission": 0.10174,
+          "cross_transmission": 0.36243,
+          "total_transmission": 0.46417,
+          "excess_loss_db_worst": 4.2289,
+          "imbalance_db_worst": 8.3277,
+          "num_wavelengths": 3
+        }
+      },
+      "evaluation": {
+        "passed": false,
+        "checks": [
+          {
+            "name": "excess_loss_db",
+            "value": 4.2289,
+            "limit": 0.01,
+            "ok": false
+          },
+          {
+            "name": "imbalance_db",
+            "value": 8.3277,
+            "limit": 0.01,
+            "ok": false
+          }
+        ],
+        "metric_scope": "band",
+        "objective": 832.77
+      },
+      "objective": 832.77,
+      "meta": {
+        "job_id": "2d4986975162490b",
+        "artifact_dir": "/Users/dqbach/Downloads/ai-projects/rag-system/data/processed/simulations/20261223-220223_meep-mmi-2x2_2d498697",
+        "solver_version": "meep-1.36.0",
+        "local_artifacts": [
+          "/Users/dqbach/Downloads/ai-projects/rag-system/data/processed/simulations/20261223-220223_meep-mmi-2x2_2d498697/mmi_2x2_results.json",
+          "/Users/dqbach/Downloads/ai-projects/rag-system/data/processed/simulations/20261223-220223_meep-mmi-2x2_2d498697/mmi_2x2_results.png"
+        ],
+        "warning": "2D FDTD effective-index approximation only; does not capture full 3D vertical confinement, sidewall roughness, or fabrication tolerances. Do not claim design sign-off without resolution/PML convergence checks and 3D cross-verification."
+      }
+    },
+    {
+      "iteration": 1,
+      "params": {
+        "mmi_width_um": 4.0,
+        "wg_width_nm": 500.0,
+        "core_index": 2.85,
+        "cladding_index": 1.444,
+        "resolution": 10,
+        "num_wavelengths": 3,
+        "port_length_um": 3.5,
+        "pml_um": 1.0,
+        "mmi_length_um": 21.09293373451233,
+        "input_offset_um": 0.7648760468423366,
+        "output_offset_um": 0.696234894350171,
+        "wavelength_min_um": 1.5,
+        "wavelength_max_um": 1.6
+      },
+      "proposal": {
+        "phase": "sobol",
+        "training_points": 1
+      },
+      "status": "ok",
+      "metrics": {
+        "center_wavelength_um": 1.54839,
+        "excess_loss_db": 3.6806,
+        "imbalance_db": 0.3864,
+        "bar_transmission": 0.20472,
+        "cross_transmission": 0.22377,
+        "total_transmission": 0.42849,
+        "excess_loss_db_worst": 3.6806,
+        "imbalance_db_worst": 7.2091,
+        "num_wavelengths": 3,
+        "input_1": {
+          "center_wavelength_um": 1.54839,
+          "excess_loss_db": 3.6806,
+          "imbalance_db": 0.3864,
+          "bar_transmission": 0.20472,
+          "cross_transmission": 0.22377,
+          "total_transmission": 0.42849,
+          "excess_loss_db_worst": 3.6806,
+          "imbalance_db_worst": 7.2091,
+          "num_wavelengths": 3
+        },
+        "input_2": {
+          "center_wavelength_um": 1.54839,
+          "excess_loss_db": 3.6806,
+          "imbalance_db": 0.3864,
+          "bar_transmission": 0.20472,
+          "cross_transmission": 0.22377,
+          "total_transmission": 0.42849,
+          "excess_loss_db_worst": 3.6806,
+          "imbalance_db_worst": 7.2091,
+          "num_wavelengths": 3
+        }
+      },
+      "evaluation": {
+        "passed": false,
+        "checks": [
+          {
+            "name": "excess_loss_db",
+            "value": 3.6806,
+            "limit": 0.01,
+            "ok": false
+          },
+          {
+            "name": "imbalance_db",
+            "value": 7.2091,
+            "limit": 0.01,
+            "ok": false
+          }
+        ],
+        "metric_scope": "band",
+        "objective": 720.9100000000001
+      },
+      "objective": 720.9100000000001,
+      "meta": {
+        "job_id": "f7631a29f7c841f4",
+        "artifact_dir": "/Users/dqbach/Downloads/ai-projects/rag-system/data/processed/simulations/20261223-220229_meep-mmi-2x2_f7631a29",
+        "solver_version": "meep-1.36.0",
+        "local_artifacts": [
+          "/Users/dqbach/Downloads/ai-projects/rag-system/data/processed/simulations/20261223-220229_meep-mmi-2x2_f7631a29/mmi_2x2_results.json",
+          "/Users/dqbach/Downloads/ai-projects/rag-system/data/processed/simulations/20261223-220229_meep-mmi-2x2_f7631a29/mmi_2x2_results.png"
+        ],
+        "warning": "2D FDTD effective-index approximation only; does not capture full 3D vertical confinement, sidewall roughness, or fabrication tolerances. Do not claim design sign-off without resolution/PML convergence checks and 3D cross-verification."
+      }
+    },
+    {
+      "iteration": 2,
+      "params": {
+        "mmi_width_um": 4.0,
+        "wg_width_nm": 500.0,
+        "core_index": 2.85,
+        "cladding_index": 1.444,
+        "resolution": 10,
+        "num_wavelengths": 3,
+        "port_length_um": 3.5,
+        "pml_um": 1.0,
+        "mmi_length_um": 20.763220977597243,
+        "input_offset_um": 0.8045340956985403,
+        "output_offset_um": 0.6938671074520864,
+        "wavelength_min_um": 1.5,
+        "wavelength_max_um": 1.6
+      },
+      "proposal": {
+        "phase": "bayes",
+        "training_points": 2,
+        "acquisition": "qLogNEI",
+        "acquisition_value": 3.0370454451577187
+      },
+      "status": "ok",
+      "metrics": {
+        "center_wavelength_um": 1.54839,
+        "excess_loss_db": 3.3285,
+        "imbalance_db": 1.1244,
+        "bar_transmission": 0.26225,
+        "cross_transmission": 0.20243,
+        "total_transmission": 0.46468,
+        "excess_loss_db_worst": 3.7225,
+        "imbalance_db_worst": 1.1244,
+        "num_wavelengths": 3,
+        "input_1": {
+          "center_wavelength_um": 1.54839,
+          "excess_loss_db": 3.3285,
+          "imbalance_db": 1.1244,
+          "bar_transmission": 0.26225,
+          "cross_transmission": 0.20243,
+          "total_transmission": 0.46468,
+          "excess_loss_db_worst": 3.7225,
+          "imbalance_db_worst": 1.1244,
+          "num_wavelengths": 3
+        },
+        "input_2": {
+          "center_wavelength_um": 1.54839,
+          "excess_loss_db": 3.3285,
+          "imbalance_db": 1.1244,
+          "bar_transmission": 0.26225,
+          "cross_transmission": 0.20243,
+          "total_transmission": 0.46468,
+          "excess_loss_db_worst": 3.7225,
+          "imbalance_db_worst": 1.1244,
+          "num_wavelengths": 3
+        }
+      },
+      "evaluation": {
+        "passed": false,
+        "checks": [
+          {
+            "name": "excess_loss_db",
+            "value": 3.7225,
+            "limit": 0.01,
+            "ok": false
+          },
+          {
+            "name": "imbalance_db",
+            "value": 1.1244,
+            "limit": 0.01,
+            "ok": false
+          }
+        ],
+        "metric_scope": "band",
+        "objective": 372.25
+      },
+      "objective": 372.25,
+      "meta": {
+        "job_id": "888fdf29a94642f5",
+        "artifact_dir": "/Users/dqbach/Downloads/ai-projects/rag-system/data/processed/simulations/20261223-220237_meep-mmi-2x2_888fdf29",
+        "solver_version": "meep-1.36.0",
+        "local_artifacts": [
+          "/Users/dqbach/Downloads/ai-projects/rag-system/data/processed/simulations/20261223-220237_meep-mmi-2x2_888fdf29/mmi_2x2_results.json",
+          "/Users/dqbach/Downloads/ai-projects/rag-system/data/processed/simulations/20261223-220237_meep-mmi-2x2_888fdf29/mmi_2x2_results.png"
+        ],
+        "warning": "2D FDTD effective-index approximation only; does not capture full 3D vertical confinement, sidewall roughness, or fabrication tolerances. Do not claim design sign-off without resolution/PML convergence checks and 3D cross-verification."
+      }
+    }
+  ],
+  "evidence": [],
+  "advice": {},
+  "warnings": [
+    "Không truy xuất được bằng chứng nào; thiết kế chỉ dựa trên công thức giải tích."
+  ],
+  "candidate": {
+    "mmi_width_um": 4.0,
+    "wg_width_nm": 500.0,
+    "core_index": 2.85,
+    "cladding_index": 1.444,
+    "resolution": 10,
+    "num_wavelengths": 3,
+    "port_length_um": 3.5,
+    "pml_um": 1.0,
+    "mmi_length_um": 20.763220977597243,
+    "input_offset_um": 0.8045340956985403,
+    "output_offset_um": 0.6938671074520864,
+    "wavelength_min_um": 1.5,
+    "wavelength_max_um": 1.6
+  },
+  "bounds": {
+    "mmi_length_um": [
+      10.8157,
+      32.4471
+    ],
+    "input_offset_um": [
+      0.35005,
+      1.05015
+    ],
+    "output_offset_um": [
+      0.35005,
+      1.05015
+    ]
+  },
+  "iteration": 3,
+  "optimizer": {
+    "method": "bayes",
+    "initial_points": 2,
+    "seed": 0
+  },
+  "proposal": {
+    "phase": "bayes",
+    "training_points": 2,
+    "acquisition": "qLogNEI",
+    "acquisition_value": 3.0370454451577187
+  },
+  "run_metadata": {
+    "simulator": "meep",
+    "solver_target": "local",
+    "max_iterations": 3,
+    "constraints": {
+      "min_wg_width_um": 0.2,
+      "min_port_gap_um": 0.2,
+      "max_mmi_length_um": 500.0,
+      "max_mmi_width_um": 20.0
+    },
+    "versions": {
+      "botorch": "0.17.2",
+      "gpytorch": "1.15.2",
+      "torch": "2.16.0",
+      "langgraph": "1.3.6",
+      "rag-system": "0.1.0"
+    }
+  },
+  "last_result": {
+    "status": "ok",
+    "metrics": {
+      "center_wavelength_um": 1.54839,
+      "excess_loss_db": 3.3285,
+      "imbalance_db": 1.1244,
+      "bar_transmission": 0.26225,
+      "cross_transmission": 0.20243,
+      "total_transmission": 0.46468,
+      "excess_loss_db_worst": 3.7225,
+      "imbalance_db_worst": 1.1244,
+      "num_wavelengths": 3,
+      "spectrum": {
+        "wavelengths_um": [
+          1.5,
+          1.54839,
+          1.6
+        ],
+        "excess_loss_db": [
+          3.476279349187778,
+          3.3284601931488527,
+          3.722450915339093
+        ],
+        "imbalance_db": [
+          0.07291112384075236,
+          1.1244062175624883,
+          0.02783554914693431
+        ]
+      },
+      "input_1": {
+        "center_wavelength_um": 1.54839,
+        "excess_loss_db": 3.3285,
+        "imbalance_db": 1.1244,
+        "bar_transmission": 0.26225,
+        "cross_transmission": 0.20243,
+        "total_transmission": 0.46468,
+        "excess_loss_db_worst": 3.7225,
+        "imbalance_db_worst": 1.1244,
+        "num_wavelengths": 3
+      },
+      "input_2": {
+        "center_wavelength_um": 1.54839,
+        "excess_loss_db": 3.3285,
+        "imbalance_db": 1.1244,
+        "bar_transmission": 0.26225,
+        "cross_transmission": 0.20243,
+        "total_transmission": 0.46468,
+        "excess_loss_db_worst": 3.7225,
+        "imbalance_db_worst": 1.1244,
+        "num_wavelengths": 3
+      }
+    },
+    "error": null,
+    "meta": {
+      "job_id": "888fdf29a94642f5",
+      "artifact_dir": "/Users/dqbach/Downloads/ai-projects/rag-system/data/processed/simulations/20261223-220237_meep-mmi-2x2_888fdf29",
+      "solver_version": "meep-1.36.0",
+      "local_artifacts": [
+        "/Users/dqbach/Downloads/ai-projects/rag-system/data/processed/simulations/20261223-220237_meep-mmi-2x2_888fdf29/mmi_2x2_results.json",
+        "/Users/dqbach/Downloads/ai-projects/rag-system/data/processed/simulations/20261223-220237_meep-mmi-2x2_888fdf29/mmi_2x2_results.png"
+      ],
+      "warning": "2D FDTD effective-index approximation only; does not capture full 3D vertical confinement, sidewall roughness, or fabrication tolerances. Do not claim design sign-off without resolution/PML convergence checks and 3D cross-verification."
+    }
+  }
+}

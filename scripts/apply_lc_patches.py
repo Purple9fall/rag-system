@@ -5,7 +5,7 @@
     python scripts/apply_lc_patches.py --apply --include-final-top-k
 
 Mỗi vá thay một đoạn văn bản chính xác; không khớp thì báo lỗi và không sửa gì file đó.
-Chạy lại nhiều lần an toàn (đoạn đã vá được nhận ra). Hãy commit git trước khi áp dụng.
+Chạy lại nhiều lần an toàn (đoạn đã vá được nhận ra). Kiểm tra git status trước khi áp dụng.
 """
 from __future__ import annotations
 
@@ -38,18 +38,9 @@ PATCHES = [
      '            hit.file_name = row["file_name"]\n',
      '            hit.file_name = row["file_name"]\n            hit.tags = list(row.get("tags") or [])\n',
      "Funnel gắn tags vào Candidate."),
-    ("toolbox-match-all", "src/rag/agent/tools.py",
-     '            file_types=_str_list(args.get("file_types")),\n        )\n',
-     '            file_types=_str_list(args.get("file_types")),\n            tags_match_all=True,\n        )\n',
-     "Tool tìm kiếm của agent lọc tag theo AND."),
-    ("toolbox-abstract-note", "src/rag/agent/tools.py",
-     '            lines.append(\n                f"\\n[{ref}] {cand.file_name} (chunk {cand.chunk_index})\\n"\n',
-     '            note = " [CHỈ ABSTRACT]" if "content_scope:abstract_only" in (getattr(cand, "tags", None) or []) else ""\n'
-     '            lines.append(\n                f"\\n[{ref}] {cand.file_name} (chunk {cand.chunk_index}){note}\\n"\n',
-     "Đánh dấu đoạn chỉ có abstract trong kết quả tool."),
     ("pyproject-lc-extra", "pyproject.toml",
      'ui = ["chainlit>=2.0,<3"]\n',
-     'ui = ["chainlit>=2.0,<3"]\nlc = [\n  "langchain>=1.0",\n  "langgraph>=1.0",\n  "langchain-openai>=1.0",\n  "langgraph-checkpoint-postgres",\n]\n',
+     'ui = ["chainlit>=2.0,<3"]\nlc = [\n  "langchain>=1.0",\n  "langgraph>=1.0",\n  "langchain-openai>=1.0",\n  "langgraph-checkpoint-postgres",\n  "langchain-google-genai>=3.0",\n]\n',
      "Extra [lc]: pip install -e '.[lc]'."),
 ]
 OPTIONAL = [

@@ -1,4 +1,5 @@
 from types import SimpleNamespace
+<<<<<<< HEAD
 
 from langchain_core.documents import Document
 
@@ -7,11 +8,32 @@ from rag.lc.eda.constraints import FabConstraints
 from rag.lc.eda.simulators import SyntheticMMISimulator
 from rag.lc.eda.spec import DesignSpec
 from rag.lc.retriever import NullRetriever
+=======
+import pytest
+
+@pytest.fixture(autouse=True)
+def native_method(monkeypatch):
+    monkeypatch.setenv("LC_STRUCTURED_METHOD", "native")
+
+
+from langchain_core.documents import Document
+
+from rag.orchestration.design_graph import DesignAdvice, build_design_graph, run_design, save_run
+from rag.orchestration.eda.constraints import FabConstraints
+from rag.orchestration.eda.simulators import SyntheticMMISimulator
+from rag.orchestration.eda.optimizer import OptimizerConfig
+from rag.orchestration.eda.spec import DesignSpec
+from rag.orchestration.retriever import NullRetriever
+>>>>>>> 6b690e51dbe26c239d6b3e1a7bdba83d7d0dc5f2
 
 
 def run(sim=None, spec=None, retriever=None, llm=None, **kw):
     g = build_design_graph(retriever=retriever or NullRetriever(), simulator=sim or SyntheticMMISimulator(),
+<<<<<<< HEAD
                            llm=llm, **kw)
+=======
+                           llm=llm, optimizer=OptimizerConfig(method="random", seed=kw.get("seed", 0)), **kw)
+>>>>>>> 6b690e51dbe26c239d6b3e1a7bdba83d7d0dc5f2
     return run_design(g, spec or DesignSpec(), recursion_limit=80)
 
 
@@ -121,9 +143,15 @@ def test_retriever_error_becomes_warning():
 
 
 def test_human_approval_interrupts_before_each_simulation(tmp_path):
+<<<<<<< HEAD
     g = build_design_graph(retriever=NullRetriever(), simulator=SyntheticMMISimulator(), human_approval=True)
     cfg = {"configurable": {"thread_id": "t1"}, "recursion_limit": 80}
     from rag.lc.design_graph import initial_state
+=======
+    g = build_design_graph(retriever=NullRetriever(), simulator=SyntheticMMISimulator(), human_approval=True, optimizer=OptimizerConfig(method="random"))
+    cfg = {"configurable": {"thread_id": "t1"}, "recursion_limit": 80}
+    from rag.orchestration.design_graph import initial_state
+>>>>>>> 6b690e51dbe26c239d6b3e1a7bdba83d7d0dc5f2
 
     g.invoke(initial_state(DesignSpec()), cfg)
     snap = g.get_state(cfg)

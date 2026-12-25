@@ -1,0 +1,969 @@
+{
+  "spec": {
+    "max_excess_loss_db": 1.0,
+    "max_imbalance_db": 1.0,
+    "min_bandwidth_nm": null,
+    "center_wavelength_um": 1.55,
+    "wavelength_span_um": 0.1,
+    "metric_scope": "band",
+    "n_images": 2,
+    "interference": "paired",
+    "device": {
+      "mmi_width_um": 4.0,
+      "wg_width_nm": 500.0,
+      "core_index": 2.85,
+      "cladding_index": 1.444,
+      "resolution": 20,
+      "num_wavelengths": 7,
+      "port_length_um": 3.5,
+      "pml_um": 1.0
+    }
+  },
+  "status": "passed",
+  "best": {
+    "iteration": 12,
+    "params": {
+      "mmi_width_um": 4.0,
+      "wg_width_nm": 500.0,
+      "core_index": 2.85,
+      "cladding_index": 1.444,
+      "resolution": 20,
+      "num_wavelengths": 7,
+      "port_length_um": 3.5,
+      "pml_um": 1.0,
+      "mmi_length_um": 18.562330723091183,
+      "input_offset_um": 0.7015455909358579,
+      "output_offset_um": 0.6937097343755118,
+      "wavelength_min_um": 1.5,
+      "wavelength_max_um": 1.6
+    },
+    "proposal": {
+      "phase": "bayes",
+      "training_points": 12,
+      "acquisition": "qLogNEI",
+      "acquisition_value": -0.11582854502388695
+    },
+    "status": "ok",
+    "metrics": {
+      "center_wavelength_um": 1.55,
+      "excess_loss_db": 0.154,
+      "imbalance_db": 0.0525,
+      "bar_transmission": 0.4855,
+      "cross_transmission": 0.47966,
+      "total_transmission": 0.96516,
+      "excess_loss_db_worst": 0.2213,
+      "imbalance_db_worst": 0.0946,
+      "num_wavelengths": 7
+    },
+    "evaluation": {
+      "passed": true,
+      "checks": [
+        {
+          "name": "excess_loss_db",
+          "value": 0.2213,
+          "limit": 1.0,
+          "ok": true
+        },
+        {
+          "name": "imbalance_db",
+          "value": 0.0946,
+          "limit": 1.0,
+          "ok": true
+        }
+      ],
+      "metric_scope": "band",
+      "objective": 0.22130000000000005
+    },
+    "objective": 0.22130000000000005,
+    "meta": {
+      "synthetic": true,
+      "warning": "Kết quả TỔNG HỢP để thử vòng lặp, không phải mô phỏng vật lý."
+    }
+  },
+  "history": [
+    {
+      "iteration": 0,
+      "params": {
+        "mmi_width_um": 4.0,
+        "wg_width_nm": 500.0,
+        "core_index": 2.85,
+        "cladding_index": 1.444,
+        "resolution": 20,
+        "num_wavelengths": 7,
+        "port_length_um": 3.5,
+        "pml_um": 1.0,
+        "mmi_length_um": 21.6314,
+        "input_offset_um": 0.7001,
+        "output_offset_um": 0.7001,
+        "wavelength_min_um": 1.5,
+        "wavelength_max_um": 1.6
+      },
+      "proposal": {
+        "phase": "initial",
+        "training_points": 0
+      },
+      "status": "ok",
+      "metrics": {
+        "center_wavelength_um": 1.55,
+        "excess_loss_db": 1.3957,
+        "imbalance_db": 0.8285,
+        "bar_transmission": 0.39706,
+        "cross_transmission": 0.3281,
+        "total_transmission": 0.72516,
+        "excess_loss_db_worst": 1.9891,
+        "imbalance_db_worst": 1.1994,
+        "num_wavelengths": 7
+      },
+      "evaluation": {
+        "passed": false,
+        "checks": [
+          {
+            "name": "excess_loss_db",
+            "value": 1.9891,
+            "limit": 1.0,
+            "ok": false
+          },
+          {
+            "name": "imbalance_db",
+            "value": 1.1994,
+            "limit": 1.0,
+            "ok": false
+          }
+        ],
+        "metric_scope": "band",
+        "objective": 1.9891
+      },
+      "objective": 1.9891,
+      "meta": {
+        "synthetic": true,
+        "warning": "Kết quả TỔNG HỢP để thử vòng lặp, không phải mô phỏng vật lý."
+      }
+    },
+    {
+      "iteration": 1,
+      "params": {
+        "mmi_width_um": 4.0,
+        "wg_width_nm": 500.0,
+        "core_index": 2.85,
+        "cladding_index": 1.444,
+        "resolution": 20,
+        "num_wavelengths": 7,
+        "port_length_um": 3.5,
+        "pml_um": 1.0,
+        "mmi_length_um": 21.09293373451233,
+        "input_offset_um": 0.7648760468423366,
+        "output_offset_um": 0.696234894350171,
+        "wavelength_min_um": 1.5,
+        "wavelength_max_um": 1.6
+      },
+      "proposal": {
+        "phase": "sobol",
+        "training_points": 1
+      },
+      "status": "ok",
+      "metrics": {
+        "center_wavelength_um": 1.55,
+        "excess_loss_db": 1.0509,
+        "imbalance_db": 0.6174,
+        "bar_transmission": 0.42039,
+        "cross_transmission": 0.36468,
+        "total_transmission": 0.78507,
+        "excess_loss_db_worst": 1.5414,
+        "imbalance_db_worst": 0.9239,
+        "num_wavelengths": 7
+      },
+      "evaluation": {
+        "passed": false,
+        "checks": [
+          {
+            "name": "excess_loss_db",
+            "value": 1.5414,
+            "limit": 1.0,
+            "ok": false
+          },
+          {
+            "name": "imbalance_db",
+            "value": 0.9239,
+            "limit": 1.0,
+            "ok": true
+          }
+        ],
+        "metric_scope": "band",
+        "objective": 1.5414
+      },
+      "objective": 1.5414,
+      "meta": {
+        "synthetic": true,
+        "warning": "Kết quả TỔNG HỢP để thử vòng lặp, không phải mô phỏng vật lý."
+      }
+    },
+    {
+      "iteration": 2,
+      "params": {
+        "mmi_width_um": 4.0,
+        "wg_width_nm": 500.0,
+        "core_index": 2.85,
+        "cladding_index": 1.444,
+        "resolution": 20,
+        "num_wavelengths": 7,
+        "port_length_um": 3.5,
+        "pml_um": 1.0,
+        "mmi_length_um": 24.56308713438697,
+        "input_offset_um": 0.4702227380662225,
+        "output_offset_um": 0.9487276807938702,
+        "wavelength_min_um": 1.5,
+        "wavelength_max_um": 1.6
+      },
+      "proposal": {
+        "phase": "sobol",
+        "training_points": 2
+      },
+      "status": "ok",
+      "metrics": {
+        "center_wavelength_um": 1.55,
+        "excess_loss_db": 5.5993,
+        "imbalance_db": 3.5728,
+        "bar_transmission": 0.19139,
+        "cross_transmission": 0.08407,
+        "total_transmission": 0.27547,
+        "excess_loss_db_worst": 6.8317,
+        "imbalance_db_worst": 4.343,
+        "num_wavelengths": 7
+      },
+      "evaluation": {
+        "passed": false,
+        "checks": [
+          {
+            "name": "excess_loss_db",
+            "value": 6.8317,
+            "limit": 1.0,
+            "ok": false
+          },
+          {
+            "name": "imbalance_db",
+            "value": 4.343,
+            "limit": 1.0,
+            "ok": false
+          }
+        ],
+        "metric_scope": "band",
+        "objective": 6.8317
+      },
+      "objective": 6.8317,
+      "meta": {
+        "synthetic": true,
+        "warning": "Kết quả TỔNG HỢP để thử vòng lặp, không phải mô phỏng vật lý."
+      }
+    },
+    {
+      "iteration": 3,
+      "params": {
+        "mmi_width_um": 4.0,
+        "wg_width_nm": 500.0,
+        "core_index": 2.85,
+        "cladding_index": 1.444,
+        "resolution": 20,
+        "num_wavelengths": 7,
+        "port_length_um": 3.5,
+        "pml_um": 1.0,
+        "mmi_length_um": 30.78869374460187,
+        "input_offset_um": 0.8791178087742999,
+        "output_offset_um": 0.4307025103353895,
+        "wavelength_min_um": 1.5,
+        "wavelength_max_um": 1.6
+      },
+      "proposal": {
+        "phase": "sobol",
+        "training_points": 3
+      },
+      "status": "ok",
+      "metrics": {
+        "center_wavelength_um": 1.55,
+        "excess_loss_db": 19.2024,
+        "imbalance_db": 12.0645,
+        "bar_transmission": 0.01131,
+        "cross_transmission": 0.0007,
+        "total_transmission": 0.01202,
+        "excess_loss_db_worst": 22.2338,
+        "imbalance_db_worst": 13.9591,
+        "num_wavelengths": 7
+      },
+      "evaluation": {
+        "passed": false,
+        "checks": [
+          {
+            "name": "excess_loss_db",
+            "value": 22.2338,
+            "limit": 1.0,
+            "ok": false
+          },
+          {
+            "name": "imbalance_db",
+            "value": 13.9591,
+            "limit": 1.0,
+            "ok": false
+          }
+        ],
+        "metric_scope": "band",
+        "objective": 22.2338
+      },
+      "objective": 22.2338,
+      "meta": {
+        "synthetic": true,
+        "warning": "Kết quả TỔNG HỢP để thử vòng lặp, không phải mô phỏng vật lý."
+      }
+    },
+    {
+      "iteration": 4,
+      "params": {
+        "mmi_width_um": 4.0,
+        "wg_width_nm": 500.0,
+        "core_index": 2.85,
+        "cladding_index": 1.444,
+        "resolution": 20,
+        "num_wavelengths": 7,
+        "port_length_um": 3.5,
+        "pml_um": 1.0,
+        "mmi_length_um": 18.367400024020558,
+        "input_offset_um": 0.4050177093423188,
+        "output_offset_um": 0.8875429065380038,
+        "wavelength_min_um": 1.5,
+        "wavelength_max_um": 1.6
+      },
+      "proposal": {
+        "phase": "bayes",
+        "training_points": 4,
+        "acquisition": "qLogNEI",
+        "acquisition_value": 0.5900485265857718
+      },
+      "status": "ok",
+      "metrics": {
+        "center_wavelength_um": 1.55,
+        "excess_loss_db": 1.1474,
+        "imbalance_db": 0.798,
+        "bar_transmission": 0.41909,
+        "cross_transmission": 0.34874,
+        "total_transmission": 0.76782,
+        "excess_loss_db_worst": 1.1916,
+        "imbalance_db_worst": 0.8257,
+        "num_wavelengths": 7
+      },
+      "evaluation": {
+        "passed": false,
+        "checks": [
+          {
+            "name": "excess_loss_db",
+            "value": 1.1916,
+            "limit": 1.0,
+            "ok": false
+          },
+          {
+            "name": "imbalance_db",
+            "value": 0.8257,
+            "limit": 1.0,
+            "ok": true
+          }
+        ],
+        "metric_scope": "band",
+        "objective": 1.1916
+      },
+      "objective": 1.1916,
+      "meta": {
+        "synthetic": true,
+        "warning": "Kết quả TỔNG HỢP để thử vòng lặp, không phải mô phỏng vật lý."
+      }
+    },
+    {
+      "iteration": 5,
+      "params": {
+        "mmi_width_um": 4.0,
+        "wg_width_nm": 500.0,
+        "core_index": 2.85,
+        "cladding_index": 1.444,
+        "resolution": 20,
+        "num_wavelengths": 7,
+        "port_length_um": 3.5,
+        "pml_um": 1.0,
+        "mmi_length_um": 19.149092773816548,
+        "input_offset_um": 1.05015,
+        "output_offset_um": 1.05015,
+        "wavelength_min_um": 1.5,
+        "wavelength_max_um": 1.6
+      },
+      "proposal": {
+        "phase": "bayes",
+        "training_points": 5,
+        "acquisition": "qLogNEI",
+        "acquisition_value": 0.12908969451658425
+      },
+      "status": "ok",
+      "metrics": {
+        "center_wavelength_um": 1.55,
+        "excess_loss_db": 2.2188,
+        "imbalance_db": 1.593,
+        "bar_transmission": 0.35439,
+        "cross_transmission": 0.24557,
+        "total_transmission": 0.59996,
+        "excess_loss_db_worst": 2.3754,
+        "imbalance_db_worst": 1.6909,
+        "num_wavelengths": 7
+      },
+      "evaluation": {
+        "passed": false,
+        "checks": [
+          {
+            "name": "excess_loss_db",
+            "value": 2.3754,
+            "limit": 1.0,
+            "ok": false
+          },
+          {
+            "name": "imbalance_db",
+            "value": 1.6909,
+            "limit": 1.0,
+            "ok": false
+          }
+        ],
+        "metric_scope": "band",
+        "objective": 2.3754
+      },
+      "objective": 2.3754,
+      "meta": {
+        "synthetic": true,
+        "warning": "Kết quả TỔNG HỢP để thử vòng lặp, không phải mô phỏng vật lý."
+      }
+    },
+    {
+      "iteration": 6,
+      "params": {
+        "mmi_width_um": 4.0,
+        "wg_width_nm": 500.0,
+        "core_index": 2.85,
+        "cladding_index": 1.444,
+        "resolution": 20,
+        "num_wavelengths": 7,
+        "port_length_um": 3.5,
+        "pml_um": 1.0,
+        "mmi_length_um": 19.235938065250373,
+        "input_offset_um": 0.35005,
+        "output_offset_um": 0.35005,
+        "wavelength_min_um": 1.5,
+        "wavelength_max_um": 1.6
+      },
+      "proposal": {
+        "phase": "bayes",
+        "training_points": 6,
+        "acquisition": "qLogNEI",
+        "acquisition_value": -0.1814272931290679
+      },
+      "status": "ok",
+      "metrics": {
+        "center_wavelength_um": 1.55,
+        "excess_loss_db": 2.2353,
+        "imbalance_db": 1.6033,
+        "bar_transmission": 0.35338,
+        "cross_transmission": 0.24429,
+        "total_transmission": 0.59768,
+        "excess_loss_db_worst": 2.4056,
+        "imbalance_db_worst": 1.7097,
+        "num_wavelengths": 7
+      },
+      "evaluation": {
+        "passed": false,
+        "checks": [
+          {
+            "name": "excess_loss_db",
+            "value": 2.4056,
+            "limit": 1.0,
+            "ok": false
+          },
+          {
+            "name": "imbalance_db",
+            "value": 1.7097,
+            "limit": 1.0,
+            "ok": false
+          }
+        ],
+        "metric_scope": "band",
+        "objective": 2.4056
+      },
+      "objective": 2.4056,
+      "meta": {
+        "synthetic": true,
+        "warning": "Kết quả TỔNG HỢP để thử vòng lặp, không phải mô phỏng vật lý."
+      }
+    },
+    {
+      "iteration": 7,
+      "params": {
+        "mmi_width_um": 4.0,
+        "wg_width_nm": 500.0,
+        "core_index": 2.85,
+        "cladding_index": 1.444,
+        "resolution": 20,
+        "num_wavelengths": 7,
+        "port_length_um": 3.5,
+        "pml_um": 1.0,
+        "mmi_length_um": 20.16105961807202,
+        "input_offset_um": 0.35005,
+        "output_offset_um": 1.05015,
+        "wavelength_min_um": 1.5,
+        "wavelength_max_um": 1.6
+      },
+      "proposal": {
+        "phase": "bayes",
+        "training_points": 7,
+        "acquisition": "qLogNEI",
+        "acquisition_value": -0.19318574066398408
+      },
+      "status": "ok",
+      "metrics": {
+        "center_wavelength_um": 1.55,
+        "excess_loss_db": 2.5225,
+        "imbalance_db": 1.7828,
+        "bar_transmission": 0.33634,
+        "cross_transmission": 0.2231,
+        "total_transmission": 0.55943,
+        "excess_loss_db_worst": 2.8456,
+        "imbalance_db_worst": 1.9848,
+        "num_wavelengths": 7
+      },
+      "evaluation": {
+        "passed": false,
+        "checks": [
+          {
+            "name": "excess_loss_db",
+            "value": 2.8456,
+            "limit": 1.0,
+            "ok": false
+          },
+          {
+            "name": "imbalance_db",
+            "value": 1.9848,
+            "limit": 1.0,
+            "ok": false
+          }
+        ],
+        "metric_scope": "band",
+        "objective": 2.8456
+      },
+      "objective": 2.8456,
+      "meta": {
+        "synthetic": true,
+        "warning": "Kết quả TỔNG HỢP để thử vòng lặp, không phải mô phỏng vật lý."
+      }
+    },
+    {
+      "iteration": 8,
+      "params": {
+        "mmi_width_um": 4.0,
+        "wg_width_nm": 500.0,
+        "core_index": 2.85,
+        "cladding_index": 1.444,
+        "resolution": 20,
+        "num_wavelengths": 7,
+        "port_length_um": 3.5,
+        "pml_um": 1.0,
+        "mmi_length_um": 18.608566957417395,
+        "input_offset_um": 1.05015,
+        "output_offset_um": 0.6718489587696146,
+        "wavelength_min_um": 1.5,
+        "wavelength_max_um": 1.6
+      },
+      "proposal": {
+        "phase": "bayes",
+        "training_points": 8,
+        "acquisition": "qLogNEI",
+        "acquisition_value": -0.2863549594872632
+      },
+      "status": "ok",
+      "metrics": {
+        "center_wavelength_um": 1.55,
+        "excess_loss_db": 1.1623,
+        "imbalance_db": 0.8085,
+        "bar_transmission": 0.4181,
+        "cross_transmission": 0.34708,
+        "total_transmission": 0.76518,
+        "excess_loss_db_worst": 1.2365,
+        "imbalance_db_worst": 0.8549,
+        "num_wavelengths": 7
+      },
+      "evaluation": {
+        "passed": false,
+        "checks": [
+          {
+            "name": "excess_loss_db",
+            "value": 1.2365,
+            "limit": 1.0,
+            "ok": false
+          },
+          {
+            "name": "imbalance_db",
+            "value": 0.8549,
+            "limit": 1.0,
+            "ok": true
+          }
+        ],
+        "metric_scope": "band",
+        "objective": 1.2365
+      },
+      "objective": 1.2365,
+      "meta": {
+        "synthetic": true,
+        "warning": "Kết quả TỔNG HỢP để thử vòng lặp, không phải mô phỏng vật lý."
+      }
+    },
+    {
+      "iteration": 9,
+      "params": {
+        "mmi_width_um": 4.0,
+        "wg_width_nm": 500.0,
+        "core_index": 2.85,
+        "cladding_index": 1.444,
+        "resolution": 20,
+        "num_wavelengths": 7,
+        "port_length_um": 3.5,
+        "pml_um": 1.0,
+        "mmi_length_um": 10.8157,
+        "input_offset_um": 0.35005,
+        "output_offset_um": 1.05015,
+        "wavelength_min_um": 1.5,
+        "wavelength_max_um": 1.6
+      },
+      "proposal": {
+        "phase": "bayes",
+        "training_points": 9,
+        "acquisition": "qLogNEI",
+        "acquisition_value": -1.6160943758760893
+      },
+      "status": "ok",
+      "metrics": {
+        "center_wavelength_um": 1.55,
+        "excess_loss_db": 8.932,
+        "imbalance_db": 5.7888,
+        "bar_transmission": 0.10119,
+        "cross_transmission": 0.02669,
+        "total_transmission": 0.12788,
+        "excess_loss_db_worst": 9.5715,
+        "imbalance_db_worst": 6.1884,
+        "num_wavelengths": 7
+      },
+      "evaluation": {
+        "passed": false,
+        "checks": [
+          {
+            "name": "excess_loss_db",
+            "value": 9.5715,
+            "limit": 1.0,
+            "ok": false
+          },
+          {
+            "name": "imbalance_db",
+            "value": 6.1884,
+            "limit": 1.0,
+            "ok": false
+          }
+        ],
+        "metric_scope": "band",
+        "objective": 9.5715
+      },
+      "objective": 9.5715,
+      "meta": {
+        "synthetic": true,
+        "warning": "Kết quả TỔNG HỢP để thử vòng lặp, không phải mô phỏng vật lý."
+      }
+    },
+    {
+      "iteration": 10,
+      "params": {
+        "mmi_width_um": 4.0,
+        "wg_width_nm": 500.0,
+        "core_index": 2.85,
+        "cladding_index": 1.444,
+        "resolution": 20,
+        "num_wavelengths": 7,
+        "port_length_um": 3.5,
+        "pml_um": 1.0,
+        "mmi_length_um": 19.245207911631443,
+        "input_offset_um": 0.35005,
+        "output_offset_um": 0.7012787131840568,
+        "wavelength_min_um": 1.5,
+        "wavelength_max_um": 1.6
+      },
+      "proposal": {
+        "phase": "bayes",
+        "training_points": 10,
+        "acquisition": "qLogNEI",
+        "acquisition_value": -1.2366345579166533
+      },
+      "status": "ok",
+      "metrics": {
+        "center_wavelength_um": 1.55,
+        "excess_loss_db": 1.2372,
+        "imbalance_db": 0.8545,
+        "bar_transmission": 0.41293,
+        "cross_transmission": 0.33918,
+        "total_transmission": 0.7521,
+        "excess_loss_db_worst": 1.4089,
+        "imbalance_db_worst": 0.9618,
+        "num_wavelengths": 7
+      },
+      "evaluation": {
+        "passed": false,
+        "checks": [
+          {
+            "name": "excess_loss_db",
+            "value": 1.4089,
+            "limit": 1.0,
+            "ok": false
+          },
+          {
+            "name": "imbalance_db",
+            "value": 0.9618,
+            "limit": 1.0,
+            "ok": true
+          }
+        ],
+        "metric_scope": "band",
+        "objective": 1.4089
+      },
+      "objective": 1.4089,
+      "meta": {
+        "synthetic": true,
+        "warning": "Kết quả TỔNG HỢP để thử vòng lặp, không phải mô phỏng vật lý."
+      }
+    },
+    {
+      "iteration": 11,
+      "params": {
+        "mmi_width_um": 4.0,
+        "wg_width_nm": 500.0,
+        "core_index": 2.85,
+        "cladding_index": 1.444,
+        "resolution": 20,
+        "num_wavelengths": 7,
+        "port_length_um": 3.5,
+        "pml_um": 1.0,
+        "mmi_length_um": 19.63552757169576,
+        "input_offset_um": 1.05015,
+        "output_offset_um": 0.6812359760371653,
+        "wavelength_min_um": 1.5,
+        "wavelength_max_um": 1.6
+      },
+      "proposal": {
+        "phase": "bayes",
+        "training_points": 11,
+        "acquisition": "qLogNEI",
+        "acquisition_value": -2.6191530244258083
+      },
+      "status": "ok",
+      "metrics": {
+        "center_wavelength_um": 1.55,
+        "excess_loss_db": 1.3374,
+        "imbalance_db": 0.9175,
+        "bar_transmission": 0.40615,
+        "cross_transmission": 0.3288,
+        "total_transmission": 0.73495,
+        "excess_loss_db_worst": 1.5721,
+        "imbalance_db_worst": 1.0642,
+        "num_wavelengths": 7
+      },
+      "evaluation": {
+        "passed": false,
+        "checks": [
+          {
+            "name": "excess_loss_db",
+            "value": 1.5721,
+            "limit": 1.0,
+            "ok": false
+          },
+          {
+            "name": "imbalance_db",
+            "value": 1.0642,
+            "limit": 1.0,
+            "ok": false
+          }
+        ],
+        "metric_scope": "band",
+        "objective": 1.5721
+      },
+      "objective": 1.5721,
+      "meta": {
+        "synthetic": true,
+        "warning": "Kết quả TỔNG HỢP để thử vòng lặp, không phải mô phỏng vật lý."
+      }
+    },
+    {
+      "iteration": 12,
+      "params": {
+        "mmi_width_um": 4.0,
+        "wg_width_nm": 500.0,
+        "core_index": 2.85,
+        "cladding_index": 1.444,
+        "resolution": 20,
+        "num_wavelengths": 7,
+        "port_length_um": 3.5,
+        "pml_um": 1.0,
+        "mmi_length_um": 18.562330723091183,
+        "input_offset_um": 0.7015455909358579,
+        "output_offset_um": 0.6937097343755118,
+        "wavelength_min_um": 1.5,
+        "wavelength_max_um": 1.6
+      },
+      "proposal": {
+        "phase": "bayes",
+        "training_points": 12,
+        "acquisition": "qLogNEI",
+        "acquisition_value": -0.11582854502388695
+      },
+      "status": "ok",
+      "metrics": {
+        "center_wavelength_um": 1.55,
+        "excess_loss_db": 0.154,
+        "imbalance_db": 0.0525,
+        "bar_transmission": 0.4855,
+        "cross_transmission": 0.47966,
+        "total_transmission": 0.96516,
+        "excess_loss_db_worst": 0.2213,
+        "imbalance_db_worst": 0.0946,
+        "num_wavelengths": 7
+      },
+      "evaluation": {
+        "passed": true,
+        "checks": [
+          {
+            "name": "excess_loss_db",
+            "value": 0.2213,
+            "limit": 1.0,
+            "ok": true
+          },
+          {
+            "name": "imbalance_db",
+            "value": 0.0946,
+            "limit": 1.0,
+            "ok": true
+          }
+        ],
+        "metric_scope": "band",
+        "objective": 0.22130000000000005
+      },
+      "objective": 0.22130000000000005,
+      "meta": {
+        "synthetic": true,
+        "warning": "Kết quả TỔNG HỢP để thử vòng lặp, không phải mô phỏng vật lý."
+      }
+    }
+  ],
+  "evidence": [],
+  "advice": {},
+  "warnings": [
+    "Không truy xuất được bằng chứng nào; thiết kế chỉ dựa trên công thức giải tích."
+  ],
+  "candidate": {
+    "mmi_width_um": 4.0,
+    "wg_width_nm": 500.0,
+    "core_index": 2.85,
+    "cladding_index": 1.444,
+    "resolution": 20,
+    "num_wavelengths": 7,
+    "port_length_um": 3.5,
+    "pml_um": 1.0,
+    "mmi_length_um": 18.562330723091183,
+    "input_offset_um": 0.7015455909358579,
+    "output_offset_um": 0.6937097343755118,
+    "wavelength_min_um": 1.5,
+    "wavelength_max_um": 1.6
+  },
+  "bounds": {
+    "mmi_length_um": [
+      10.8157,
+      32.4471
+    ],
+    "input_offset_um": [
+      0.35005,
+      1.05015
+    ],
+    "output_offset_um": [
+      0.35005,
+      1.05015
+    ]
+  },
+  "iteration": 13,
+  "optimizer": {
+    "method": "bayes",
+    "initial_points": 4,
+    "seed": 0
+  },
+  "proposal": {
+    "phase": "bayes",
+    "training_points": 12,
+    "acquisition": "qLogNEI",
+    "acquisition_value": -0.11582854502388695
+  },
+  "run_metadata": {
+    "simulator": "synthetic",
+    "solver_target": null,
+    "max_iterations": 20,
+    "constraints": {
+      "min_wg_width_um": 0.2,
+      "min_port_gap_um": 0.2,
+      "max_mmi_length_um": 500.0,
+      "max_mmi_width_um": 20.0
+    },
+    "versions": {
+      "botorch": "0.17.2",
+      "gpytorch": "1.15.2",
+      "torch": "2.16.0",
+      "langgraph": "1.3.6",
+      "rag-system": "0.1.0"
+    }
+  },
+  "last_result": {
+    "status": "ok",
+    "metrics": {
+      "center_wavelength_um": 1.55,
+      "excess_loss_db": 0.154,
+      "imbalance_db": 0.0525,
+      "bar_transmission": 0.4855,
+      "cross_transmission": 0.47966,
+      "total_transmission": 0.96516,
+      "excess_loss_db_worst": 0.2213,
+      "imbalance_db_worst": 0.0946,
+      "num_wavelengths": 7,
+      "spectrum": {
+        "wavelengths_um": [
+          1.5,
+          1.5166666666666666,
+          1.5333333333333334,
+          1.55,
+          1.5666666666666667,
+          1.5833333333333335,
+          1.6
+        ],
+        "excess_loss_db": [
+          0.1715353623500471,
+          0.15626318992499874,
+          0.15041820173177703,
+          0.1540003977703798,
+          0.16700977804080722,
+          0.1894463425430609,
+          0.221310091277139
+        ],
+        "imbalance_db": [
+          0.06350339020978114,
+          0.05395828244412619,
+          0.05030516482336218,
+          0.05254403734748936,
+          0.060674900016507424,
+          0.07469775283041548,
+          0.09461259578921408
+        ]
+      }
+    },
+    "error": null,
+    "meta": {
+      "synthetic": true,
+      "warning": "Kết quả TỔNG HỢP để thử vòng lặp, không phải mô phỏng vật lý."
+    }
+  }
+}

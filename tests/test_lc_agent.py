@@ -5,8 +5,8 @@ from langchain_core.messages import AIMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
 from langgraph.checkpoint.memory import InMemorySaver
 
-from rag.lc.knowledge_agent import ask, build_knowledge_agent, message_text
-from rag.lc.tools import build_knowledge_tools
+from rag.orchestration.knowledge_agent import ask, build_knowledge_agent, message_text
+from rag.orchestration.tools import build_knowledge_tools
 
 
 class ScriptedModel(BaseChatModel):

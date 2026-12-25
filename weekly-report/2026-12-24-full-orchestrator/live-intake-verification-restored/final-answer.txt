@@ -1,0 +1,58 @@
+{
+  "facts": [
+    {
+      "field": "device_type",
+      "value": "2x2",
+      "unit": "splitter",
+      "quote": "MMI 2x2",
+      "disabled": false
+    },
+    {
+      "field": "split_ratio",
+      "value": "50",
+      "unit": "percent",
+      "quote": "chia đều",
+      "disabled": false
+    },
+    {
+      "field": "center_wavelength_um",
+      "value": "1550",
+      "unit": "nm",
+      "quote": "1550 nm",
+      "disabled": false
+    },
+    {
+      "field": "max_excess_loss_db",
+      "value": "0.5",
+      "unit": "dB",
+      "quote": "0.5 dB",
+      "disabled": false
+    }
+  ],
+  "questions": [
+    {
+      "field": "wavelength_span_um",
+      "question": "What is the wavelength span or bandwidth in nm for this MMI design?"
+    },
+    {
+      "field": "max_imbalance_db",
+      "question": "What is the maximum permissible imbalance in dB?"
+    },
+    {
+      "field": "max_insertion_loss_db",
+      "question": "What is the maximum permissible insertion loss in dB?"
+    },
+    {
+      "field": "min_return_loss_db",
+      "question": "What is the minimum required return loss in dB?"
+    },
+    {
+      "field": "max_phase_error_deg",
+      "question": "What is the maximum allowable phase error in degrees?"
+    },
+    {
+      "field": "min_bandwidth_nm",
+      "question": "What is the minimum required bandwidth in nm?"
+    }
+  ]
+}

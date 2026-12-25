@@ -1,0 +1,10 @@
+{
+  "status": "failed",
+  "test_harness": true,
+  "backend": "synthetic",
+  "thinking_configuration": "unchanged",
+  "error": "Trích xuất thất bại (OpenAITimeoutError): Request timed out.. Chưa xác nhận/chưa gửi solver.",
+  "response_chars": 0,
+  "thinking_tag_seen": false,
+  "elapsed_seconds": 75.04746929099201
+}

@@ -14,6 +14,7 @@ class SearchFilters:
     file_names: list[str] | None = None
     created_after: datetime | None = None
     created_before: datetime | None = None
+    tags_match_all: bool = False  # True: phải có TẤT CẢ tag (@>); False: có BẤT KỲ tag (&&)
 
     def is_empty(self) -> bool:
         return not any(
@@ -54,6 +55,7 @@ class Candidate:
     text: str = ""
     file_name: str = ""
     rerank_score: float | None = None
+    tags: list[str] = field(default_factory=list)
 
 
 @dataclass

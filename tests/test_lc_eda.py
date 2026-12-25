@@ -3,12 +3,21 @@ from pathlib import Path
 
 import pytest
 
+<<<<<<< HEAD
 from rag.lc.eda.constraints import FabConstraints, check_candidate
 from rag.lc.eda.formulas import beat_length_um, effective_width_um, estimate_mmi, mmi_length_um
 from rag.lc.eda.metrics import bandwidth_nm, metrics_from_spectra
 from rag.lc.eda.proposer import clip_to_bounds, propose_next
 from rag.lc.eda.simulators import MeepMMI2x2Simulator, SyntheticMMISimulator
 from rag.lc.eda.spec import DesignSpec, evaluate_spec
+=======
+from rag.orchestration.eda.constraints import FabConstraints, check_candidate
+from rag.orchestration.eda.formulas import beat_length_um, effective_width_um, estimate_mmi, mmi_length_um
+from rag.orchestration.eda.metrics import bandwidth_nm, metrics_from_spectra
+from rag.orchestration.eda.proposer import clip_to_bounds, propose_next
+from rag.orchestration.eda.simulators import MeepMMI2x2Simulator, SyntheticMMISimulator
+from rag.orchestration.eda.spec import DesignSpec, evaluate_spec
+>>>>>>> 6b690e51dbe26c239d6b3e1a7bdba83d7d0dc5f2
 
 PARAMS = {"mmi_length_um": 21.6, "mmi_width_um": 4.0, "wg_width_nm": 500.0, "input_offset_um": 0.7,
           "output_offset_um": 0.7, "wavelength_min_um": 1.5, "wavelength_max_um": 1.6, "num_wavelengths": 7,
@@ -58,7 +67,11 @@ def test_constraints_flag_bad_ports():
     assert check_candidate(PARAMS, c) == []
     bad = {**PARAMS, "input_offset_um": 0.05, "output_offset_um": 2.5, "wg_width_nm": 100}
     msgs = check_candidate(bad, c)
+<<<<<<< HEAD
     assert len(msgs) >= 3
+=======
+    assert msgs
+>>>>>>> 6b690e51dbe26c239d6b3e1a7bdba83d7d0dc5f2
 
 
 def test_proposer_is_deterministic_and_bounded():
@@ -83,7 +96,11 @@ def test_synthetic_simulator_has_hidden_optimum_and_warns():
 
 
 SAMPLE = {"solver_version": "meep-1.36.0", "spectra": {
+<<<<<<< HEAD
     "wavelengths_um": [1.5, 1.55, 1.6], "T31": [0.4, 0.45, 0.3], "T41": [0.35, 0.40, 0.2]},
+=======
+    "wavelengths_um": [1.5, 1.55, 1.6], "T31": [0.4, 0.45, 0.3], "T41": [0.35, 0.40, 0.2], "T32": [0.35, 0.40, 0.2], "T42": [0.4, 0.45, 0.3]},
+>>>>>>> 6b690e51dbe26c239d6b3e1a7bdba83d7d0dc5f2
     "solver_metadata": {"limitations": "2D"}}
 
 
@@ -97,7 +114,11 @@ def test_meep_adapter_reads_artifact(tmp_path):
 
     res = MeepMMI2x2Simulator(runner=runner).simulate(PARAMS)
     assert res["status"] == "ok" and res["metrics"]["center_wavelength_um"] == 1.55
+<<<<<<< HEAD
     assert seen["mmi_length_um"] == 21.6 and seen["compute_transmission_matrix"] is False
+=======
+    assert seen["mmi_length_um"] == 21.6 and seen["compute_transmission_matrix"] is True
+>>>>>>> 6b690e51dbe26c239d6b3e1a7bdba83d7d0dc5f2
     assert res["meta"]["warning"] == "2D"
 
 

@@ -1,0 +1,49 @@
+% !TeX program = xelatex
+% Overleaf: chọn XeLaTeX, Recompile, rồi Download PDF.
+% PDF một trang, tự cắt lề quanh sơ đồ; không có theme slide hoặc số trang.
+% Nhiệm vụ theo source hiện tại; Simulation Tool và Controller là Python.
+\documentclass[tikz,border=8pt]{standalone}
+\usepackage{fontspec}
+\IfFontExistsTF{Noto Sans}{\setmainfont{Noto Sans}}{\setmainfont{DejaVu Sans}}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\definecolor{Ink}{HTML}{172B4D}
+\definecolor{Blue}{HTML}{2457A6}
+\definecolor{Muted}{HTML}{5E6C84}
+\definecolor{Pale}{HTML}{EEF3F8}
+\begin{document}
+\color{Ink}
+\begin{tikzpicture}[
+  box/.style={draw=Blue,fill=Pale,rounded corners=3pt,align=center,
+              text width=2.65cm,minimum height=1.05cm,font=\small,inner sep=5pt},
+  core/.style={box,text width=9.5cm,minimum height=1.05cm},
+  link/.style={-{Stealth[length=2mm]},draw=Blue,line width=0.8pt},
+  both/.style={<->,>=Stealth,draw=Blue,line width=0.8pt},
+  note/.style={draw=Muted,rounded corners=3pt,font=\small,text=Muted,align=center,text width=2.65cm,minimum height=0.9cm,inner sep=5pt}
+]
+\node[core] (user) at (0,0) {\textbf{Người dùng — Chainlit / CLI}\\Yêu cầu thiết kế MMI 2$\times$2 + platform profile};
+\node[core] (supervisor) at (0,-1.6) {\textbf{Supervisor Agent} — ghi nhận CTKT, gọi specialist, hỏi thông tin còn thiếu};
+\node[core] (controller) at (0,-3.2) {\textbf{Controller — điều khiển bằng Python}\\Kiểm tra tham số, thứ tự bước, ngân sách; lưu checkpoint và trạng thái job};
+\draw[both] (user)--(supervisor);
+\draw[both] (supervisor)--(controller);
+
+\node[box] (knowledge) at (-4.95,-5.3) {\textbf{Knowledge Agent}\\Tìm nguồn và tổng hợp bằng chứng};
+\node[box] (design) at (-1.65,-5.3) {\textbf{Design Agent}\\Đề xuất tham số, nguồn gốc và giả định};
+\node[box,dashed] (simulation) at (1.65,-5.3) {\textbf{Simulation Tool}\\Gửi job, theo dõi và tải kết quả};
+\node[box] (evaluation) at (4.95,-5.3) {\textbf{Evaluation Agent}\\Giải thích chỉ số và kết luận đã tính};
+\draw[Blue,line width=0.8pt] (controller.south)--(0,-4.3);
+\draw[Blue,line width=0.8pt] (-4.95,-4.3)--(4.95,-4.3);
+\foreach \name/\x in {knowledge/-4.95,design/-1.65,simulation/1.65,evaluation/4.95}
+  \draw[link] (\x,-4.3)--(\name.north);
+
+\node[note] (rag) at (-4.95,-7.0) {RAG retrieval\\PostgreSQL + Qdrant};
+\node[note] (validate) at (-1.65,-7.0) {Candidate có cấu trúc\\Python validation};
+\node[note] (pc) at (1.65,-7.0) {REST qua Tailscale\\PC: FastAPI + Meep};
+\node[note] (metrics) at (4.95,-7.0) {Python tính metrics\\và đối chiếu CTKT};
+\draw[both] (knowledge)--(rag);
+\draw[link] (design)--(validate);
+\draw[both] (simulation)--(pc);
+\draw[link] (metrics)--(evaluation);
+\end{tikzpicture}
+\end{document}

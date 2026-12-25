@@ -37,8 +37,6 @@ def test_patches_dry_run_apply_and_idempotent(tmp_path, monkeypatch, capsys):
     assert "tags: list[str] = field(default_factory=list)" in models and "tags_match_all: bool = False" in models
     assert "@>" in (tmp_path / "src/rag/storage/relational.py").read_text()
     assert "d.file_name, d.tags" in (tmp_path / "src/rag/storage/relational.py").read_text()
-    assert "tags_match_all=True" in (tmp_path / "src/rag/agent/tools.py").read_text()
-    assert "CHỈ ABSTRACT" in (tmp_path / "src/rag/agent/tools.py").read_text()
     assert '"FINAL_TOP_K", "5"' in (tmp_path / "src/rag/config.py").read_text()
     snapshot = {p: p.read_text() for p in tmp_path.rglob("*") if p.is_file()}
     assert mod.run(mod.PATCHES + mod.OPTIONAL, apply=True) == 0  # chạy lại không đổi gì

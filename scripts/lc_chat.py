@@ -11,15 +11,18 @@ import uuid
 
 from langgraph.checkpoint.memory import InMemorySaver
 
-from rag.lc.eda.spec import DesignSpec
-from rag.lc.knowledge_agent import ask, build_knowledge_agent
-from rag.lc.llm import build_chat_model
-from rag.lc.runtime import build_runtime, build_simulator
-from rag.lc.tools import build_eda_tools, build_knowledge_tools
+from rag.orchestration.eda.spec import DesignSpec
+from rag.orchestration.knowledge_agent import ask, build_knowledge_agent
+from rag.orchestration.llm import build_chat_model
+from rag.orchestration.runtime import build_runtime, build_simulator
+from rag.orchestration.tools import build_eda_tools, build_knowledge_tools
 
 
 def loop(rt, llm, checkpointer, thread: str, verbose: bool, with_eda: bool) -> None:
     tools = build_knowledge_tools(rt.toolbox)
+    if with_eda and rt.lc.eda_backend == "meep":
+        print("Meep thật: dùng lc_design.py --backend meep --human-approval để chạy vòng thiết kế.")
+        with_eda = False
     if with_eda:
         tools += build_eda_tools(build_simulator(rt.lc, rt.rag_settings), DesignSpec())
     agent = build_knowledge_agent(llm, tools, checkpointer=checkpointer)
@@ -35,6 +38,12 @@ def loop(rt, llm, checkpointer, thread: str, verbose: bool, with_eda: bool) -> N
             break
         if q == "/new":
             thread = uuid.uuid4().hex[:8]
+            from rag.orchestration.toolbox import KnowledgeToolBox
+            rt.toolbox = KnowledgeToolBox(rt.funnel)
+            tools = build_knowledge_tools(rt.toolbox)
+            if with_eda:
+                tools += build_eda_tools(build_simulator(rt.lc, rt.rag_settings), DesignSpec())
+            agent = build_knowledge_agent(llm, tools, checkpointer=checkpointer)
             print(f"Thread mới: {thread}")
             continue
         try:

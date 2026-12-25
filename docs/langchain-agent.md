@@ -1,10 +1,10 @@
 # Lớp LangChain / LangGraph cho RAG Photonic IC
 
-Bộ khung này đặt **trên** pipeline RAG hiện có, không thay thế nó. Funnel (filter → hybrid → rerank), Qdrant, PostgreSQL, collection và ingestion giữ nguyên. Phần mới nằm trong `src/rag/lc/`.
+Bộ khung này đặt **trên** pipeline RAG hiện có, không thay thế nó. Funnel (filter → hybrid → rerank), Qdrant, PostgreSQL, collection và ingestion giữ nguyên. Phần mới nằm trong `src/rag/orchestration/`.
 
 Gồm hai thứ dùng được độc lập:
 
-1. **Agent tri thức** (`scripts/lc_chat.py`): hỏi đáp có trích dẫn `[S#]`, có trí nhớ theo thread, thay cho vòng lặp tool-calling tự viết trong `rag/agent/agent.py`.
+1. **Agent tri thức** (`scripts/lc_chat.py`): hỏi đáp có trích dẫn `[S#]`, có trí nhớ theo thread, dùng các công cụ truy xuất của `KnowledgeToolBox`.
 2. **Vòng kín thiết kế MMI 2x2** (`scripts/lc_design.py`): truy xuất tri thức → ước lượng giải tích → đề xuất tham số → kiểm ràng buộc → mô phỏng → đánh giá → lặp. Chạy được hoàn toàn offline bằng simulator tổng hợp.
 
 ```
@@ -13,43 +13,24 @@ retrieve ─► plan ─► propose ─► check ─► simulate ─► evaluate
                       └──────────┴────────────────────────────┘
 ```
 
-**Phân vai.** LLM (tuỳ chọn, cờ `--llm`) chỉ làm hai việc: thu hẹp biên tìm kiếm dựa trên bằng chứng và viết tóm tắt. Chọn điểm tiếp theo, kiểm ràng buộc, chạy mô phỏng và chấm đạt/không đạt đều tất định, nên chạy lại với cùng seed cho cùng kết quả.
+**Phân vai.** LLM (tuỳ chọn, cờ `--llm`) chỉ làm hai việc: thu hẹp biên tìm kiếm dựa trên bằng chứng và viết tóm tắt. BO chọn điểm từ dữ liệu mô phỏng bằng seed; kiểm ràng buộc và chấm đạt dùng công thức. Tái lập cần giữ nguyên cấu hình, phiên bản thư viện và solver; bật LLM có thể làm thay đổi biên.
 
 ## 1. Cài đặt
 
 ```bash
-git add -A && git commit -m "trước khi thêm lớp LangChain"   # để dễ hoàn tác
-# chép src/, scripts/, tests/, docs/ của bộ khung vào gốc repo (không ghi đè file cũ)
-python scripts/apply_lc_patches.py            # xem trước các vá nhỏ cho code cũ
-python scripts/apply_lc_patches.py --apply
-pip install -e ".[lc,dev]"
+source ../.venv/bin/activate
+python -m pip install -e '.[lc,bo,dev,ui]'
 pytest tests/test_lc_*.py
 ```
 
-### Các vá cho code cũ
-
-Script `apply_lc_patches.py` chỉ thay đúng các đoạn văn bản đã đối chiếu, báo lỗi nếu file đã khác, chạy lại nhiều lần an toàn.
-
-| Vá | File | Lý do |
-|---|---|---|
-| `candidate-tags` | `models.py` | `Candidate` mang `tags` để biết chunk nào chỉ là abstract |
-| `filters-match-all` | `models.py` | `SearchFilters.tags_match_all`, mặc định `False` nên không đổi hành vi cũ |
-| `sql-tag-operator` | `storage/relational.py` | Lọc tag theo AND (`@>`) thay vì OR (`&&`) khi cần |
-| `sql-select-tags` | `storage/relational.py` | `get_chunks` trả thêm `tags` |
-| `funnel-tags` | `retrieval/funnel.py` | Funnel gắn `tags` vào `Candidate` |
-| `toolbox-match-all` | `agent/tools.py` | Tool tìm kiếm của agent lọc tag theo AND |
-| `toolbox-abstract-note` | `agent/tools.py` | Đánh dấu `[CHỈ ABSTRACT]` trong kết quả tool |
-| `pyproject-lc-extra` | `pyproject.toml` | Extra `[lc]` |
-| `final-top-k-default` (tuỳ chọn, `--include-final-top-k`) | `config.py` | Mặc định `FINAL_TOP_K` trong code là `50`, trong `.env.example` và README là `5` |
-
-Không vá cũng chạy được, nhưng agent sẽ không biết chunk nào chỉ là abstract (`content_scope` = `unknown`) và lọc nhiều tag vẫn là OR.
+Các vá cho `models.py`, `storage/relational.py`, `retrieval/funnel.py` và `pyproject.toml` đã áp dụng. `KnowledgeToolBox` trong `src/rag/orchestration/toolbox.py` nối trực tiếp funnel và PostgreSQL; repo này không có các package `rag.agent` và `rag.memory` mà scaffold ban đầu tham chiếu. `scripts/apply_lc_patches.py` có thể kiểm tra lại các vá bằng dry-run.
 
 ## 2. Cấu hình `.env`
 
 Dùng lại các biến sẵn có (`DATABASE_URL`, `QDRANT_URL`, `LLM_API_BASE`, `LLM_API_KEY`, `LLM_MODEL`, `EDA_SERVER_URL`...). Biến riêng của lớp này, đều tuỳ chọn:
 
 ```env
-LC_LLM_PROVIDER=openai_compatible   # hoặc google_genai (cần GOOGLE_API_KEY, pip install langchain-google-genai)
+LC_LLM_PROVIDER=openai_compatible   # hoặc google_genai (dùng GOOGLE_API_KEY hoặc LLM_API_KEY)
 LC_TOP_K=5                          # số chunk mỗi lần retriever trả về
 LC_MAX_ITER=8                       # số lượt tối đa của vòng thiết kế
 EDA_BACKEND=synthetic               # synthetic | meep
@@ -93,7 +74,7 @@ python scripts/run_solver.py health            # kiểm tra meep_ready trước
 python scripts/lc_design.py --backend meep --human-approval --max-iter 4
 ```
 
-`MeepMMI2x2Simulator` gọi `run_meep_mmi_2x2`, đọc phổ `T31`/`T41` từ `mmi_2x2_results.json` đã tải về, rồi tính excess loss và imbalance (cùng định nghĩa với Q038/Q039 của `pic_bench`). Mỗi lượt có thể mất nhiều phút; hãy giữ `--max-iter` nhỏ và bật `--human-approval`. Đây là mô hình 2D chiết suất hiệu dụng: chưa đủ để chốt thiết kế khi chưa kiểm tra hội tụ lưới/PML và đối chiếu 3D.
+`MeepMMI2x2Simulator` gọi `run_meep_mmi_2x2`, đọc phổ `T31`/`T41` và `T42`/`T32` từ `mmi_2x2_results.json` đã tải về, rồi tính excess loss và imbalance (cùng định nghĩa với Q038/Q039 của `pic_bench`). Mỗi lượt có thể mất nhiều phút; hãy giữ `--max-iter` nhỏ và bật `--human-approval`. Đây là mô hình 2D chiết suất hiệu dụng: chưa đủ để chốt thiết kế khi chưa kiểm tra hội tụ lưới/PML và đối chiếu 3D.
 
 ### 3.4 Hỏi đáp với agent tri thức
 
@@ -102,25 +83,28 @@ python scripts/lc_chat.py --verbose
 python scripts/lc_chat.py --postgres --thread nhom-mmi    # trí nhớ lưu trong PostgreSQL
 ```
 
-Agent có 3 tool tri thức (bọc `ToolBox`, giữ nguyên mã nguồn `[S#]`) và 2 tool EDA (`estimate_mmi_geometry`, `simulate_mmi`). Lệnh `/new` mở thread mới.
+Agent có 3 tool tri thức (bọc `KnowledgeToolBox`, dùng mã nguồn `[S#]`) và 2 tool EDA synthetic (`estimate_mmi_geometry`, `simulate_mmi`). Lệnh `/new` mở thread mới. Với backend Meep thật, dùng CLI vòng thiết kế để duyệt từng mô phỏng.
 
 ## 4. Cấu trúc
 
 ```
-src/rag/lc/
+src/rag/orchestration/
   config.py            biến .env riêng của lớp này
   llm.py               build_chat_model (OpenAI-compatible hoặc Gemini trực tiếp)
   retriever.py         FunnelRetriever, NullRetriever
   tools.py             build_knowledge_tools, build_eda_tools
   knowledge_agent.py   build_knowledge_agent, ask
   design_graph.py      DesignState, build_design_graph, run_design, save_run
+  session.py           DesignSession dùng chung CLI/UI, audit từng node
+  cli.py               entry point rag-design
   runtime.py           build_runtime, build_simulator (lắp thành phần thật của repo)
   eda/
     formulas.py        beat length, chiều dài MMI, vị trí cổng
     metrics.py         excess loss, imbalance, băng thông từ phổ truyền qua
     spec.py            DesignSpec, evaluate_spec
     constraints.py     FabConstraints, check_candidate
-    proposer.py        propose_next (tìm kiếm cục bộ có seed)
+    optimizer.py       OptimizerConfig, Sobol + SingleTaskGP + qLogNEI
+    proposer.py        baseline tìm kiếm cục bộ có seed
     simulators.py      SyntheticMMISimulator, MeepMMI2x2Simulator
 scripts/  lc_chat.py  lc_design.py  apply_lc_patches.py
 tests/    test_lc_*.py
@@ -129,30 +113,28 @@ tests/    test_lc_*.py
 ## 5. Mở rộng
 
 - **Thêm simulator** (ví dụ Lumerical qua REST): viết lớp có `name` và `simulate(params) -> {"status", "metrics", "meta", "error"}`, trong đó `metrics` đến từ `metrics_from_spectra`. Truyền vào `build_design_graph(simulator=...)`.
-- **Đổi bộ tối ưu**: thay `propose_next` (cùng chữ ký) bằng Bayesian optimization. Giữ nguyên `check` và `evaluate`.
+- **Chọn bộ tối ưu**: `--optimizer bayes` (mặc định) hoặc `random`. BO dùng `--initial-points` quan sát hợp lệ trước khi fit GP. CLI/UI mặc định đánh giá worst-case theo các mẫu trong dải (`--metric-scope band`).
 - **Ràng buộc thật**: `FabConstraints` đang là **placeholder** (độ rộng tối thiểu 0.2 µm, khe cổng tối thiểu 0.2 µm). Thay bằng design rule của PDK trước khi tin kết quả.
 - **Thêm chỉ tiêu**: bổ sung vào `evaluate_spec` (ví dụ dung sai độ rộng, chạy mô phỏng ở ±Δw).
 - **Thêm tool**: viết hàm có docstring rõ ràng với `@tool` rồi đưa vào danh sách tool của agent.
 - **Đổi mặc định**: `DEFAULT_DEVICE` trong `eda/spec.py` lấy từ `run_solver.py`; `core_index=2.85` là chiết suất hiệu dụng **giả định** của mô hình 2D.
 
-## 6. Trạng thái kiểm chứng
+## 6. Kiểm chứng
 
-Đã chạy được: 30 test trong `tests/test_lc_*.py` (không cần mạng, DB hay LLM thật), và `lc_design.py --backend synthetic --no-retrieval` chạy trọn vòng. Kiểm tra với `langchain 1.7.0`, `langchain-core 1.9.5`, `langgraph 1.3.3`, `langchain-openai 1.8.10`. Test dùng model giả có kịch bản và simulator giả; công thức MMI được đối chiếu với giá trị mặc định của repo (L ≈ 21.6 µm, offset ≈ 0.70 µm cho W = 4 µm) và số liệu Meep thật trong `data/processed/simulations/`.
-
-**Chưa kiểm chứng**, cần bạn thử trên máy của bạn:
-
-- `runtime.py`, `lc_chat.py` và `FunnelRetriever` với funnel/PostgreSQL/Qdrant thật.
-- Các vá trong `apply_lc_patches.py` trên file thật (test dùng file mô phỏng, đoạn gốc chép từ bản bạn gửi). Script báo lỗi rõ nếu file đã khác.
-- LLM thật: cả `with_structured_output(DesignAdvice)` lẫn tool-calling.
-- `MeepMMI2x2Simulator` với máy Windows thật (test dùng runner giả và cấu trúc JSON chép từ kết quả thật).
-- Checkpointer PostgreSQL (`--postgres`).
+Xem báo cáo migration trong `history-report/2026-12-21-migration-langchain-orchestrator.md` để biết kết quả kiểm thử ở repo hiện tại. Bộ test scaffold mô phỏng LLM/solver bằng fixture. LLM, database thật và Meep từ xa cần môi trường tương ứng để chạy trực tiếp.
 
 ## 7. Giới hạn và xử lý sự cố
 
-- **Gemini 3 và `thought_signature`.** `rag/agent/agent.py` hiện giữ nguyên `extra_content` của Gemini qua từng lượt tool-call. `langchain-openai` có thể làm mất trường này, khiến lượt thứ hai báo lỗi. Thử một câu hỏi cần hai lượt tool-call; nếu lỗi, đặt `LC_LLM_PROVIDER=google_genai` hoặc đổi model.
+- **Gemini 3 và `thought_signature`.** `langchain-openai` có thể làm mất trường này, khiến lượt thứ hai báo lỗi. Thử một câu hỏi cần hai lượt tool-call; nếu lỗi, đặt `LC_LLM_PROVIDER=google_genai` hoặc đổi model.
 - **`GraphRecursionError`.** Mỗi lượt thiết kế đi qua ~4 node; giới hạn mặc định của LangGraph (25) không đủ. Script đã đặt `4*max_iter + 12`; nếu tự gọi graph, truyền `recursion_limit`.
 - **Kho chủ yếu là abstract.** RAG phù hợp để gợi ý quan hệ định tính và công thức chung, không đủ số liệu dung sai. Bằng chứng `abstract_only` bị cấm làm cơ sở cho số liệu cụ thể trong prompt; mọi con số thiết kế phải đến từ mô phỏng.
 - **Biên của LLM chỉ được thu hẹp.** Biên nằm ngoài biên an toàn hoặc sai định dạng bị bỏ và ghi vào cảnh báo.
-- **Bộ đề xuất đơn giản.** Tìm kiếm cục bộ ngẫu nhiên đủ cho vòng thử; với mô phỏng thật tốn kém hãy dùng Bayesian optimization.
-- **Trí nhớ.** `InMemorySaver` mất khi thoát chương trình. `--postgres` dùng bảng riêng của LangGraph, không phải `chat_sessions`/`chat_turns` của `HistoryStore`.
+- **Ngân sách BO.** Budget phải lớn hơn `initial_points` để có lượt GP đề xuất. Không bảo đảm hội tụ trong ngân sách nhỏ; dữ liệu cũ chưa tự warm start.
+- **Trí nhớ.** `InMemorySaver` mất khi thoát chương trình. `--postgres` của agent tri thức dùng bảng riêng của LangGraph, không phải dữ liệu documents/chunks của RAG.
 - **API thay đổi theo phiên bản.** `knowledge_agent.py` dùng `langchain.agents.create_agent` (LangChain 1.x) và lùi về `langgraph.prebuilt.create_react_agent` nếu thiếu.
+
+## 8. Thay đổi so với kiến trúc trước
+
+Kiến trúc LlamaIndex Orchestrator cũ đã được thay thế bằng LangChain/LangGraph trong `src/rag/orchestration`. `scripts/design.py` trỏ đến CLI mới. Checkpoint `state.json` cũ giữ trên đĩa, giao thức resume trước không tương thích với graph mới. Các phiên mới lưu history/report và UI dùng InMemorySaver trong phiên. CTKT nhập bằng cờ CLI hoặc cài đặt UI, LLM chỉ làm cố vấn.
+
+Bản cập nhật BO ngày 23/12/2026, kết quả kiểm thử Meep local và hướng dẫn chạy lại: [weekly report](../weekly-report/2026-12-23-bayesian-orchestrator/README.md).
