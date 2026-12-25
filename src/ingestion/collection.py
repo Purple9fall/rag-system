@@ -14,7 +14,7 @@ def ingest_collection(config: dict, topic_ids: list[str] | None = None, force: b
     if unknown:
         raise ValueError(f"Unknown topics: {sorted(unknown)}")
     ingestor = build_ingestor(load_settings())
-    result = {"ingested": 0, "skipped": 0, "failed": 0, "not_accepted": 0}
+    result = {"ingested": 0, "updated": 0, "skipped": 0, "failed": 0, "not_accepted": 0}
     files: dict[Path, set[str]] = {}
     latest = {}
     for line in manifest.read_text(encoding="utf-8").splitlines():

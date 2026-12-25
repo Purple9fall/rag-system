@@ -27,9 +27,16 @@ class PostgresStore:
     def get_document_by_hash(self, sha256: str) -> dict | None:
         with self._connect() as conn:
             row = conn.execute(
-                "SELECT id, file_name FROM documents WHERE sha256 = %s", (sha256,)
+                "SELECT id, file_name, tags FROM documents WHERE sha256 = %s", (sha256,)
             ).fetchone()
         return row
+
+    def update_tags(self, doc_id: str, tags: list[str]) -> None:
+        with self._connect() as conn:
+            conn.execute(
+                "UPDATE documents SET tags = %s::text[] WHERE id = %s",
+                (tags, uuid.UUID(doc_id)),
+            )
 
     def add_document(
         self,

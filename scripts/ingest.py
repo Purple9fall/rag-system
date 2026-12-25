@@ -1,4 +1,8 @@
-"""Nap tai lieu: python scripts/ingest.py data/raw --tags hop-dong 2025 --language vi"""
+"""Nap tai lieu: python scripts/ingest.py data/raw --tags 2025 --language vi
+
+Khi truyen thu muc, ten cac thu muc con tu thanh tag (vd data/raw/mmi_coupler/a.pdf
+-> tag 'mmi-coupler'). Dung --no-folder-tags de tat.
+"""
 import argparse
 import logging
 from pathlib import Path
@@ -13,6 +17,7 @@ def main() -> None:
     p.add_argument("--collection", action="store_true", help="Nap cac file trong collection manifest")
     p.add_argument("--topic", action="append", help="Loc topic khi dung --collection")
     p.add_argument("--tags", nargs="*", default=[], help="Nhan gan cho tai lieu")
+    p.add_argument("--no-folder-tags", action="store_true", help="Khong lay ten thu muc con lam tag")
     p.add_argument("--language", default=None, help="Ma ngon ngu (mac dinh theo .env)")
     p.add_argument("--force", action="store_true", help="Nap lai ke ca file da co")
     args = p.parse_args()
@@ -35,7 +40,11 @@ def main() -> None:
 
     ingestor = build_ingestor(load_settings())
     summary = ingestor.ingest_path(
-        args.path, tags=args.tags, language=args.language, force=args.force
+        args.path,
+        tags=args.tags,
+        language=args.language,
+        force=args.force,
+        use_folder_tags=not args.no_folder_tags,
     )
     print(summary)
 
