@@ -1,0 +1,1057 @@
+{
+  "workflow": "meep_mmi_2x2",
+  "solver": "meep_fdtd",
+  "solver_version": "meep-1.36.0",
+  "parameters": {
+    "mmi_length_um": 15.48849549017977,
+    "mmi_width_um": 4.0,
+    "wg_width_nm": 500.0,
+    "input_offset_um": 0.6923568839415908,
+    "output_offset_um": 0.8560036690847016,
+    "port_length_um": 3.5,
+    "wavelength_min_um": 1.5,
+    "wavelength_max_um": 1.6,
+    "num_wavelengths": 21,
+    "core_index": 2.85,
+    "cladding_index": 1.444,
+    "resolution": 20,
+    "pml_um": 1.0,
+    "compute_transmission_matrix": true
+  },
+  "port_convention": {
+    "input_1": {
+      "position": "upper-left",
+      "y_um": 0.6923568839415908
+    },
+    "input_2": {
+      "position": "lower-left",
+      "y_um": -0.6923568839415908
+    },
+    "output_3": {
+      "position": "upper-right",
+      "y_um": 0.8560036690847016
+    },
+    "output_4": {
+      "position": "lower-right",
+      "y_um": -0.8560036690847016
+    },
+    "bar_cross_mapping": {
+      "input_1": {
+        "bar": "output_3 (T31)",
+        "cross": "output_4 (T41)"
+      },
+      "input_2": {
+        "bar": "output_4 (T42)",
+        "cross": "output_3 (T32)"
+      }
+    }
+  },
+  "wavelengths_um": [
+    1.5,
+    1.5047,
+    1.50943,
+    1.5142,
+    1.51899,
+    1.52381,
+    1.52866,
+    1.53355,
+    1.53846,
+    1.54341,
+    1.54839,
+    1.5534,
+    1.55844,
+    1.56352,
+    1.56863,
+    1.57377,
+    1.57895,
+    1.58416,
+    1.5894,
+    1.59468,
+    1.6
+  ],
+  "spectra": {
+    "wavelengths_um": [
+      1.5,
+      1.5047,
+      1.50943,
+      1.5142,
+      1.51899,
+      1.52381,
+      1.52866,
+      1.53355,
+      1.53846,
+      1.54341,
+      1.54839,
+      1.5534,
+      1.55844,
+      1.56352,
+      1.56863,
+      1.57377,
+      1.57895,
+      1.58416,
+      1.5894,
+      1.59468,
+      1.6
+    ],
+    "T31": [
+      0.35369,
+      0.26143,
+      0.23022,
+      0.23863,
+      0.25295,
+      0.27656,
+      0.26908,
+      0.22594,
+      0.21312,
+      0.24514,
+      0.27043,
+      0.24419,
+      0.20155,
+      0.21129,
+      0.24197,
+      0.28387,
+      0.21357,
+      0.23668,
+      0.24462,
+      0.27503,
+      0.31664
+    ],
+    "T41": [
+      0.12476,
+      0.10154,
+      0.15344,
+      0.20037,
+      0.21712,
+      0.14714,
+      0.16679,
+      0.23686,
+      0.21458,
+      0.20001,
+      0.19319,
+      0.15953,
+      0.24185,
+      0.26391,
+      0.22781,
+      0.19757,
+      0.22494,
+      0.2576,
+      0.28347,
+      0.25489,
+      0.22499
+    ],
+    "T32": [
+      0.12476,
+      0.10154,
+      0.15344,
+      0.20037,
+      0.21712,
+      0.14714,
+      0.16679,
+      0.23686,
+      0.21458,
+      0.20001,
+      0.19319,
+      0.15953,
+      0.24185,
+      0.26391,
+      0.22781,
+      0.19757,
+      0.22494,
+      0.2576,
+      0.28347,
+      0.25489,
+      0.22499
+    ],
+    "T42": [
+      0.35369,
+      0.26143,
+      0.23022,
+      0.23863,
+      0.25295,
+      0.27656,
+      0.26908,
+      0.22594,
+      0.21312,
+      0.24514,
+      0.27043,
+      0.24419,
+      0.20155,
+      0.21129,
+      0.24197,
+      0.28387,
+      0.21357,
+      0.23668,
+      0.24462,
+      0.27503,
+      0.31664
+    ],
+    "R11": [
+      0.052061473774862324,
+      0.04378270951619036,
+      0.02162090166937397,
+      0.015543214165643197,
+      0.026360036462439916,
+      0.03390738200543108,
+      0.029487620302972153,
+      0.022353672845889204,
+      0.015876838608467475,
+      0.0205288048492041,
+      0.033511448045540015,
+      0.028352352713940245,
+      0.016721533268863664,
+      0.008717077767475498,
+      0.013735635467369788,
+      0.012456150771805228,
+      0.013588897866061479,
+      0.019564965710929326,
+      0.012187185774438787,
+      0.009575495192355031,
+      0.027410427293354186
+    ],
+    "R22": [
+      0.052061473683316734,
+      0.04378270947351788,
+      0.021620901640148814,
+      0.015543214162720607,
+      0.026360036461114733,
+      0.0339073819926064,
+      0.029487620320920862,
+      0.022353672859154516,
+      0.01587683860315199,
+      0.020528804872079573,
+      0.03351144805997678,
+      0.0283523527643886,
+      0.0167215332893842,
+      0.0087170777822447,
+      0.01373563547419254,
+      0.012456150793002259,
+      0.013588897879464282,
+      0.01956496570568553,
+      0.012187185789141687,
+      0.009575495222003275,
+      0.027410427345026557
+    ],
+    "total_input_1": [
+      0.47845,
+      0.36297,
+      0.38366,
+      0.439,
+      0.47007,
+      0.4237,
+      0.43587,
+      0.4628,
+      0.4277,
+      0.44515,
+      0.46362,
+      0.40372,
+      0.4434,
+      0.47521,
+      0.46978,
+      0.48144,
+      0.43851,
+      0.49428,
+      0.52809,
+      0.52992,
+      0.54164
+    ],
+    "total_input_2": [
+      0.47845,
+      0.36297,
+      0.38366,
+      0.439,
+      0.47007,
+      0.4237,
+      0.43587,
+      0.4628,
+      0.4277,
+      0.44515,
+      0.46362,
+      0.40372,
+      0.4434,
+      0.47521,
+      0.46978,
+      0.48144,
+      0.43851,
+      0.49428,
+      0.52809,
+      0.52992,
+      0.54164
+    ]
+  },
+  "metrics_center": {
+    "center_wavelength_um": 1.54839,
+    "input_1": {
+      "bar_port": "output_3",
+      "cross_port": "output_4",
+      "bar_transmission": 0.27043,
+      "cross_transmission": 0.19319,
+      "total_transmission": 0.46362,
+      "excess_loss_db": 3.3384,
+      "splitting_imbalance_db": 1.4607,
+      "bar_to_cross_ratio_db": 1.4607,
+      "phase_diff_cross_minus_bar_rad": 2.728368,
+      "phase_diff_cross_minus_bar_deg": 156.324
+    },
+    "input_2": {
+      "bar_port": "output_4",
+      "cross_port": "output_3",
+      "bar_transmission": 0.27043,
+      "cross_transmission": 0.19319,
+      "total_transmission": 0.46362,
+      "excess_loss_db": 3.3384,
+      "splitting_imbalance_db": 1.4607,
+      "bar_to_cross_ratio_db": 1.4607,
+      "phase_diff_cross_minus_bar_rad": 2.728368,
+      "phase_diff_cross_minus_bar_deg": 156.324
+    }
+  },
+  "transmission_matrix_2x2": {
+    "matrix_scope": "2x2_forward_transmission_only_not_full_4port_s_matrix",
+    "ordering": "S[out, in] = [[S31, S32], [S41, S42]]",
+    "reference_plane_x_um": 10.4442,
+    "source_plane_x_um": -10.6442,
+    "normalization": "Each column is normalized by the complex forward fundamental-mode (Ez, ODD_Z) eigenmode coefficient of a dedicated straight-waveguide reference simulation at the same x = reference_plane_x_um plane.",
+    "note": "This block contains ONLY the 2x2 forward transmission coefficients [[S31, S32], [S41, S42]] for the fundamental Ez mode (band 1), NOT the full 4-port S-matrix (reflections S11/S22/S33/S44 and input-port coupling S21/S12 are omitted). Note that |Sij|^2 measures fundamental-mode power only and may be lower than total Poynting flux Tij if higher-order modes or stray fields cross the monitor.",
+    "center_wavelength_um": 1.54839,
+    "center_matrix": [
+      [
+        {
+          "real": 0.288267,
+          "imag": 0.306815,
+          "magnitude": 0.420991,
+          "power": 0.177233,
+          "phase_rad": 0.816556,
+          "phase_deg": 46.785
+        },
+        {
+          "real": -0.270219,
+          "imag": -0.11531,
+          "magnitude": 0.293794,
+          "power": 0.086315,
+          "phase_rad": -2.738261,
+          "phase_deg": -156.891
+        }
+      ],
+      [
+        {
+          "real": -0.270219,
+          "imag": -0.11531,
+          "magnitude": 0.293794,
+          "power": 0.086315,
+          "phase_rad": -2.738261,
+          "phase_deg": -156.891
+        },
+        {
+          "real": 0.288267,
+          "imag": 0.306815,
+          "magnitude": 0.420991,
+          "power": 0.177233,
+          "phase_rad": 0.816557,
+          "phase_deg": 46.785
+        }
+      ]
+    ],
+    "spectra": {
+      "S31": [
+        {
+          "real": 0.295168,
+          "imag": 0.30971,
+          "magnitude": 0.427837,
+          "power": 0.183045,
+          "phase_rad": 0.809435,
+          "phase_deg": 46.377
+        },
+        {
+          "real": 0.341347,
+          "imag": 0.286223,
+          "magnitude": 0.445468,
+          "power": 0.198441,
+          "phase_rad": 0.697786,
+          "phase_deg": 39.98
+        },
+        {
+          "real": 0.296694,
+          "imag": 0.251094,
+          "magnitude": 0.388685,
+          "power": 0.151076,
+          "phase_rad": 0.702346,
+          "phase_deg": 40.241
+        },
+        {
+          "real": 0.271462,
+          "imag": 0.268086,
+          "magnitude": 0.381526,
+          "power": 0.145562,
+          "phase_rad": 0.779141,
+          "phase_deg": 44.641
+        },
+        {
+          "real": 0.251182,
+          "imag": 0.303955,
+          "magnitude": 0.39431,
+          "power": 0.155481,
+          "phase_rad": 0.880177,
+          "phase_deg": 50.43
+        },
+        {
+          "real": 0.318725,
+          "imag": 0.310356,
+          "magnitude": 0.444866,
+          "power": 0.197906,
+          "phase_rad": 0.772095,
+          "phase_deg": 44.238
+        },
+        {
+          "real": 0.313596,
+          "imag": 0.281793,
+          "magnitude": 0.421604,
+          "power": 0.17775,
+          "phase_rad": 0.732033,
+          "phase_deg": 41.942
+        },
+        {
+          "real": 0.299004,
+          "imag": 0.257574,
+          "magnitude": 0.394649,
+          "power": 0.155748,
+          "phase_rad": 0.711098,
+          "phase_deg": 40.743
+        },
+        {
+          "real": 0.250765,
+          "imag": 0.263968,
+          "magnitude": 0.364091,
+          "power": 0.132562,
+          "phase_rad": 0.811041,
+          "phase_deg": 46.469
+        },
+        {
+          "real": 0.257157,
+          "imag": 0.308149,
+          "magnitude": 0.401355,
+          "power": 0.161086,
+          "phase_rad": 0.875358,
+          "phase_deg": 50.154
+        },
+        {
+          "real": 0.288267,
+          "imag": 0.306815,
+          "magnitude": 0.420991,
+          "power": 0.177233,
+          "phase_rad": 0.816556,
+          "phase_deg": 46.785
+        },
+        {
+          "real": 0.3057,
+          "imag": 0.264695,
+          "magnitude": 0.404371,
+          "power": 0.163516,
+          "phase_rad": 0.713632,
+          "phase_deg": 40.888
+        },
+        {
+          "real": 0.264698,
+          "imag": 0.251233,
+          "magnitude": 0.364943,
+          "power": 0.133183,
+          "phase_rad": 0.759305,
+          "phase_deg": 43.505
+        },
+        {
+          "real": 0.238118,
+          "imag": 0.265603,
+          "magnitude": 0.356714,
+          "power": 0.127245,
+          "phase_rad": 0.839908,
+          "phase_deg": 48.123
+        },
+        {
+          "real": 0.243938,
+          "imag": 0.296235,
+          "magnitude": 0.383746,
+          "power": 0.147261,
+          "phase_rad": 0.881914,
+          "phase_deg": 50.53
+        },
+        {
+          "real": 0.25217,
+          "imag": 0.28379,
+          "magnitude": 0.37964,
+          "power": 0.144127,
+          "phase_rad": 0.844326,
+          "phase_deg": 48.376
+        },
+        {
+          "real": 0.227959,
+          "imag": 0.281706,
+          "magnitude": 0.362386,
+          "power": 0.131323,
+          "phase_rad": 0.890465,
+          "phase_deg": 51.02
+        },
+        {
+          "real": 0.279287,
+          "imag": 0.259716,
+          "magnitude": 0.381383,
+          "power": 0.145453,
+          "phase_rad": 0.749104,
+          "phase_deg": 42.921
+        },
+        {
+          "real": 0.212725,
+          "imag": 0.24991,
+          "magnitude": 0.328187,
+          "power": 0.107707,
+          "phase_rad": 0.8656,
+          "phase_deg": 49.595
+        },
+        {
+          "real": 0.189674,
+          "imag": 0.293635,
+          "magnitude": 0.349568,
+          "power": 0.122198,
+          "phase_rad": 0.997273,
+          "phase_deg": 57.14
+        },
+        {
+          "real": 0.162165,
+          "imag": 0.333568,
+          "magnitude": 0.370898,
+          "power": 0.137565,
+          "phase_rad": 1.118288,
+          "phase_deg": 64.073
+        }
+      ],
+      "S32": [
+        {
+          "real": -0.217237,
+          "imag": -0.107808,
+          "magnitude": 0.242517,
+          "power": 0.058815,
+          "phase_rad": -2.680935,
+          "phase_deg": -153.606
+        },
+        {
+          "real": -0.184655,
+          "imag": -0.077359,
+          "magnitude": 0.200205,
+          "power": 0.040082,
+          "phase_rad": -2.744868,
+          "phase_deg": -157.269
+        },
+        {
+          "real": -0.179406,
+          "imag": -0.117875,
+          "magnitude": 0.214665,
+          "power": 0.046081,
+          "phase_rad": -2.560291,
+          "phase_deg": -146.694
+        },
+        {
+          "real": -0.21516,
+          "imag": -0.144106,
+          "magnitude": 0.25896,
+          "power": 0.06706,
+          "phase_rad": -2.55145,
+          "phase_deg": -146.187
+        },
+        {
+          "real": -0.258276,
+          "imag": -0.124653,
+          "magnitude": 0.286784,
+          "power": 0.082245,
+          "phase_rad": -2.691935,
+          "phase_deg": -154.236
+        },
+        {
+          "real": -0.216205,
+          "imag": -0.116296,
+          "magnitude": 0.245498,
+          "power": 0.060269,
+          "phase_rad": -2.64809,
+          "phase_deg": -151.724
+        },
+        {
+          "real": -0.225482,
+          "imag": -0.129371,
+          "magnitude": 0.25996,
+          "power": 0.067579,
+          "phase_rad": -2.620696,
+          "phase_deg": -150.155
+        },
+        {
+          "real": -0.241474,
+          "imag": -0.140182,
+          "magnitude": 0.279214,
+          "power": 0.077961,
+          "phase_rad": -2.615616,
+          "phase_deg": -149.864
+        },
+        {
+          "real": -0.265488,
+          "imag": -0.130028,
+          "magnitude": 0.29562,
+          "power": 0.087391,
+          "phase_rad": -2.686161,
+          "phase_deg": -153.906
+        },
+        {
+          "real": -0.257869,
+          "imag": -0.136779,
+          "magnitude": 0.291899,
+          "power": 0.085205,
+          "phase_rad": -2.653907,
+          "phase_deg": -152.058
+        },
+        {
+          "real": -0.270219,
+          "imag": -0.11531,
+          "magnitude": 0.293794,
+          "power": 0.086315,
+          "phase_rad": -2.738261,
+          "phase_deg": -156.891
+        },
+        {
+          "real": -0.257153,
+          "imag": -0.140208,
+          "magnitude": 0.292892,
+          "power": 0.085786,
+          "phase_rad": -2.642416,
+          "phase_deg": -151.399
+        },
+        {
+          "real": -0.292612,
+          "imag": -0.134686,
+          "magnitude": 0.322122,
+          "power": 0.103762,
+          "phase_rad": -2.710216,
+          "phase_deg": -155.284
+        },
+        {
+          "real": -0.311416,
+          "imag": -0.143841,
+          "magnitude": 0.343031,
+          "power": 0.11767,
+          "phase_rad": -2.708891,
+          "phase_deg": -155.208
+        },
+        {
+          "real": -0.301804,
+          "imag": -0.10593,
+          "magnitude": 0.319854,
+          "power": 0.102307,
+          "phase_rad": -2.804037,
+          "phase_deg": -160.659
+        },
+        {
+          "real": -0.304756,
+          "imag": -0.112329,
+          "magnitude": 0.324798,
+          "power": 0.105494,
+          "phase_rad": -2.788457,
+          "phase_deg": -159.767
+        },
+        {
+          "real": -0.31793,
+          "imag": -0.114889,
+          "magnitude": 0.338052,
+          "power": 0.114279,
+          "phase_rad": -2.794828,
+          "phase_deg": -160.132
+        },
+        {
+          "real": -0.306302,
+          "imag": -0.14227,
+          "magnitude": 0.337731,
+          "power": 0.114062,
+          "phase_rad": -2.706766,
+          "phase_deg": -155.086
+        },
+        {
+          "real": -0.362068,
+          "imag": -0.105802,
+          "magnitude": 0.37721,
+          "power": 0.142287,
+          "phase_rad": -2.857291,
+          "phase_deg": -163.711
+        },
+        {
+          "real": -0.361151,
+          "imag": -0.074355,
+          "magnitude": 0.368726,
+          "power": 0.135959,
+          "phase_rad": -2.938547,
+          "phase_deg": -168.366
+        },
+        {
+          "real": -0.37295,
+          "imag": -0.036546,
+          "magnitude": 0.374736,
+          "power": 0.140427,
+          "phase_rad": -3.043913,
+          "phase_deg": -174.403
+        }
+      ],
+      "S41": [
+        {
+          "real": -0.217237,
+          "imag": -0.107808,
+          "magnitude": 0.242517,
+          "power": 0.058815,
+          "phase_rad": -2.680935,
+          "phase_deg": -153.606
+        },
+        {
+          "real": -0.184655,
+          "imag": -0.077359,
+          "magnitude": 0.200205,
+          "power": 0.040082,
+          "phase_rad": -2.744868,
+          "phase_deg": -157.269
+        },
+        {
+          "real": -0.179406,
+          "imag": -0.117875,
+          "magnitude": 0.214665,
+          "power": 0.046081,
+          "phase_rad": -2.560291,
+          "phase_deg": -146.694
+        },
+        {
+          "real": -0.21516,
+          "imag": -0.144106,
+          "magnitude": 0.25896,
+          "power": 0.06706,
+          "phase_rad": -2.55145,
+          "phase_deg": -146.187
+        },
+        {
+          "real": -0.258276,
+          "imag": -0.124653,
+          "magnitude": 0.286784,
+          "power": 0.082245,
+          "phase_rad": -2.691935,
+          "phase_deg": -154.236
+        },
+        {
+          "real": -0.216205,
+          "imag": -0.116296,
+          "magnitude": 0.245498,
+          "power": 0.060269,
+          "phase_rad": -2.64809,
+          "phase_deg": -151.724
+        },
+        {
+          "real": -0.225482,
+          "imag": -0.129371,
+          "magnitude": 0.25996,
+          "power": 0.067579,
+          "phase_rad": -2.620695,
+          "phase_deg": -150.155
+        },
+        {
+          "real": -0.241474,
+          "imag": -0.140182,
+          "magnitude": 0.279214,
+          "power": 0.077961,
+          "phase_rad": -2.615616,
+          "phase_deg": -149.864
+        },
+        {
+          "real": -0.265488,
+          "imag": -0.130028,
+          "magnitude": 0.29562,
+          "power": 0.087391,
+          "phase_rad": -2.686161,
+          "phase_deg": -153.906
+        },
+        {
+          "real": -0.257869,
+          "imag": -0.136779,
+          "magnitude": 0.291899,
+          "power": 0.085205,
+          "phase_rad": -2.653907,
+          "phase_deg": -152.058
+        },
+        {
+          "real": -0.270219,
+          "imag": -0.11531,
+          "magnitude": 0.293794,
+          "power": 0.086315,
+          "phase_rad": -2.738261,
+          "phase_deg": -156.891
+        },
+        {
+          "real": -0.257153,
+          "imag": -0.140208,
+          "magnitude": 0.292892,
+          "power": 0.085786,
+          "phase_rad": -2.642416,
+          "phase_deg": -151.399
+        },
+        {
+          "real": -0.292612,
+          "imag": -0.134686,
+          "magnitude": 0.322122,
+          "power": 0.103762,
+          "phase_rad": -2.710216,
+          "phase_deg": -155.284
+        },
+        {
+          "real": -0.311416,
+          "imag": -0.143841,
+          "magnitude": 0.343031,
+          "power": 0.11767,
+          "phase_rad": -2.708891,
+          "phase_deg": -155.208
+        },
+        {
+          "real": -0.301804,
+          "imag": -0.10593,
+          "magnitude": 0.319854,
+          "power": 0.102307,
+          "phase_rad": -2.804037,
+          "phase_deg": -160.659
+        },
+        {
+          "real": -0.304756,
+          "imag": -0.112329,
+          "magnitude": 0.324798,
+          "power": 0.105494,
+          "phase_rad": -2.788457,
+          "phase_deg": -159.767
+        },
+        {
+          "real": -0.31793,
+          "imag": -0.114889,
+          "magnitude": 0.338052,
+          "power": 0.114279,
+          "phase_rad": -2.794828,
+          "phase_deg": -160.132
+        },
+        {
+          "real": -0.306302,
+          "imag": -0.14227,
+          "magnitude": 0.337731,
+          "power": 0.114062,
+          "phase_rad": -2.706766,
+          "phase_deg": -155.086
+        },
+        {
+          "real": -0.362068,
+          "imag": -0.105802,
+          "magnitude": 0.37721,
+          "power": 0.142287,
+          "phase_rad": -2.857291,
+          "phase_deg": -163.711
+        },
+        {
+          "real": -0.361151,
+          "imag": -0.074355,
+          "magnitude": 0.368726,
+          "power": 0.135959,
+          "phase_rad": -2.938547,
+          "phase_deg": -168.366
+        },
+        {
+          "real": -0.37295,
+          "imag": -0.036546,
+          "magnitude": 0.374736,
+          "power": 0.140427,
+          "phase_rad": -3.043913,
+          "phase_deg": -174.403
+        }
+      ],
+      "S42": [
+        {
+          "real": 0.295168,
+          "imag": 0.30971,
+          "magnitude": 0.427837,
+          "power": 0.183045,
+          "phase_rad": 0.809435,
+          "phase_deg": 46.377
+        },
+        {
+          "real": 0.341347,
+          "imag": 0.286223,
+          "magnitude": 0.445468,
+          "power": 0.198441,
+          "phase_rad": 0.697786,
+          "phase_deg": 39.98
+        },
+        {
+          "real": 0.296694,
+          "imag": 0.251094,
+          "magnitude": 0.388685,
+          "power": 0.151076,
+          "phase_rad": 0.702346,
+          "phase_deg": 40.241
+        },
+        {
+          "real": 0.271462,
+          "imag": 0.268086,
+          "magnitude": 0.381526,
+          "power": 0.145562,
+          "phase_rad": 0.779141,
+          "phase_deg": 44.641
+        },
+        {
+          "real": 0.251182,
+          "imag": 0.303955,
+          "magnitude": 0.39431,
+          "power": 0.155481,
+          "phase_rad": 0.880177,
+          "phase_deg": 50.43
+        },
+        {
+          "real": 0.318725,
+          "imag": 0.310356,
+          "magnitude": 0.444866,
+          "power": 0.197906,
+          "phase_rad": 0.772095,
+          "phase_deg": 44.238
+        },
+        {
+          "real": 0.313596,
+          "imag": 0.281793,
+          "magnitude": 0.421604,
+          "power": 0.17775,
+          "phase_rad": 0.732033,
+          "phase_deg": 41.942
+        },
+        {
+          "real": 0.299004,
+          "imag": 0.257574,
+          "magnitude": 0.394649,
+          "power": 0.155748,
+          "phase_rad": 0.711098,
+          "phase_deg": 40.743
+        },
+        {
+          "real": 0.250765,
+          "imag": 0.263968,
+          "magnitude": 0.364091,
+          "power": 0.132562,
+          "phase_rad": 0.811041,
+          "phase_deg": 46.469
+        },
+        {
+          "real": 0.257157,
+          "imag": 0.308149,
+          "magnitude": 0.401355,
+          "power": 0.161086,
+          "phase_rad": 0.875358,
+          "phase_deg": 50.154
+        },
+        {
+          "real": 0.288267,
+          "imag": 0.306815,
+          "magnitude": 0.420991,
+          "power": 0.177233,
+          "phase_rad": 0.816557,
+          "phase_deg": 46.785
+        },
+        {
+          "real": 0.3057,
+          "imag": 0.264695,
+          "magnitude": 0.404371,
+          "power": 0.163516,
+          "phase_rad": 0.713632,
+          "phase_deg": 40.888
+        },
+        {
+          "real": 0.264698,
+          "imag": 0.251233,
+          "magnitude": 0.364943,
+          "power": 0.133183,
+          "phase_rad": 0.759305,
+          "phase_deg": 43.505
+        },
+        {
+          "real": 0.238118,
+          "imag": 0.265603,
+          "magnitude": 0.356714,
+          "power": 0.127245,
+          "phase_rad": 0.839908,
+          "phase_deg": 48.123
+        },
+        {
+          "real": 0.243938,
+          "imag": 0.296235,
+          "magnitude": 0.383746,
+          "power": 0.147261,
+          "phase_rad": 0.881914,
+          "phase_deg": 50.53
+        },
+        {
+          "real": 0.252171,
+          "imag": 0.28379,
+          "magnitude": 0.37964,
+          "power": 0.144127,
+          "phase_rad": 0.844326,
+          "phase_deg": 48.376
+        },
+        {
+          "real": 0.227959,
+          "imag": 0.281706,
+          "magnitude": 0.362386,
+          "power": 0.131323,
+          "phase_rad": 0.890465,
+          "phase_deg": 51.02
+        },
+        {
+          "real": 0.279287,
+          "imag": 0.259716,
+          "magnitude": 0.381383,
+          "power": 0.145453,
+          "phase_rad": 0.749104,
+          "phase_deg": 42.921
+        },
+        {
+          "real": 0.212726,
+          "imag": 0.24991,
+          "magnitude": 0.328187,
+          "power": 0.107707,
+          "phase_rad": 0.8656,
+          "phase_deg": 49.595
+        },
+        {
+          "real": 0.189674,
+          "imag": 0.293635,
+          "magnitude": 0.349568,
+          "power": 0.122198,
+          "phase_rad": 0.997273,
+          "phase_deg": 57.14
+        },
+        {
+          "real": 0.162165,
+          "imag": 0.333568,
+          "magnitude": 0.370898,
+          "power": 0.137565,
+          "phase_rad": 1.118288,
+          "phase_deg": 64.073
+        }
+      ]
+    }
+  },
+  "solver_metadata": {
+    "solver": "meep_fdtd",
+    "solver_version": "meep-1.36.0",
+    "model_dimension": "2D_FDTD_effective_index",
+    "polarization": "2D_Ez_ODD_Z",
+    "y_symmetry_applied": false,
+    "independent_excitations": [
+      "input_1",
+      "input_2"
+    ],
+    "dft_time_after_sources": 400,
+    "reflection_measurement": "incident-field-subtracted input flux; same-port window, not total left-going power",
+    "reflection_plane_x_um": -9.844247745089884,
+    "reference_normalization": "independent_straight_waveguide_reference_per_input",
+    "monitor_widths_um": {
+      "input_source_and_ref_sy_um": 1.2,
+      "output_port_sy_um": 1.2
+    },
+    "limitations": "2D FDTD effective-index approximation only; does not capture full 3D vertical confinement, sidewall roughness, or fabrication tolerances. Do not claim design sign-off without resolution/PML convergence checks and 3D cross-verification."
+  }
+}

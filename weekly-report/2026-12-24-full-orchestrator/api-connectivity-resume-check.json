@@ -1,0 +1,14 @@
+{
+  "thinking_configuration": "unchanged",
+  "tailscale_backend": "Running",
+  "peer_online": true,
+  "tailscale_ping_ms": 8,
+  "https_port": 443,
+  "https_connected": false,
+  "https_connect_timeout_seconds": 5,
+  "curl_exit_code": 28,
+  "metadata_error": "httpx.ConnectTimeout",
+  "intake_result": "live-intake-verification/result.json",
+  "solver_submitted": false,
+  "interpretation": "Peer reachable at Tailscale layer; HTTPS TCP connection failed before inference. Check Serve/proxy/listener/firewall/ACL on host."
+}

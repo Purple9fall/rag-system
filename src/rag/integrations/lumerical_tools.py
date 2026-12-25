@@ -1,4 +1,4 @@
-"""High-level solver helpers and LlamaIndex FunctionTools for rag-system."""
+"""High-level remote solver helpers for rag-system."""
 
 from __future__ import annotations
 
@@ -12,6 +12,8 @@ from rag.integrations.lumerical_client import RemoteEDAClient
 def build_eda_client(settings: Settings | None = None) -> RemoteEDAClient:
     """Create a RemoteEDAClient from rag-system .env configuration."""
     s = settings or load_settings()
+    if getattr(s, "eda_target", "pc") == "off":
+        raise RuntimeError("Solver đang tắt. Chọn local hoặc pc bằng scripts/solver.py.")
     if not s.eda_server_url:
         raise RuntimeError(
             "Thiếu EDA_SERVER_URL trong .env (ví dụ: EDA_SERVER_URL=http://100.x.y.z:8000)."
@@ -158,26 +160,3 @@ def run_lumerical_template_script(
             poll_interval=s.eda_job_poll_interval,
             timeout=s.eda_job_wait_timeout,
         )
-
-
-def build_rag_and_eda_tools(funnel, settings: Settings | None = None) -> list[Any]:
-    """Expose RAG retrieval and remote MIT Meep/MPB as LlamaIndex tools."""
-    from llama_index.core.tools import FunctionTool
-    from rag.integrations.meep_tools import build_meep_llamaindex_tools
-
-    s = settings or load_settings()
-
-    def search_photonics_knowledge(query: str, top_k: int = 5) -> str:
-        """Tra cứu tài liệu quang tử (PIC, MMI, waveguide, Ansys Lumerical) từ kho RAG."""
-        res = funnel.search(query, final_top_k=top_k)
-        if not res.candidates:
-            return "Không tìm thấy tài liệu phù hợp trong kho tri thức."
-        return "\n\n".join(
-            f"[{i}] ({c.file_name})\n{c.text}"
-            for i, c in enumerate(res.candidates, start=1)
-        )
-
-    return [
-        FunctionTool.from_defaults(fn=search_photonics_knowledge),
-        *build_meep_llamaindex_tools(s),
-    ]

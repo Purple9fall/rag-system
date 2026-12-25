@@ -1,0 +1,9 @@
+{
+  "status": "failed",
+  "test_harness": true,
+  "backend": "synthetic",
+  "error": "Trích xuất thất bại (ValidationError): 6 validation errors for Extraction\nquestions.0\n  Input should be a valid string [type=string_type, input_value={'field': 'wavelength_spa...m for this MMI design?'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/string_type\nquestions.1\n  Input should be a valid string [type=string_type, input_value={'field': 'max_imbalance_...sible imbalance in dB?'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/string_type\nquestions.2\n  Input should be a valid string [type=string_type, input_value={'field': 'max_insertion_... insertion loss in dB?'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/string_type\nquestions.3\n  Input should be a valid string [type=string_type, input_value={'field': 'min_return_los...red return loss in dB?'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/string_type\nquestions.4\n  Input should be a valid string [type=string_type, input_value={'field': 'max_phase_erro...hase error in degrees?'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/string_type\nquestions.5\n  Input should be a valid string [type=string_type, input_value={'field': 'min_bandwidth_...uired bandwidth in nm?'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/string_type.  Chưa xác nhận/chưa gửi solver.",
+  "response_chars": 1346,
+  "thinking_tag_seen": false,
+  "elapsed_seconds": 57.87931625000783
+}

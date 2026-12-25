@@ -1,0 +1,16 @@
+{
+  "test_context": {
+    "device_type": "mmi_2x2",
+    "split_ratio": "50:50",
+    "center_wavelength_um": 1.55
+  },
+  "elapsed_s": 64.29495604199474,
+  "pending": {
+    "proposals": {},
+    "evidence": [],
+    "notes": [
+      "Không đề xuất được từ RAG: The read operation timed out"
+    ],
+    "rejected": []
+  }
+}
