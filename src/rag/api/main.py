@@ -1,21 +1,21 @@
 from __future__ import annotations
-
 from datetime import datetime
 from functools import lru_cache
 
 from typing import Any, Literal
 from ..integrations.lumerical_tools import build_eda_client
-
-from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
 from ..config import load_settings
 from ..factory import build_funnel
 from ..generation.answer import build_llm, generate_answer
 from ..models import SearchFilters
-
+import json
+from fastapi import FastAPI, HTTPException, UploadFile, File, Form
+from ..wafer.api import router as wafer_router, get_service
+from ..wafer.preprocessing.images import decode_image
 app = FastAPI(title="RAG API", version="0.1.0")
-
+app.include_router(wafer_router, prefix="/api")
 
 class FiltersIn(BaseModel):
     file_types: list[str] | None = None
@@ -132,3 +132,107 @@ def eda_job_status(job_id: str) -> dict:
             return client.get_job(job_id)
     except RuntimeError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+@app.post("/api/wafer/ask")
+async def wafer_ask(
+    file: UploadFile = File(...),
+    question: str = Form(...),
+    top_k: int | None = Form(default=None),
+):
+    """
+    Analyze wafer image, retrieve related technical documents,
+    and generate an answer grounded in both sources.
+    """
+    try:
+        # 1. Decode uploaded image
+        image_data = await file.read()
+        image = decode_image(image_data)
+
+        # 2. Run wafer inference
+        prediction = get_service().predict(
+            image,
+            file.filename or "uploaded-image",
+        )
+
+        # 3. Build structured wafer context
+        # Build complete wafer inference context
+        prediction_context = {
+            "image_id": prediction["image_id"],
+            "status": prediction["status"],
+            "image_anomaly_score": prediction["image_anomaly_score"],
+            "regions": prediction["regions"],
+            "message": prediction["message"],
+        }
+
+        extra_context = json.dumps(
+            prediction_context,
+            ensure_ascii=False,
+            indent=2,
+        )
+
+# Debug: verify inference context before sending to LLM
+        print("\n===== WAFER CONTEXT SENT TO LLM =====")
+        print(extra_context)
+        print("=====================================\n")
+
+        # 4. Add detected defect labels to retrieval query
+        defect_types = sorted({
+            region["defect_type"]
+            for region in prediction["regions"]
+            if region["defect_type"] != "unknown"
+        })
+
+        retrieval_query = question
+
+        if defect_types:
+            retrieval_query += (
+                "\nWafer defect classification codes: "
+                + ", ".join(defect_types)
+            )
+
+        # 5. Retrieve relevant technical documents
+        retrieval_result = _funnel().search(
+            retrieval_query,
+            final_top_k=top_k,
+        )
+
+        # 6. Generate answer using documents + wafer result
+        answer = generate_answer(
+            _llm(),
+            question,
+            retrieval_result.candidates,
+            extra_context=extra_context,
+        )
+
+        # 7. Return combined result
+        return {
+            "prediction": prediction,
+            "answer": answer,
+            "stats": {
+                "candidate_docs": retrieval_result.stats.candidate_docs,
+                "hybrid_hits": retrieval_result.stats.hybrid_hits,
+                "returned": retrieval_result.stats.returned,
+                "reranked": retrieval_result.stats.reranked,
+                "timings_ms": {
+                    k: round(v, 1)
+                    for k, v in retrieval_result.stats.timings_ms.items()
+                },
+            },
+            "sources": [
+                {
+                    "chunk_id": c.chunk_id,
+                    "doc_id": c.doc_id,
+                    "file_name": c.file_name,
+                    "text": c.text,
+                    "hybrid_score": c.hybrid_score,
+                    "rerank_score": c.rerank_score,
+                }
+                for c in retrieval_result.candidates
+            ],
+        }
+
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc

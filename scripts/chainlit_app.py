@@ -1,6 +1,7 @@
 """Chainlit UI for the LangChain knowledge agent, LangGraph loop and manual Meep."""
 from __future__ import annotations
-
+import os
+import httpx
 import asyncio
 import base64
 import json
@@ -23,7 +24,7 @@ from rag.orchestration.eda.optimizer import OptimizerConfig
 from rag.orchestration.session import DesignSession, RAG, KNOWLEDGE, PLAN, FULL
 from rag.ui.manual_simulation import MANUAL, form_rows, parse_form
 
-
+WAFER = "Phân tích lỗi wafer"
 @lru_cache(maxsize=1)
 def get_funnel():
     from rag.factory import build_funnel
@@ -41,7 +42,8 @@ async def chat_profiles():
             cl.ChatProfile(name=KNOWLEDGE, markdown_description='LangChain agent tìm và đọc tài liệu qua tool.'),
             cl.ChatProfile(name=PLAN, markdown_description='LangGraph tìm kiến thức, ước lượng và kiểm tra ứng viên.'),
             cl.ChatProfile(name=FULL, markdown_description='LangGraph lặp mô phỏng và tối ưu theo CTKT.'),
-            cl.ChatProfile(name=MANUAL, markdown_description='Nhập tham số trực tiếp, chạy Meep và xem kết quả.')]
+            cl.ChatProfile(name=MANUAL, markdown_description='Nhập tham số trực tiếp, chạy Meep và xem kết quả.'),
+            cl.ChatProfile(name=WAFER,markdown_description="Phát hiện, phân loại và giải thích lỗi trên ảnh wafer bằng PatchCore, ResNet50 và RAG.")]
 
 
 def mode():
@@ -73,6 +75,32 @@ async def settings_updated(settings):
 async def on_chat_start():
     cl.user_session.set('operation_lock', asyncio.Lock())
     cl.user_session.set('thread_id', uuid4().hex)
+    if mode() == WAFER:
+        uploaded_files = await cl.AskFileMessage(
+            content=(
+                "**Wafer Defect Analysis**\n\n"
+                "Vui lòng tải lên ảnh wafer để bắt đầu phân tích."
+            ),
+            accept=["image/png", "image/jpeg", "image/bmp"],
+            max_size_mb=20,
+            timeout=300,
+        ).send()
+
+        if not uploaded_files:
+            await cl.Message(content="Chưa nhận được ảnh wafer.").send()
+            return
+
+        uploaded_file = uploaded_files[0]
+        cl.user_session.set("wafer_image_path", uploaded_file.path)
+        cl.user_session.set("wafer_image_name", uploaded_file.name)
+
+        await cl.Message(
+            content=(
+                f"Đã nhận ảnh **{uploaded_file.name}**.\n\n"
+                "Bạn có thể đặt câu hỏi để phân tích ảnh wafer này."
+            )
+        ).send()
+        return
     if mode() == MANUAL:
         element = cl.CustomElement(name='ManualSimulationForm', props={
             'form_id': uuid4().hex, 'rows': form_rows(), 'submitted': False, 'error': ''})
@@ -360,6 +388,122 @@ def knowledge_answer(question):
     return ask(agent, question, cl.user_session.get('thread_id'), toolbox)
 
 
+async def analyze_wafer(image_path: str, question: str):
+    """
+    Send wafer image and question to FastAPI.
+    """
+    api_url = os.getenv(
+        "WAFER_API_URL",
+        "http://127.0.0.1:8001"
+    ).rstrip("/")
+
+    with open(image_path, "rb") as image_file:
+        files = {
+            "file": (
+                Path(image_path).name,
+                image_file,
+                "application/octet-stream",
+            )
+        }
+
+        data = {
+            "question": question,
+        }
+
+        async with httpx.AsyncClient(timeout=180.0) as client:
+            response = await client.post(
+                f"{api_url}/api/wafer/ask",
+                files=files,
+                data=data,
+            )
+
+    try:
+        response.raise_for_status()
+    except httpx.HTTPStatusError as exc:
+        detail = exc.response.text[:2000]
+        raise RuntimeError(
+            f"Wafer API trả về HTTP {exc.response.status_code}: {detail}"
+        ) from exc
+    except httpx.RequestError as exc:
+        raise RuntimeError(
+            f"Không kết nối được Wafer API tại {api_url}: {exc}"
+        ) from exc
+
+    return response.json()
+
+async def present_wafer_result(result):
+    prediction = result["prediction"]
+    regions = prediction.get("regions", [])
+
+    status = prediction.get("status", "unknown")
+    image_score = prediction.get("image_anomaly_score", 0)
+
+    # Prediction summary
+    summary = [
+        "## Wafer Defect Detection",
+        f"**Image:** {prediction.get('image_id')}",
+        f"**Status:** {status}",
+        f"**Image anomaly score:** {image_score:.5f}",
+        f"**Detected regions:** {len(regions)}",
+    ]
+
+    if regions:
+        summary.extend([
+            "",
+            "### Detected Defects",
+            "| Region | Defect type | Anomaly score | Confidence | Bounding box |",
+            "|---|---|---:|---:|---|",
+        ])
+
+        for region in regions:
+            summary.append(
+                f"| {region['region_id']} "
+                f"| {region['defect_type']} "
+                f"| {region['anomaly_score']:.5f} "
+                f"| {region['classification_confidence']:.2%} "
+                f"| {region['bbox']} |"
+            )
+
+    if prediction.get("message"):
+        summary.extend(["", prediction["message"]])
+
+    await cl.Message(content="\n".join(summary)).send()
+
+    # LLM answer
+    await cl.Message(
+        content="## Technical Analysis\n\n" + result["answer"]
+    ).send()
+
+    # Retrieved sources
+    sources = result.get("sources", [])
+
+    if sources:
+        source_text = ["## Retrieved Documents"]
+
+        for index, source in enumerate(sources, 1):
+            source_text.append(
+                f"**[{index}] {source['file_name']}**\n\n"
+                f"{source['text'][:1200]}\n"
+            )
+
+        await cl.Message(
+            content="\n".join(source_text)
+        ).send()
+
+    # Retrieval statistics
+    stats = result.get("stats", {})
+
+    await cl.Message(
+        content=(
+            "### Retrieval Statistics\n"
+            f"- Documents returned: {stats.get('returned')}\n"
+            f"- Hybrid hits: {stats.get('hybrid_hits')}\n"
+            f"- Reranked: {stats.get('reranked')}\n"
+            f"- Retrieval time: "
+            f"{stats.get('timings_ms', {}).get('hybrid', 0):.1f} ms\n"
+        )
+    ).send()
+
 @cl.on_message
 async def on_message(message):
     lock = cl.user_session.get('operation_lock')
@@ -367,6 +511,31 @@ async def on_message(message):
         return
     async with lock:
         try:
+            if mode() == WAFER:
+                image_path = cl.user_session.get("wafer_image_path")
+
+                if not image_path or not Path(image_path).is_file():
+                    await cl.Message(
+                    content="Không tìm thấy ảnh wafer của phiên này. "
+                    "Vui lòng tạo phiên mới và upload ảnh."
+                    ).send()
+                    return
+
+                async with cl.Step(
+                name="PatchCore + ResNet50 + RAG",
+                type="tool"
+                ) as step:
+                    step.output = "Đang phân tích ảnh wafer và truy xuất tài liệu..."
+
+                    result = await analyze_wafer(
+                        image_path,
+                        message.content
+                    )
+
+                    step.output = "Hoàn thành phân tích wafer."
+
+                await present_wafer_result(result)
+                return
             if mode() in (PLAN, FULL):
                 await intake_message(message.content)
             elif mode() == MANUAL:
