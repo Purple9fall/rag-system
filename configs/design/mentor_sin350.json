@@ -1,0 +1,20 @@
+{
+  "name": "mentor_sin350",
+  "substrate": "Si",
+  "box_material": "SiO2",
+  "box_thickness_um": 6.0,
+  "core_material": "SiN",
+  "core_thickness_nm": 350.0,
+  "center_wavelength_um": 1.55,
+  "upper_cladding": null,
+  "polarization": null,
+  "material_source": null,
+  "effective_index": null,
+  "effective_cladding_index": null,
+  "calibration_source": null,
+  "polarization_mapping_source": null,
+  "reduced_polarization": "Ez_ODD_Z",
+  "calibration_geometry": {},
+  "loss_definition": null,
+  "confirmed": false
+}

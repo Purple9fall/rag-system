@@ -13,7 +13,7 @@ from .eda.spec import evaluate_spec
 from .eda.extended_metrics import extended_metrics
 
 
-def plan(params):
+def plan(params, *, extended=False):
     """Three fixed-geometry runs; no solver execution or hidden budget allocation."""
     base = deepcopy(params)
     resolution = int(base.get('resolution', 20))
@@ -21,16 +21,22 @@ def plan(params):
     if resolution >= 60 or pml >= 4:
         raise ValueError('Verification needs room for a finer grid and thicker PML')
     base.update(resolution=resolution, pml_um=pml, compute_transmission_matrix=True)
-    return [dict(name='base', params=base),
+    jobs = [dict(name='base', params=base),
             dict(name='fine', params={**base, 'resolution': min(60, resolution * 2)}),
             dict(name='pml', params={**base, 'pml_um': min(4., pml + .5)})]
+    if extended:
+        base.setdefault('dft_time',400.)
+        jobs += [dict(name='time',params={**base,'dft_time':base['dft_time']*2}),
+                 dict(name='spectral',params={**base,'num_wavelengths':101})]
+        for job in jobs:job['params'].setdefault('dft_time',base['dft_time'])
+    return jobs
 
 
 # Keys persisted by the current Meep engine. Plot toggles are not physics.
 ARTIFACT_PARAMETERS = ('mmi_length_um', 'mmi_width_um', 'wg_width_nm',
     'input_offset_um', 'output_offset_um', 'port_length_um', 'wavelength_min_um',
     'wavelength_max_um', 'num_wavelengths', 'core_index', 'cladding_index',
-    'resolution', 'pml_um', 'compute_transmission_matrix')
+    'resolution', 'pml_um', 'compute_transmission_matrix','dft_time','technology')
 
 
 def validate_provenance(result, params):
@@ -48,7 +54,7 @@ def validate_provenance(result, params):
         if key not in actual:
             raise ValueError('Raw artifact parameter missing: ' + key)
         value, expected = actual[key], params[key]
-        same = value == expected if isinstance(expected, bool) else (
+        same = value == expected if isinstance(expected, (bool,dict)) or expected is None else (
             isinstance(value, (float,int)) and math.isfinite(value)
             and math.isclose(value, expected, rel_tol=1e-9, abs_tol=1e-9))
         if not same:
@@ -88,10 +94,10 @@ def assess(records, spec, *, power_scope='flux', tolerance_db=.05):
         raise ValueError('Convergence tolerance must be finite and positive')
     reasons, evaluations, deltas = [], {}, {}
     rows = {r['name']: r for r in records}
-    if len(rows) != len(records) or set(rows) != {'base', 'fine', 'pml'}:
+    if len(rows) != len(records) or set(rows) not in ({'base', 'fine', 'pml'},{'base','fine','pml','time','spectral'}):
         return dict(status='unverified', verified=False, reasons=['Incomplete or duplicate verification runs'], evaluations={}, deltas={})
     try:
-        expected = {r['name']: r['params'] for r in plan(rows['base']['params'])}
+        expected = {r['name']: r['params'] for r in plan(rows['base']['params'],extended='time' in rows)}
         metrics = {}
         for name, row in rows.items():
             if row['params'] != expected[name]:
@@ -104,6 +110,9 @@ def assess(records, spec, *, power_scope='flux', tolerance_db=.05):
                 raise ValueError('Physical verification requires Meep evidence')
             validate_provenance(result, row['params'])
             metrics[name] = measured_metrics(result, spec, power_scope)
+            spectrum=metrics[name]['spectrum']
+            if any(v < -0.05 for v in spectrum['excess_loss_db']):
+                raise ValueError('Apparent optical gain in passive model')
             evaluations[name] = evaluate_spec(metrics[name], spec)
             if not evaluations[name]['passed']:
                 reasons.append(name + ': requirements failed')
@@ -111,10 +120,14 @@ def assess(records, spec, *, power_scope='flux', tolerance_db=.05):
         wls = base['wavelengths_um']
         if len(wls) < 3 or any(not math.isfinite(w) for w in wls) or any(a >= b for a,b in zip(wls,wls[1:])):
             raise ValueError('Invalid verification wavelength samples')
-        for name in ('fine', 'pml'):
+        for name in (n for n in rows if n != 'base'):
             other = metrics[name]['spectrum']
-            if other['wavelengths_um'] != wls:
+            if name != 'spectral' and other['wavelengths_um'] != wls:
                 raise ValueError('Verification requires matched wavelength samples')
+            if name == 'spectral':
+                # Dense grid requirements checked above; compare at base points by interpolation.
+                import numpy as np
+                other={**other,**{k:np.interp(wls,other['wavelengths_um'],other[k]).tolist() for k in ('excess_loss_db','imbalance_db')}}
             deltas[name] = {}
             for key in ('excess_loss_db', 'imbalance_db'):
                 a, b = base[key], other[key]
@@ -127,6 +140,6 @@ def assess(records, spec, *, power_scope='flux', tolerance_db=.05):
     except (ValueError, KeyError, TypeError, OSError) as exc:
         reasons.append(str(exc))
     return dict(status='verified' if not reasons else 'unverified', verified=not reasons,
-                scope='sampled 2D grid/PML protocol only; temporal and 3D convergence not certified',
+                scope=('sampled reduced-2D grid/PML/time/spectral protocol; full-stack and fabrication unverified' if 'time' in rows else 'legacy sampled 2D grid/PML only; time/full-stack/fabrication unverified'),
                 power_scope=power_scope, tolerance_db=tolerance_db,
                 reasons=reasons, evaluations=evaluations, deltas=deltas)

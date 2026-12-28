@@ -1,0 +1,285 @@
+{
+  "kind": "local artifact adapter replay; no new job or optimization",
+  "native_run": "/Users/dqbach/Downloads/ai-projects/lumerical-automation/artifacts/sin350_fdtd_nonmesh_test_v2",
+  "parameters": {
+    "mmi_width_um": 5.123,
+    "mmi_length_um": 2.345,
+    "stage": "fdtd",
+    "core_thickness_nm": 350,
+    "box_thickness_um": 6.0,
+    "center_wavelength_um": 1.55,
+    "upper_cladding": "silica",
+    "polarization": "TE0",
+    "material_model": "library_frozen_at_center",
+    "wg_width_um": 1.0,
+    "port_offset_fraction": 0.25,
+    "port_length_um": 4.0,
+    "monitor_offset_um": 1.5,
+    "mode_height_um": 3.0,
+    "wavelength_min_um": 1.5,
+    "wavelength_max_um": 1.6,
+    "num_wavelengths": 3,
+    "resolution": 12,
+    "mode_resolution": 32,
+    "pml_um": 1.0,
+    "side_padding_um": 2.0,
+    "upper_padding_um": 2.0,
+    "substrate_depth_um": 2.0,
+    "dft_time": 10.0,
+    "pulse_fwidth": 0.5,
+    "smoke_time": 0.5,
+    "max_grid_cells": 100000000
+  },
+  "local_access_mode": {
+    "band": 1,
+    "neff": 1.6061186168663086,
+    "electric_component_fractions": {
+      "Ex": 0.07331012540086519,
+      "Ey": 0.922817796933404,
+      "Ez": 0.003872077665729258
+    },
+    "core_E2_fraction": 0.4931429661601898,
+    "passes_nominal_TE0_gate": true,
+    "gate": "Ey fraction >0.7, core |E|^2 fraction >0.25, n_clad < neff < n_core; engineering gate",
+    "scope": "local isolated access mode, periodic MPB window; not full-stack leaky-mode verification",
+    "substrate_in_mode_window": false,
+    "mode_resolution": 32,
+    "window_yz_um": [
+      2.3053500000000002,
+      3.0
+    ]
+  },
+  "reference_through": [
+    [
+      0.9951566085698257,
+      0.9969388968597289,
+      1.0008913376720956
+    ],
+    [
+      0.9951566500808238,
+      0.9969389020814703,
+      1.0008912817441327
+    ]
+  ],
+  "adapter_result": {
+    "status": "ok",
+    "metrics": {
+      "center_wavelength_um": 1.54839,
+      "excess_loss_db": 1.763,
+      "imbalance_db": 38.7718,
+      "bar_transmission": 0.66625,
+      "cross_transmission": 9e-05,
+      "total_transmission": 0.66634,
+      "excess_loss_db_worst": 1.8494,
+      "imbalance_db_worst": 40.1925,
+      "num_wavelengths": 3,
+      "spectrum": {
+        "wavelengths_um": [
+          1.5,
+          1.5483870967741937,
+          1.6
+        ],
+        "excess_loss_db": [
+          1.8493715521170255,
+          1.7630395655180522,
+          1.6752182415280281
+        ],
+        "imbalance_db": [
+          40.19252638636469,
+          38.77176360703319,
+          35.653690979767056
+        ],
+        "insertion_loss_db": [
+          42.042313380960024,
+          40.53537938036047,
+          37.33009051026147
+        ],
+        "return_loss_input_1_db": [
+          28.458881694035576,
+          27.675209378906622,
+          29.398715066894695
+        ],
+        "phase_error_input_1_deg": [
+          82.72970973338259,
+          46.07504698660848,
+          19.9426995130357
+        ],
+        "return_loss_input_2_db": [
+          28.458768932877096,
+          27.675106252803296,
+          29.39861361224079
+        ],
+        "phase_error_input_2_deg": [
+          82.7162650226575,
+          46.043253799117245,
+          19.91459981605784
+        ],
+        "return_loss_db": [
+          28.458768932877096,
+          27.675106252803296,
+          29.39861361224079
+        ],
+        "phase_error_deg": [
+          82.72970973338259,
+          46.07504698660848,
+          19.9426995130357
+        ],
+        "cross_bar_phase_input_1_deg": [
+          7.270290266617413,
+          43.92495301339152,
+          70.0573004869643
+        ],
+        "cross_bar_phase_input_2_deg": [
+          7.2837349773425135,
+          43.956746200882755,
+          70.08540018394216
+        ]
+      },
+      "input_1": {
+        "center_wavelength_um": 1.54839,
+        "excess_loss_db": 1.763,
+        "imbalance_db": 38.7669,
+        "bar_transmission": 0.66625,
+        "cross_transmission": 9e-05,
+        "total_transmission": 0.66634,
+        "excess_loss_db_worst": 1.8494,
+        "imbalance_db_worst": 40.1844,
+        "num_wavelengths": 3
+      },
+      "input_2": {
+        "center_wavelength_um": 1.54839,
+        "excess_loss_db": 1.763,
+        "imbalance_db": 38.7718,
+        "bar_transmission": 0.66625,
+        "cross_transmission": 9e-05,
+        "total_transmission": 0.66634,
+        "excess_loss_db_worst": 1.8494,
+        "imbalance_db_worst": 40.1925,
+        "num_wavelengths": 3
+      },
+      "path_insertion_loss_db": {
+        "T31": 1.7636064319691918,
+        "T41": 40.530481958085346,
+        "T32": 40.53537938036047,
+        "T42": 1.7636157733272784
+      },
+      "insertion_loss_db": 40.53537938036047,
+      "insertion_loss_db_worst": 42.042313380960024,
+      "return_loss_db": 27.675106252803296,
+      "return_loss_db_worst": 27.675106252803296,
+      "phase_error_deg": 46.07504698660848,
+      "phase_error_deg_worst": 82.72970973338259,
+      "metric_definitions": {
+        "insertion_loss_db": "worst individual branch -10log10(T)",
+        "excess_loss_db": "-10log10(sum two output transmissions)",
+        "imbalance_db": "absolute output power ratio in dB",
+        "port_mapping": {
+          "input1": [
+            "T31",
+            "T41"
+          ],
+          "input2": [
+            "T42",
+            "T32"
+          ]
+        }
+      }
+    },
+    "error": null,
+    "meta": {
+      "job_id": "native-cli-artifact-replay",
+      "backend": "meep-sin3d",
+      "synthetic": false,
+      "validation_scope": "nominal_full_stack_3d_frozen_material_unconverged",
+      "ready_for_signoff": false,
+      "materials": {
+        "Si": {
+          "epsilon": 12.0945625245832,
+          "n": 3.477723756220899,
+          "kappa": 0.0,
+          "source": "Salzberg & Villa (1957)",
+          "reference_wavelength_um": 1.55,
+          "implementation": "constant real epsilon sampled from meep.materials"
+        },
+        "SiO2": {
+          "epsilon": 2.0852042200370025,
+          "n": 1.444023621703261,
+          "kappa": 0.0,
+          "source": "Malitson (1965)",
+          "reference_wavelength_um": 1.55,
+          "implementation": "constant real epsilon sampled from meep.materials"
+        },
+        "SiN": {
+          "epsilon": 3.985132767251647,
+          "n": 1.9962797317138816,
+          "kappa": 0.0,
+          "source": "Luke et al. (2015)",
+          "reference_wavelength_um": 1.55,
+          "implementation": "constant real epsilon sampled from meep.materials"
+        }
+      },
+      "assumptions": {
+        "upper_cladding": "Homogeneous SiO2 top/side fill; no finite oxide-to-air boundary",
+        "etch": "Fully etched rectangular 350 nm strip; vertical 90 degree walls; no residual slab",
+        "interfaces": "Flat ideal interfaces; no roughness, bias, interlayers, or fabrication variations",
+        "materials": "meep.materials Si, fused_quartz, Si3N4_NIR; not process calibrated",
+        "dispersion": "Real epsilon frozen at 1550 nm for BOTH FDTD and MPB; no material dispersion/absorption in sweep",
+        "polarization": "Access band 1 must pass a TE-like/core-localization check; no 2D ODD_Z mapping",
+        "access": "1 um access width nominal; isolated-port mode approximation, finite transverse mode window",
+        "ports": "Centers +/- W/4, general-interference starting layout; abrupt junctions, no tapers",
+        "design_space": "W/L search bounds and initial point are engineering choices, not foundry design rules or optima",
+        "numerics": "Mesh, PML, buffers, and finite DFT time are initial settings, not convergence evidence"
+      },
+      "power_scope": "fundamental_modal",
+      "diagnostic_gates": "Tbar+Tcross+R<=1.02; reference through within [0.9,1.1]; not convergence proof",
+      "local_artifacts": [
+        "/Users/dqbach/Downloads/ai-projects/lumerical-automation/artifacts/sin350_fdtd_nonmesh_test_v2/access_mode.json",
+        "/Users/dqbach/Downloads/ai-projects/lumerical-automation/artifacts/sin350_fdtd_nonmesh_test_v2/access_mode.png",
+        "/Users/dqbach/Downloads/ai-projects/lumerical-automation/artifacts/sin350_fdtd_nonmesh_test_v2/access_mode.npz",
+        "/Users/dqbach/Downloads/ai-projects/lumerical-automation/artifacts/sin350_fdtd_nonmesh_test_v2/profile_receipt.json",
+        "/Users/dqbach/Downloads/ai-projects/lumerical-automation/artifacts/sin350_fdtd_nonmesh_test_v2/sin_mmi_geometry.svg",
+        "/Users/dqbach/Downloads/ai-projects/lumerical-automation/artifacts/sin350_fdtd_nonmesh_test_v2/sin_mmi_fdtd.json",
+        "/Users/dqbach/Downloads/ai-projects/lumerical-automation/artifacts/sin350_fdtd_nonmesh_test_v2/sin_mmi_geometry.png",
+        "/Users/dqbach/Downloads/ai-projects/lumerical-automation/artifacts/sin350_fdtd_nonmesh_test_v2/sin_mmi_fdtd.png",
+        "/Users/dqbach/Downloads/ai-projects/lumerical-automation/artifacts/sin350_fdtd_nonmesh_test_v2/sin_mmi_setup.json"
+      ]
+    }
+  },
+  "diagnostic_evaluation": {
+    "passed": false,
+    "checks": [
+      {
+        "name": "excess_loss_db",
+        "value": 1.8493715521170255,
+        "limit": 0.5,
+        "ok": false
+      },
+      {
+        "name": "imbalance_db",
+        "value": 40.19252638636469,
+        "limit": 0.2,
+        "ok": false
+      },
+      {
+        "name": "bandwidth_nm",
+        "value": 0.0,
+        "limit": 80.0,
+        "ok": false
+      }
+    ],
+    "objective": 200.96263193182344,
+    "metric_scope": "center_window",
+    "bandwidth_nm": 0.0,
+    "pass_mask": [
+      false,
+      false,
+      false
+    ],
+    "selected_interval_um": [
+      1.5,
+      1.6
+    ]
+  },
+  "ready_for_signoff": false,
+  "note": "Coarse short device outside campaign L bounds intentionally tests software pipeline, not the target design."
+}

@@ -45,4 +45,8 @@ def extended_metrics(sp, *, center_um, coefficients=None, phase_target_deg=90.):
             if any(not math.isfinite(v) for v in values): raise ValueError('Nonfinite metrics')
             result[metric]=values[center]
             result[metric+'_worst']=(min if metric=='return_loss_db' else max)(values)
+    result['metric_definitions']={'insertion_loss_db':'worst individual branch -10log10(T)',
+        'excess_loss_db':'-10log10(sum two output transmissions)',
+        'imbalance_db':'absolute output power ratio in dB',
+        'port_mapping':{'input1':['T31','T41'],'input2':['T42','T32']}}
     return result

@@ -19,6 +19,8 @@ class MMIParameters(BaseModel):
     pml_um: float = Field(1.0, ge=0.5, le=4)
     compute_transmission_matrix: bool = True
     save_plot: bool = True
+    dft_time: float = Field(400.,ge=100,le=10000)
+    technology: dict | None = None
 
     @model_validator(mode="after")
     def geometry_checks(self):
@@ -26,6 +28,9 @@ class MMIParameters(BaseModel):
             raise ValueError("Invalid wavelength band")
         if self.core_index <= self.cladding_index:
             raise ValueError("core_index must exceed cladding_index")
+        if self.technology:
+            from .technology import TechnologyStack
+            TechnologyStack.model_validate(self.technology).validate_reduction(self.model_dump())
         w = self.wg_width_nm / 1000
         for offset in (self.input_offset_um, self.output_offset_um):
             if 2 * offset - w < 0.1 - 1e-9:

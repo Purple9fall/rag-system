@@ -72,11 +72,11 @@ AGENT_ROLES = ('requirements', 'research', 'design', 'review')
 def load_agent_settings(role: str, base: LCSettings | None = None) -> LCSettings:
     """Resolve role overrides without forwarding credentials across providers."""
     from dataclasses import replace
-    if role not in AGENT_ROLES:
+    if role not in (*AGENT_ROLES, 'supervisor'):
         raise ValueError(f'Unknown agent role: {role}')
     base = base or load_lc_settings()
     prefix = 'AGENT_' + role.upper() + '_'
-    provider = _env(prefix + 'PROVIDER')
+    provider = _env(prefix + 'PROVIDER') or ('deepseek' if role == 'supervisor' else None)
     endpoint = _env(prefix + 'API_BASE')
     # Missing provider/base inherits LC routing; a different endpoint needs its own key.
     inherit = provider in (None, 'local') and (endpoint is None or endpoint == base.llm_api_base)
@@ -94,9 +94,17 @@ def load_agent_settings(role: str, base: LCSettings | None = None) -> LCSettings
     default_base, key_variable = defaults.get(provider, (None, None))
     api_base = endpoint or (base.llm_api_base if inherit else default_base)
     key = _env(prefix + 'API_KEY') or (_env(key_variable) if key_variable else None)
+    # The requested DeepSeek supervisor may reuse the configured Design credential,
+    # only on the identical DeepSeek endpoint. Never inherit the local Qwen key.
+    if not key and role == 'supervisor' and provider == 'deepseek':
+        design_endpoint = _env('AGENT_DESIGN_API_BASE', 'https://api.deepseek.com')
+        if _env('AGENT_DESIGN_PROVIDER') == 'deepseek' and design_endpoint.rstrip('/') == (api_base or '').rstrip('/'):
+            key = _env('AGENT_DESIGN_API_KEY')
     if not key and inherit:
         key = base.llm_api_key
     model = _env(prefix + 'MODEL') or (base.llm_model if inherit else None)
+    if not model and role == 'supervisor' and provider == 'deepseek':
+        model = 'deepseek-flash'
     if not model:
         raise ValueError(f'Missing {prefix}MODEL')
     if not key:

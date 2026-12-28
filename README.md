@@ -1,4 +1,6 @@
-> CLI thiết kế hiện bắt buộc CTKT: [hướng dẫn chạy hiện tại](weekly-report/2026-12-24-full-orchestrator/RUNBOOK.md). Các ví dụ flags thiết kế cũ phía dưới được thay bằng --request/--request-file.
+> Supervisor DeepSeek + sub-agent tools trên baseline SiN 3D: [hướng dẫn mới](weekly-report/2026-12-28-supervisor/README.md). Dùng `scripts/supervised_design.py` hoặc `--controller supervisor --backend meep-sin3d`; hỗ trợ CTKT tự nhiên hoặc bộ chỉ tiêu profile đã chấp nhận.
+>
+> Các controller legacy dùng CTKT `--request/--request-file`: [runbook 2D trước đây](weekly-report/2026-12-24-full-orchestrator/RUNBOOK.md).
 
 # RAG System
 

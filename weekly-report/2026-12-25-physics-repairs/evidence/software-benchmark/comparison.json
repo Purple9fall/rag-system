@@ -1,0 +1,19 @@
+{
+  "runs": {
+    "sweep": {
+      "attempted": 4,
+      "valid": 4,
+      "solver_seconds": 0.00071737400139682,
+      "best_J": 1.1147676565377038,
+      "feasible": 0
+    },
+    "bo": {
+      "attempted": 4,
+      "valid": 4,
+      "solver_seconds": 0.0008829160069581121,
+      "best_J": 0.4133523291059701,
+      "feasible": 1
+    }
+  },
+  "note": "Observed comparison only; no universal speedup claim"
+}

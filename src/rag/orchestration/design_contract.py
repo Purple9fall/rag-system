@@ -103,7 +103,7 @@ class DesignContract(BaseModel):
         for k, v in self.materials.items():
             if candidate.get(k) != v: raise ValueError(f'Material cannot change within campaign: {k}')
         for k, v in self.solver_defaults.items():
-            if candidate.get(k) != v and not (verification and k in {'resolution', 'num_wavelengths', 'pml_um'}):
+            if candidate.get(k) != v and not (verification and k in {'resolution', 'num_wavelengths', 'pml_um', 'dft_time'}):
                 raise ValueError(f'Solver/measurement configuration cannot change in search: {k}')
         for k, (lo, hi) in self.bounds.items():
             value = candidate.get(k)

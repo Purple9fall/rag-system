@@ -1,0 +1,53 @@
+{
+  "model": "quadratic_ridge_baseline",
+  "features": [
+    "mmi_width_um",
+    "mmi_length_um"
+  ],
+  "target": "excess_loss_db_worst",
+  "seed": 0,
+  "coefficients": [
+    2.2268786795754916,
+    -9.33760333002104,
+    3.4272928788664063,
+    7.210569904478836,
+    0.22316465595513985,
+    -3.913556152385345
+  ],
+  "mean": [
+    3.8461538461538463,
+    20.46153846153846
+  ],
+  "scale": [
+    0.5329387100211931,
+    2.098181799536286
+  ],
+  "train_ids": [
+    10,
+    0,
+    4,
+    7,
+    5,
+    14,
+    12,
+    6,
+    9,
+    13,
+    8,
+    1,
+    15
+  ],
+  "test_ids": [
+    2,
+    11,
+    3
+  ],
+  "MAE": 9.427477736451488,
+  "RMSE": 12.017577170075755,
+  "R2": 0.8107962280768296,
+  "fit_seconds": 0.0001176249934360385,
+  "predict_seconds": 1.6874982975423336e-05,
+  "test_samples": 3,
+  "mean_solver_seconds": 0.00014227881183614954,
+  "note": "Timing measures this dataset only; no claim about physics accuracy outside sampled domain"
+}

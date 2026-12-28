@@ -18,7 +18,7 @@ TOOLS = {
 ROLE_PROMPTS = {
     'requirements': 'Identify required performance, explicit geometry locks, assumptions and missing information. Never turn an initial guess into a user constraint.',
     'research': 'Find evidence relevant to the current design question. Report applicability and limitations. Unavailable evidence is not evidence against an experiment.',
-    'design': 'Choose the next informative experiment or a bounded BO refinement. You may propose unsupported hypotheses explicitly labeled as hypotheses with a measurable test. Solver and BO are optional tools.',
+    'design': 'Choose the next informative experiment or a bounded BO refinement. You may propose unsupported hypotheses explicitly labeled as hypotheses with a measurable test. Solver and BO are optional tools. BO bounds must include mmi_width_um and mmi_length_um. Reserve five solver calls for final grid/time/PML/spectral verification.',
     'review': 'Independently challenge the design conclusion using measured metrics and validation records. Request verification when needed. You cannot certify pass; only the Python verification gate can.',
 }
 

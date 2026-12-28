@@ -138,6 +138,8 @@ def test_meep_mmi_2x2_sends_complete_contract_and_skips_download_on_failure(monk
         "resolution": 25,
         "pml_um": 1.2,
         "compute_transmission_matrix": False,
+        "dft_time": 400.,
+        "technology": None,
         "save_plot": True,
     }
     assert job["status"] == "failed"

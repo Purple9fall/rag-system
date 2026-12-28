@@ -1,0 +1,6 @@
+{
+  "datasets": {
+    "sweep": "/private/tmp/pic-sweep4/dataset.jsonl",
+    "bo": "/private/tmp/pic-bo-software-20261225/dataset.jsonl"
+  }
+}

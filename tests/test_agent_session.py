@@ -23,9 +23,9 @@ def proposal():
 def test_direct_agent_handoff_and_no_false_verification(tmp_path):
     model=Model([action('research',query='MMI'),action('finish'),proposal(),action('verify',trial_id=0),action('finish')])
     session=AgentDesignSession(DesignSpec(),requirements={},llm=model,retriever=Retrieval(),
-        simulator=SyntheticMMISimulator(),root=tmp_path,max_iterations=4,power_scope='flux')
+        simulator=SyntheticMMISimulator(),root=tmp_path,max_iterations=6,power_scope='flux')
     result=session.advance()
-    assert result['solver_calls']==4
+    assert result['solver_calls']==6
     assert result['status']=='budget_exhausted_unverified'
     assert not result['verification'][0]['verified']
     assert [e['role'] for e in session.team.events]==['requirements','research','design','review']

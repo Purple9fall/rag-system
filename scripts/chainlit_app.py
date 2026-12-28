@@ -10,7 +10,7 @@ from queue import Empty, Queue
 from uuid import uuid4
 
 import chainlit as cl
-from chainlit.input_widget import Select, Slider, Switch
+from chainlit.input_widget import Select, Slider, Switch, TextInput
 
 from rag.config import load_settings
 from rag.orchestration.config import load_lc_settings
@@ -83,6 +83,9 @@ async def on_chat_start():
         lc = load_lc_settings()
         options = await cl.ChatSettings([
             Select(id='backend', label='Simulator', values=['synthetic', 'meep'], initial_index=0),
+            TextInput(id='technology_file',label='Technology JSON (trống = generic 2D; SiN mentor cần xác nhận)',initial=''),
+            Select(id='controller', label='Controller', values=['bo','agents'], initial_index=0),
+            Switch(id='agent_autorun', label='Cho phép agents chạy toàn campaign trong ngân sách sau xác nhận CTKT', initial=False),
             Select(id='optimizer', label='Optimizer', values=['bayes', 'random'], initial_index=0),
             Select(id='metric_scope', label='Đánh giá phổ', values=['band', 'center'], initial_index=0),
             Slider(id='initial_points', label='Số điểm khởi tạo BO', initial=4, min=2, max=12, step=1),
@@ -105,7 +108,8 @@ async def on_chat_start():
         ]).send()
         cl.user_session.set('design_options', options or {})
         await cl.Message(content='Nhập CTKT bằng ngôn ngữ tự nhiên trong chat để trích xuất, bổ sung và xác nhận trước khi chạy. Hoặc dùng nút để duyệt CTKT từ settings. '
-                         'Synthetic dùng dữ liệu tổng hợp. Meep chạy theo profile local/PC và cần duyệt từng ứng viên.',
+                         'Chọn controller bo hoặc agents trong settings; agents cần bật quyền chạy campaign. '
+                         'Đây là mô hình generic 2D, chưa phải stack SiN mentor. Synthetic dùng dữ liệu tổng hợp. Meep cần duyệt từng ứng viên.',
                          actions=[cl.Action(name='start_design', label='Duyệt CTKT từ settings', payload={})]).send()
         return
     await cl.Message(content=f'**{mode()}** — Nhập câu hỏi về PIC.').send()
@@ -121,6 +125,9 @@ def build_design(options, plan, confirmed_spec=None, requirements=None):
                           'num_wavelengths': int(options.get('num_wavelengths',21)), 'mmi_width_um': options.get('width', 4), 'wg_width_nm': options.get('wg_width', 500),
                           'core_index': options.get('core_index', 2.85), 'cladding_index': options.get('cladding_index', 1.444)})
     if confirmed_spec is not None: spec=confirmed_spec
+    if options.get('technology_file'):
+        from rag.orchestration.eda.technology import apply_technology
+        apply_technology(spec,requirements,options['technology_file'])
     retriever = NullRetriever()
     if options.get('retrieval', True):
         retriever = FunnelRetriever(funnel=get_funnel(), k=lc.top_k)
@@ -129,6 +136,13 @@ def build_design(options, plan, confirmed_spec=None, requirements=None):
         from rag.orchestration.llm import build_chat_model
         llm = build_chat_model(lc)
     simulator = MeepMMI2x2Simulator(load_settings()) if backend == 'meep' else SyntheticMMISimulator()
+    if options.get('controller')=='agents':
+        if plan:raise ValueError('Chế độ chỉ đề xuất dùng controller bo; agents chạy trong chế độ đầy đủ')
+        if not options.get('agent_autorun'):raise ValueError('Bật quyền agents chạy campaign trong settings trước khi xác nhận')
+        from rag.orchestration.agent_session import AgentDesignSession
+        from rag.orchestration.llm import build_agent_models
+        return AgentDesignSession(spec,requirements=requirements,llm=build_agent_models(lc),retriever=retriever,
+            simulator=simulator,max_iterations=int(options.get('max_iterations',lc.max_iterations)),power_scope='modal')
     return DesignSession(spec, requirements=requirements, retriever=retriever, simulator=simulator, llm=llm,
                          max_iterations=int(options.get('max_iterations', lc.max_iterations)),
                          stop_on_pass=False, pause_before_simulation=plan or backend == 'meep',
@@ -214,7 +228,9 @@ async def intake_message(text):
     if intake is None:
         from rag.orchestration.llm import build_chat_model
         options=cl.user_session.get('design_options') or {}
-        intake=RequirementsIntake(build_chat_model(),technical={'num_wavelengths':int(options.get('num_wavelengths',21)),'resolution':20},
+        from rag.orchestration.llm import build_agent_models
+        intake_model=build_agent_models()['requirements'] if options.get('controller')=='agents' else build_chat_model()
+        intake=RequirementsIntake(intake_model,agent_mode=options.get('controller')=='agents',technical={'num_wavelengths':int(options.get('num_wavelengths',21)),'resolution':20},
             proposal_retriever_factory=(lambda:FunnelRetriever(funnel=get_funnel(),k=load_lc_settings().top_k)) if options.get('retrieval',True) else None)
         cl.user_session.set('intake',intake)
     if intake.llm is None:

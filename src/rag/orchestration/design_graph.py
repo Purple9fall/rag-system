@@ -199,7 +199,9 @@ def build_design_graph(
             "mmi_length_um": est["mmi_length_um"], "input_offset_um": est["port_offset_um"],
             "output_offset_um": est["port_offset_um"],
         }
+        start["mmi_width_um"] = dev["mmi_width_um"]
         bounds = {
+            "mmi_width_um": [max(1.2, dev["mmi_width_um"]*.75), min(constraints.max_mmi_width_um, dev["mmi_width_um"]*1.25)],
             "mmi_length_um": [0.5 * est["mmi_length_um"], 1.5 * est["mmi_length_um"]],
             "input_offset_um": [0.5 * est["port_offset_um"], 1.5 * est["port_offset_um"]],
             "output_offset_um": [0.5 * est["port_offset_um"], 1.5 * est["port_offset_um"]],

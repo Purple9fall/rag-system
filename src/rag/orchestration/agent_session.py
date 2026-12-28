@@ -33,10 +33,19 @@ class AgentDesignSession:
         self.state={'status':'running','contract':self.contract.model_dump(),'history':[],
                     'requirements':requirements,'evidence':[],'messages':[],'verification':[],'solver_calls':0}
 
+    def pending_simulation(self):
+        return False  # agents UI explicitly approves the bounded campaign as a whole
+
+    def stop(self):
+        self.state['status']='aborted'
+        self.save()
+        return self.state
+
     def save(self):
         self.folder.mkdir(parents=True,exist_ok=True)
         s=self.state
         s['agent_events']=self.team.events
+        s['token_usage']={role:{**getattr(model,'usage',{}),'estimated_usd':model.cost() if hasattr(model,'cost') else None} for role,model in self.team.models.items()}
         temp=self.folder/'history.json.tmp'
         temp.write_text(json.dumps(s,ensure_ascii=False,indent=2,default=str))
         temp.replace(self.folder/'history.json')
@@ -51,6 +60,8 @@ class AgentDesignSession:
 
     def run_solver(self,params,verification=False):
         params=self.contract.validate_candidate(params,verification=verification)
+        if not verification and any(h['params']==params for h in self.state['history']):
+            raise ValueError('Duplicate geometry already attempted in this campaign')
         violations=check_candidate(params,FabConstraints())
         if violations: raise ValueError('; '.join(violations))
         if self.state['solver_calls']>=self.budget: raise ValueError('Solver budget exhausted')
@@ -130,14 +141,16 @@ class AgentDesignSession:
                     start=self.contract.initial_candidate()
                     if self.state['history']:start=self.state['history'][-1]['params']
                     bounds=action.bounds
-                    from .eda.optimizer import TUNABLE
-                    if set(bounds)!=set(TUNABLE):raise ValueError('BO tool requires length and two offset bounds')
+                    if not {"mmi_width_um","mmi_length_um"}.issubset(bounds):
+                        raise ValueError("BO tool requires W/L bounds; locked variables may have equal bounds")
+                    if not set(bounds).issubset(self.contract.bounds):raise ValueError("Unknown BO variable")
                     for k,(lo,hi) in bounds.items():
                         allowed=self.contract.bounds[k]
-                        if not allowed[0]<=lo<hi<=allowed[1]:raise ValueError('BO bounds outside contract')
-                    history=[]
+                        if not allowed[0]<=lo<=hi<=allowed[1]:raise ValueError('BO bounds outside contract')
+                    history=[{"params":h["params"], "status":h["result"]["status"],
+                              "objective":h.get("evaluation",{}).get("objective")} for h in self.state["history"]]
                     for i in range(min(action.steps,self.budget-self.state['solver_calls'])):
-                        params,meta=propose(history,start,bounds,i,OptimizerConfig(initial_points=2))
+                        params,meta=propose(history,start,bounds,len(history),OptimizerConfig(initial_points=2))
                         self.observe(params,{'tool':'BO','proposal':meta})
                         h=self.state['history'][-1]
                         history.append({'params':params,'status':h['result']['status'],
@@ -146,8 +159,8 @@ class AgentDesignSession:
                     role='review'
                 elif action.action=='verify':
                     if action.trial_id is None or not 0<=action.trial_id<len(self.state['history']):raise ValueError('Unknown trial')
-                    schedule=plan(self.state['history'][action.trial_id]['params'])
-                    if self.budget-self.state['solver_calls']<len(schedule):raise ValueError('Reserve three solver calls for verification')
+                    schedule=plan(self.state['history'][action.trial_id]['params'],extended=True)
+                    if self.budget-self.state['solver_calls']<len(schedule):raise ValueError('Reserve five solver calls for verification')
                     records=[]
                     for item in schedule:
                         params,result=self.run_solver(item['params'],verification=True)
@@ -173,5 +186,9 @@ class AgentDesignSession:
                 self.state['status']='budget_exhausted_unverified'
         if self.state['status']=='running':self.state['status']='decision_budget_exhausted'
         self.save()
+        from .plots import attach_solver_figures
+        artifacts={'history':[{'iteration':i,'params':h['params'],'meta':h['result'].get('meta',{})} for i,h in enumerate(self.state['history'])]}
+        gallery=attach_solver_figures(artifacts,self.folder)
+        with (self.folder/'report.md').open('a') as f:f.write(gallery)
         self.state['report']=(self.folder/'report.md').read_text()
         return self.state

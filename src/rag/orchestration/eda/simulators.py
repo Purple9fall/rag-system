@@ -140,5 +140,6 @@ class MeepMMI2x2Simulator:
             return _failed(f"meep: không đọc được kết quả: {exc}", {"job_id": job.get("job_id")})
         return {"status": "ok", "metrics": metrics, "error": None,
                 "meta": {"job_id": job.get("job_id"), "artifact_dir": str(path.parent),
-                         "solver_version": data.get("solver_version"), "local_artifacts": job.get("local_artifacts", []),
+                         "solver_version": data.get("solver_version"), "validation_scope": data.get("validation_scope","legacy_generic_2d"),
+                         "technology":data.get("technology"), "local_artifacts": job.get("local_artifacts", []),
                          "warning": (data.get("solver_metadata") or {}).get("limitations")}}

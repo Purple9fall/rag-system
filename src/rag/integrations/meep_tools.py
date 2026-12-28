@@ -162,6 +162,8 @@ def run_meep_mmi_2x2(
     cladding_index: float = 1.444,
     resolution: int = 20,
     pml_um: float = 1.0,
+    dft_time: float = 400.,
+    technology: dict | None = None,
     compute_transmission_matrix: bool = True,
     download_artifacts: bool = True,
     settings: Settings | None = None,
@@ -184,9 +186,23 @@ def run_meep_mmi_2x2(
             "cladding_index": cladding_index,
             "resolution": resolution,
             "pml_um": pml_um,
+            "dft_time": dft_time,
+            "technology": technology,
             "compute_transmission_matrix": compute_transmission_matrix,
             "save_plot": save_plot,
         },
         download_artifacts=download_artifacts,
         settings=settings,
+    )
+
+
+def run_meep_sin_mmi_3d(
+    mmi_width_um: float, mmi_length_um: float, *, stage: str = "fdtd",
+    download_artifacts: bool = True, settings: Settings | None = None, **fixed_parameters: Any,
+) -> dict[str, Any]:
+    """Explicit Si/BOX6/SiN350 baseline; never falls back to generic effective-index 2D."""
+    return _run_meep_workflow(
+        "meep_sin_mmi_3d",
+        {**fixed_parameters, "mmi_width_um": mmi_width_um, "mmi_length_um": mmi_length_um, "stage": stage},
+        download_artifacts=download_artifacts, settings=settings,
     )

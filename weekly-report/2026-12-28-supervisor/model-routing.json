@@ -1,0 +1,37 @@
+{
+  "supervisor": {
+    "configured_model": "deepseek-flash",
+    "request_model": "deepseek-flash",
+    "api_base": "https://api.deepseek.com",
+    "timeout_seconds": 300.0,
+    "native_tool_thinking": "disabled"
+  },
+  "requirements": {
+    "configured_model": "Qwen3.5-4B",
+    "request_model": "my-workspace",
+    "api_base": "https://desktop-pi1ab3m.tail476a5e.ts.net/api/v1/openai",
+    "timeout_seconds": 180.0,
+    "native_tool_thinking": "provider_default"
+  },
+  "research": {
+    "configured_model": "Qwen3.5-4B",
+    "request_model": "my-workspace",
+    "api_base": "https://desktop-pi1ab3m.tail476a5e.ts.net/api/v1/openai",
+    "timeout_seconds": 180.0,
+    "native_tool_thinking": "provider_default"
+  },
+  "design": {
+    "configured_model": "deepseek-flash",
+    "request_model": "deepseek-flash",
+    "api_base": "https://api.deepseek.com",
+    "timeout_seconds": 300.0,
+    "native_tool_thinking": "disabled"
+  },
+  "review": {
+    "configured_model": "deepseek-flash",
+    "request_model": "deepseek-flash",
+    "api_base": "https://api.deepseek.com",
+    "timeout_seconds": 300.0,
+    "native_tool_thinking": "disabled"
+  }
+}

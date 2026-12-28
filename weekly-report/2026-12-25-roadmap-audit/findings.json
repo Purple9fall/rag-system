@@ -1,0 +1,182 @@
+[
+  {
+    "priority": "P0",
+    "classification": "Sai nền công nghệ",
+    "title": "MMI chưa mô phỏng stack SiN của mentor",
+    "observation": "Backend MMI chỉ dùng core_index/cladding_index và cell 2D. Không có Si substrate, BOX=6 µm hoặc SiN=350 nm trong schema MMI. Các workflow MODE/silicon_waveguide khác có chiều cao/vật liệu nhưng chưa tạo thành pipeline SiN MMI. Không kết luận toàn repo không có tham số chiều dày.",
+    "action": "Tạo contract TechnologyStack có vật liệu, độ dày, substrate, upper cladding, dispersion và polarization; dựng baseline đúng stack trước khi tiếp tục tối ưu.",
+    "source": "lumerical-automation/src/eda_automation/workflows/meep_waveguide.py",
+    "needle": "class MeepMMI2x2Params"
+  },
+  {
+    "priority": "P0",
+    "classification": "Giả định chưa hiệu chuẩn",
+    "title": "core_index=2.85 không có nguồn từ SiN 350 nm",
+    "observation": "Giá trị hiện có là giả định hiệu dụng 2D. Không có kết quả mode stack SiN liên kết vào campaign để suy ra nó. Không nên gọi nó là chiết suất SiN của mentor, cũng không tự thay bằng một số SiN khác chưa kiểm chứng.",
+    "action": "Đo/tính mode bằng workflow phù hợp, lưu stack, mode, n_eff và phiên bản vật liệu; hiệu chuẩn giảm chiều rồi đối chiếu full-wave.",
+    "source": "rag-system/src/rag/orchestration/eda/spec.py",
+    "needle": "\"core_index\": 2.85"
+  },
+  {
+    "priority": "P0",
+    "classification": "Thiếu vật lý",
+    "title": "Phân cực, vật liệu và tổn hao chưa cấu hình đầy đủ",
+    "observation": "MMI dùng mp.Medium(index=...), nguồn eig_band=1 và ODD_Z, DFT Ez. Chiết suất thực cố định, không có material dispersion/absorption được khai báo. Không thể đồng nhất nhãn này với TE/TM của stack 3D nếu chưa xác lập hệ tọa độ.",
+    "action": "Chốt upper cladding và TE/TM với mentor; ánh xạ nguồn/monitor/mode nhất quán. Không biến lựa chọn công nghệ thành biến để agent tự sửa nhằm giảm loss.",
+    "source": "lumerical-automation/src/eda_automation/solvers/meep/engine.py",
+    "needle": "eig_parity=mp.ODD_Z"
+  },
+  {
+    "priority": "P0",
+    "classification": "Mơ hồ trong đề gốc",
+    "title": "Target “IL < 0.5 dB” cần định nghĩa lại",
+    "observation": "PDF p2 ghi IL <0.5 dB, |S21−S31|<0.2 dB. Nếu IL nhánh=-10log10(Pout/Pin), một chia đều lý tưởng đã 3.0103 dB; ngưỡng 0.5 dB mỗi nhánh không tương thích với chia đôi thụ động. Có thể mentor muốn excess/total insertion loss, nhưng đó mới là giả thuyết. |S21−S31| cũng phải nói rõ là chênh công suất dB, không trừ số phức rồi gọi dB.",
+    "action": "Chốt metric contract: EL/total loss, IL từng nhánh, imbalance=|10log10(Tbar/Tcross)|. Giữ nguyên nguyên văn target và ghi quyết định làm rõ, không âm thầm sửa đề.",
+    "source": "rag-system/src/rag/orchestration/eda/extended_metrics.py",
+    "needle": "paths ="
+  },
+  {
+    "priority": "P0",
+    "classification": "Sai target mẫu",
+    "title": "Default 1 dB / 50 nm khác 0.2 dB / 80 nm",
+    "observation": "EXAMPLE_SPEC đặt imbalance=1 dB, bandwidth=50 nm, EL=1 dB, IL=4.6 dB, phase=5°, RL=20 dB. Các run có EL=0.5 vẫn giữ nhiều chỉ tiêu này. Chúng không phải các yêu cầu của PDF mentor.",
+    "action": "Tạo profile mentor có provenance; không tự nhận phase/RL threshold là yêu cầu mentor; kiểm tra toàn dải ít nhất 80 nm chứa 1550 nm.",
+    "source": "rag-system/src/rag/orchestration/requirements.py",
+    "needle": "EXAMPLE_SPEC ="
+  },
+  {
+    "priority": "P0",
+    "classification": "Không đạt biến tối thiểu",
+    "title": "BO vẫn không tối ưu MMI width",
+    "observation": "TUNABLE chỉ length/input_offset/output_offset. Agent direct proposal có thể đổi width, nên không thể nói width bị khóa trong mọi chế độ; nhưng BO baseline và BO tool chưa đạt yêu cầu W/L tối thiểu.",
+    "action": "Chuyển BO sang biến W/L ít nhất; xử lý constraints phụ thuộc W và tách biến cố định với biến tự do.",
+    "source": "rag-system/src/rag/orchestration/eda/optimizer.py",
+    "needle": "TUNABLE ="
+  },
+  {
+    "priority": "P1",
+    "classification": "Lỗi thiết kế vòng tối ưu",
+    "title": "BO tool bỏ lịch sử qua mỗi lần gọi",
+    "observation": "AgentDesignSession đặt history=[] và i=0 ở mỗi action optimize, tối đa 3 điểm. Điểm đầu lặp seed, điểm kế Sobol; chỉ điểm thứ ba có khả năng fit GP nếu hai quan sát trước hợp lệ. Không dùng toàn bộ dữ liệu campaign để học BO.",
+    "action": "Giữ dataset theo stack/fidelity/geometry family; warm-start từ quan sát tương thích, chống trùng trên toàn campaign, báo số GP-fit và hiệu quả so với sweep.",
+    "source": "rag-system/src/rag/orchestration/agent_session.py",
+    "needle": "history=[]"
+  },
+  {
+    "priority": "P0",
+    "classification": "Thiếu WP3",
+    "title": "Chưa có dataset DOE và surrogate được benchmark",
+    "observation": "Có GP nội bộ BoTorch fit J, nhưng chưa thấy pipeline DOE W/L, dataset versioning, train/test surrogate forward metrics, MAE/RMSE/R² và inference-vs-simulation benchmark. GP trong BO không tự hoàn thành deliverable surrogate của mentor.",
+    "action": "Sinh dataset có provenance; split chống leakage; train baseline và đánh giá hold-out; đối chiếu brute-force/sweep cùng ngân sách.",
+    "source": "rag-system/src/rag/orchestration/eda/optimizer.py",
+    "needle": "model = SingleTaskGP"
+  },
+  {
+    "priority": "P0",
+    "classification": "Thiếu WP4",
+    "title": "Chưa có robustness theo 2–3 biến chế tạo",
+    "observation": "Không thấy workflow ΔW, Δt, Δgap/etch bias, phân bố sai lệch, yield hoặc nominal-vs-robust optimum. FabConstraints chỉ kiểm tra hình học hợp lệ với các ngưỡng placeholder; không phải fabrication-aware analysis.",
+    "action": "Chốt process tolerances có nguồn; ít nhất 2–3 biến, sensitivity/corners hoặc Monte Carlo phù hợp; đánh giá cả nominal và robust candidate trên cùng mẫu sai lệch.",
+    "source": "rag-system/src/rag/orchestration/eda/constraints.py",
+    "needle": "class FabConstraints"
+  },
+  {
+    "priority": "P0",
+    "classification": "Giới hạn xác minh",
+    "title": "verified chỉ là protocol 2D lưới/PML",
+    "observation": "Gate mới so base/fine/pml, CTKT, provenance và deltas EL/imb<=0.05 dB. Không kiểm tra time convergence, stack SiN, tolerance hoặc đối chiếu giảm chiều. Do đó verified không có nghĩa verified final design của mentor.",
+    "action": "Dùng trạng thái có scope và checklist theo WP5. Bổ sung time, wavelength coverage, physics consistency, model fidelity và robust verification; không coi mọi bài bắt buộc 3D nếu đã có solver tương đương được chứng minh.",
+    "source": "rag-system/src/rag/orchestration/design_verification.py",
+    "needle": "def assess"
+  },
+  {
+    "priority": "P1",
+    "classification": "Dữ liệu có hậu xử lý",
+    "title": "Flux transmission bị clipping",
+    "observation": "Engine cắt mỗi T vào [0,1.05], p_ref có floor 1e-12. Việc này có thể che giá trị âm/overshoot khi reference hoặc monitor chưa ổn. Không chứng minh các run tốt đã chạm clipping; chỉ xác định khả năng mất chẩn đoán.",
+    "action": "Lưu raw flux/reference, kiểm tra cân bằng năng lượng và chuẩn hóa trước; invalid physics phải fail thay vì được làm đẹp.",
+    "source": "lumerical-automation/src/eda_automation/solvers/meep/engine.py",
+    "needle": "t3 = np.clip"
+  },
+  {
+    "priority": "P1",
+    "classification": "Phạm vi S-parameters",
+    "title": "Chưa có full 4-port S-matrix",
+    "observation": "Forward block S31/S32/S41/S42 có thực; R11/R22 là reflected flux trên cửa sổ cùng cổng, chưa phải complex reflection hay toàn bộ backward leakage. PDF S21/S31 có thể là quy ước cổng khác, chưa phải lỗi vật lý tự thân.",
+    "action": "Công bố bảng ánh xạ port và normalization; bổ sung measurement cần thiết cho power balance, reciprocity/passivity, không hứa full S nếu chỉ có block thuận.",
+    "source": "lumerical-automation/src/eda_automation/solvers/meep/engine.py",
+    "needle": "\"matrix_scope\""
+  },
+  {
+    "priority": "P1",
+    "classification": "Sai khác định nghĩa power",
+    "title": "Flux và modal không tương đương",
+    "observation": "Controller mới mặc định modal, luồng cũ dùng flux. Khi thay waveguide 500→1200 nm, mode bậc cao có thể tham gia; so J/EL hai chế độ không cùng định nghĩa sẽ sai.",
+    "action": "Chốt mode input/output, giữ scope trong mọi objective/artifact; báo cả flux và modal diagnostic, không trộn trong benchmark.",
+    "source": "rag-system/src/rag/orchestration/design_verification.py",
+    "needle": "def measured_metrics"
+  },
+  {
+    "priority": "P0",
+    "classification": "Chưa đủ bằng chứng nghiệm thu",
+    "title": "Manual design tốt không phải target SiN đạt",
+    "observation": "check09_r40 thực sự có EL_modal max≈0.2318 dB, imb≈0.1223 dB trên các mẫu 1525–1575 nm. Nhưng ncore=2.85 chưa hiệu chuẩn, W=4/L=21/wg=1.2 µm, dải kiểm tra chỉ 50.83 nm, chưa robust; chênh lưới EL tới ≈0.2246 dB. Không thể dùng nó làm final SiN350/80nm.",
+    "action": "Giữ artifact để kiểm thử hạ tầng, ghi nhãn generic 2D experiment. Không xóa dữ liệu, không báo nó là tối ưu toàn cục hay chứng minh agent thắng BO.",
+    "source": "rag-system/data/processed/manual_meep/20261224_direct/selected_design.json",
+    "needle": "\"limitations\""
+  },
+  {
+    "priority": "P1",
+    "classification": "Tuyên bố cần thu hẹp",
+    "title": "Bốn agent là role-based controller, chưa Supervisor LLM",
+    "observation": "AgentTeam gọi model.invoke rồi parse JSON; AgentDesignSession dùng if/elif điều phối. knowledge_agent dùng create_agent thật ở luồng riêng. Không có supervisor LLM tự giao nhiệm vụ. Điều này chưa tự vi phạm WP2, vì mentor cần feedback-based decisions chứ không bắt buộc framework cụ thể.",
+    "action": "Mô tả kiến trúc đúng thực tế, benchmark action quality và feedback. Supervisor chỉ làm sau khi baseline vật lý đúng; thêm supervisor không khắc phục stack sai.",
+    "source": "rag-system/src/rag/orchestration/design_agents.py",
+    "needle": "response = message_text"
+  },
+  {
+    "priority": "P1",
+    "classification": "Đóng gói chưa đồng nhất",
+    "title": "CLI mới nhưng Chainlit còn flow cũ",
+    "observation": "CLI agents dùng role models, contract, modal và gate mới; Chainlit tạo DesignSession cũ. Một demo GUI không đại diện cho controller agents nếu không nói rõ.",
+    "action": "Công bố entrypoint và version; thống nhất sau khi baseline đã kiểm chứng.",
+    "source": "rag-system/scripts/chainlit_app.py",
+    "needle": "return DesignSession"
+  },
+  {
+    "priority": "P1",
+    "classification": "Mục tiêu tự đặt",
+    "title": "J và constraints không phải tiêu chuẩn PIC",
+    "observation": "J là normalized minimax do dự án chọn; threshold, bound envelope và fabrication constraints là thiết kế phần mềm/giả định. Công thức self-imaging là initial estimate; cần reference/case applicability, không suy ra final geometry chỉ nhờ unit tests.",
+    "action": "Ghi nguồn/derivation và lý do chọn objective; tách hard constraints/soft objectives; sensitivity theo weight hoặc alternative objectives nếu dùng.",
+    "source": "rag-system/src/rag/orchestration/eda/spec.py",
+    "needle": "def evaluate_spec"
+  },
+  {
+    "priority": "P1",
+    "classification": "Bằng chứng benchmark chưa đủ",
+    "title": "Test pass không chứng minh thiết kế đúng",
+    "observation": "Có unit/integration tests và artifacts MEEP thật. Nhiều tests dùng fake simulator/model. Chưa có benchmark fair agent vs BO vs sweep trên cùng stack, targets, budgets, fidelity, seeds. Các số tests ở chat trước là lịch sử, không phải audit mới đã chạy lại.",
+    "action": "Báo solver calls, FDTD runs, runtime, LLM tokens/cost, feasible rate và final verified quality; không dùng số tests làm KPI physics.",
+    "source": "rag-system/tests/test_agent_session.py",
+    "needle": "def test_direct_agent"
+  },
+  {
+    "priority": "P2",
+    "classification": "Lệch ưu tiên roadmap",
+    "title": "RAG/multi-agent đang đi trước nền vật lý",
+    "observation": "Collection, ingestion, Postgres/Qdrant, hybrid RRF, rerank và citations có code thực. evaluate_rag.py có evaluation retrieval nên không nói không có đánh giá; nhưng chưa đủ số liệu nghiệm thu toàn hệ thống. Roadmap HTML 5IP/GDS khác ưu tiên PDF mới WP1→WP2→WP5→WP3→WP4.",
+    "action": "Giữ hạ tầng RAG đã có, giảm thêm feature; tập trung kho tài liệu SiN350/MMI/material/solver và giải quyết đúng baseline. 5 IP, PIC–FOG và GDS không phải deliverable bắt buộc của PDF mentor này.",
+    "source": "rag-system/scripts/evaluate_rag.py",
+    "needle": "def main"
+  },
+  {
+    "priority": "P1",
+    "classification": "Ràng buộc intake",
+    "title": "CTKT vẫn hỏi các threshold tự bổ sung",
+    "observation": "Intake agent_mode chỉ bỏ bắt buộc width/wg; vẫn cần nhiều metrics/material indices trước confirm. Nguồn user geometry bị khóa dù người dùng có thể chỉ mô tả điểm khởi đầu, chưa có intent fixed-vs-initial rõ ràng.",
+    "action": "Tách mentor requirements, engineering choices và unknowns; thêm lock intent explicit. Agent chỉ đề xuất dữ liệu thiếu, không buộc dùng template trước khi biết physics.",
+    "source": "rag-system/src/rag/orchestration/requirements.py",
+    "needle": "def missing"
+  }
+]

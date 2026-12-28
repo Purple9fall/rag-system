@@ -44,3 +44,42 @@ def test_factory_passes_each_role_settings(base,monkeypatch):
     models=llm.build_agent_models(base)
     assert models['review'].llm_model=='review-model'
     assert models['design'].llm_model=='Qwen'
+
+
+def test_supervisor_defaults_to_deepseek_without_local_key_leak(base,monkeypatch):
+    with pytest.raises(ValueError,match='API_KEY'):
+        load_agent_settings('supervisor',base)
+    monkeypatch.setenv('AGENT_DESIGN_PROVIDER','deepseek')
+    monkeypatch.setenv('AGENT_DESIGN_API_KEY','design-deepseek-secret')
+    s=load_agent_settings('supervisor',base)
+    assert s.llm_model=='deepseek-flash'
+    assert s.llm_api_base=='https://api.deepseek.com'
+    assert s.llm_api_key=='design-deepseek-secret'
+    assert s.anythingllm_workspace is None
+    monkeypatch.setenv('AGENT_SUPERVISOR_API_BASE','https://other-provider.invalid/v1')
+    with pytest.raises(ValueError,match='API_KEY'):load_agent_settings('supervisor',base)
+
+
+def test_supervisor_own_key_overrides_shared_design(base,monkeypatch):
+    monkeypatch.setenv('DEEPSEEK_API_KEY','shared')
+    monkeypatch.setenv('AGENT_SUPERVISOR_API_KEY','own')
+    assert load_agent_settings('supervisor',base).llm_api_key=='own'
+
+
+def test_supervised_factory_native_tools_only_disable_deepseek_thinking(base,monkeypatch):
+    from types import SimpleNamespace
+    from rag.orchestration import llm
+    monkeypatch.setenv('DEEPSEEK_API_KEY','shared')
+    for role in ('DESIGN','REVIEW'):
+        monkeypatch.setenv('AGENT_'+role+'_PROVIDER','deepseek')
+        monkeypatch.setenv('AGENT_'+role+'_MODEL','deepseek-flash')
+    def build(s,extra_body=None):return SimpleNamespace(settings=s,extra_body=extra_body)
+    monkeypatch.setattr(llm,'build_chat_model',build)
+    models=llm.build_supervised_models(base)
+    assert set(models)=={'supervisor','requirements','research','design','review'}
+    for role in ('supervisor','design','review'):
+        assert models[role].model.extra_body=={'thinking':{'type':'disabled'}}
+        assert models[role].model.settings.llm_api_key=='shared'
+    for role in ('requirements','research'):
+        assert models[role].model.extra_body is None
+        assert models[role].model.settings.llm_api_key=='local-secret'

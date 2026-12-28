@@ -15,6 +15,7 @@ _WORKFLOW_LABELS = {
     "meep_fdtd_waveguide": "meep-waveguide",
     "meep_mmi_coupler": "meep-mmi",
     "meep_mmi_2x2": "meep-mmi-2x2",
+    "meep_sin_mmi_3d": "sin350-mmi-3d",
     "mode_waveguide": "lumerical-mode",
     "silicon_waveguide": "lumerical-waveguide",
 }

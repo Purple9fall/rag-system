@@ -1,0 +1,27 @@
+{
+  "backend": "synthetic",
+  "power_scope": "flux",
+  "budget": 16,
+  "spec": {
+    "max_excess_loss_db": 0.5,
+    "max_imbalance_db": 0.2,
+    "min_bandwidth_nm": 80,
+    "wavelength_span_um": 0.1,
+    "metric_scope": "band",
+    "bandwidth_contains_center": true
+  },
+  "axes": {
+    "mmi_width_um": [
+      3.0,
+      3.5,
+      4.0,
+      4.5
+    ],
+    "mmi_length_um": [
+      18.0,
+      20.0,
+      22.0,
+      24.0
+    ]
+  }
+}

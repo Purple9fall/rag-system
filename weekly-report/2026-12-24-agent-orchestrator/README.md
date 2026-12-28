@@ -1,3 +1,5 @@
+> Cập nhật 25/12: xem [physics repairs](../2026-12-25-physics-repairs/README.md) cho BO W/L, verification 5 runs, technology gate và Chainlit agents. Phần mô tả dưới đây là snapshot phiên bản 24/12.
+
 # Orchestrator với bốn sub-agent
 
 CLI mặc định dùng `--controller agents`. Requirements, Research, Design và Review

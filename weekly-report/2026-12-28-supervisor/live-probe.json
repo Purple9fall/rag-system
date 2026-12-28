@@ -1,0 +1,54 @@
+{
+  "type": "live DeepSeek native tool-call connectivity test, not a design campaign",
+  "status": "probe_passed",
+  "tool_calls": 1,
+  "solver_calls": 0,
+  "token_usage": {
+    "supervisor": {
+      "calls": 2,
+      "input_tokens": 627,
+      "output_tokens": 25,
+      "total_tokens": 652,
+      "unreported_calls": 0,
+      "estimated_usd": null
+    },
+    "requirements": {
+      "calls": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "total_tokens": 0,
+      "unreported_calls": 0,
+      "estimated_usd": null
+    },
+    "research": {
+      "calls": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "total_tokens": 0,
+      "unreported_calls": 0,
+      "estimated_usd": null
+    },
+    "design": {
+      "calls": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "total_tokens": 0,
+      "unreported_calls": 0,
+      "estimated_usd": null
+    },
+    "review": {
+      "calls": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "total_tokens": 0,
+      "unreported_calls": 0,
+      "estimated_usd": null
+    }
+  },
+  "source_artifact": "data/processed/design_runs/supervisor_deepseek_probe_v1/history.json",
+  "model_configuration": "AGENT_SUPERVISOR_MODEL=deepseek-flash; api.deepseek.com; native tool mode thinking disabled",
+  "workers_invoked": false,
+  "rag_invoked": false,
+  "fdtd_invoked": false,
+  "ready_for_signoff": false
+}

@@ -1,0 +1,1040 @@
+[
+  {
+    "path": "rag-system/src/collection/__init__.py",
+    "lines": 1,
+    "sha256": "3b71d117cb36e3f0e43a99e2e7d55141b85b2ad3a47dca814a881bf55dfe7474",
+    "definitions": []
+  },
+  {
+    "path": "rag-system/src/collection/abstract_screening.py",
+    "lines": 75,
+    "sha256": "1aa8f2ab2f4b3f3a575e58e0d56aac77e155bf17831d6d19a82c33b456bf1706",
+    "definitions": [
+      "_contains",
+      "assess_abstract"
+    ]
+  },
+  {
+    "path": "rag-system/src/collection/auto_validation.py",
+    "lines": 92,
+    "sha256": "24582e2588e54e40b32498bcb4825eec738298d740424e512b2a74f84db5e7b8",
+    "definitions": [
+      "_normalize",
+      "_trusted_documentation_source",
+      "validate_automatically"
+    ]
+  },
+  {
+    "path": "rag-system/src/collection/books.py",
+    "lines": 58,
+    "sha256": "9f7281aee2c138029a2ecb17aed2973eea6c113e624a4cb8bb8821e7732bdf92",
+    "definitions": [
+      "BooksMixin"
+    ]
+  },
+  {
+    "path": "rag-system/src/collection/config_loader.py",
+    "lines": 45,
+    "sha256": "9300b3915055e57b8b5a9a044366a07228365ad7011f4a9e86a0b762fa088878",
+    "definitions": [
+      "load_collection"
+    ]
+  },
+  {
+    "path": "rag-system/src/collection/coverage_checker.py",
+    "lines": 16,
+    "sha256": "737506603609e0b5b2455cbc20649db0ce2349e7ab64b90ec0021e5ac5eb6a4c",
+    "definitions": [
+      "topic_coverage"
+    ]
+  },
+  {
+    "path": "rag-system/src/collection/crawler.py",
+    "lines": 22,
+    "sha256": "92221f7fbe18d70a405d83745e3c140bed42563131453d14dd953f42aba9f6f1",
+    "definitions": [
+      "PageData",
+      "parse_page"
+    ]
+  },
+  {
+    "path": "rag-system/src/collection/deduplicator.py",
+    "lines": 26,
+    "sha256": "04297bc1ebe3b9f9152aa3d9fcff9fead80fc0abded36eaae0b45b0512388c3d",
+    "definitions": [
+      "identity",
+      "load_existing"
+    ]
+  },
+  {
+    "path": "rag-system/src/collection/downloader.py",
+    "lines": 120,
+    "sha256": "07b41d9bc3d292ea056c737f1240cac285130a5a012251bd9eb7d97b9797aa39",
+    "definitions": [
+      "SourceAccessDenied",
+      "Downloader"
+    ]
+  },
+  {
+    "path": "rag-system/src/collection/fulltext_fallback.py",
+    "lines": 126,
+    "sha256": "6ced829057759b1f5e855241147d25c20920d9c2ad3691cd7f93adab6ab6afa9",
+    "definitions": [
+      "inspect_pdf",
+      "try_fulltext_fallback"
+    ]
+  },
+  {
+    "path": "rag-system/src/collection/metadata.py",
+    "lines": 8,
+    "sha256": "14f5205383f151f31737f6f71d88fe2b50d749562f054a839536e2a5c34f6e50",
+    "definitions": [
+      "append_jsonl"
+    ]
+  },
+  {
+    "path": "rag-system/src/collection/pipeline.py",
+    "lines": 268,
+    "sha256": "8cdd9da5347b6ae5f978eeb86c6841d2b11ae5e6cb79927f86770ae71970e5cd",
+    "definitions": [
+      "Collector"
+    ]
+  },
+  {
+    "path": "rag-system/src/collection/publisher.py",
+    "lines": 181,
+    "sha256": "4f8d627c99166f16d0e93b40a96a0a7ce79d84eb053da3d17fa8d5cf7f165158",
+    "definitions": [
+      "collection_policy",
+      "publisher_url",
+      "publisher_https",
+      "PublisherMixin"
+    ]
+  },
+  {
+    "path": "rag-system/src/collection/quality_scorer.py",
+    "lines": 56,
+    "sha256": "30fa3b5ea960b52574ee7bc8696ca597bcd1a0ad0b25db0c29a6ba303a050d46",
+    "definitions": [
+      "score_record"
+    ]
+  },
+  {
+    "path": "rag-system/src/collection/relevance_filter.py",
+    "lines": 19,
+    "sha256": "ac5c772c3e3f70374a5e484840733de2eea44865d81b9c764f65b45cb6a63f4b",
+    "definitions": [
+      "matches",
+      "valid_record"
+    ]
+  },
+  {
+    "path": "rag-system/src/collection/researchgate.py",
+    "lines": 196,
+    "sha256": "85216a001f0e8b2fc69d595d187ae311c5bdbba62baa60e5e70b0070ba224120",
+    "definitions": [
+      "normalized_doi",
+      "page_matches_doi",
+      "_vor_label",
+      "_download_link",
+      "vor_downloads",
+      "try_researchgate_fulltext"
+    ]
+  },
+  {
+    "path": "rag-system/src/collection/search.py",
+    "lines": 135,
+    "sha256": "3041afd39d7004a713a7a16e1886c3e857e88ef25d7726b80a88e833325594a0",
+    "definitions": [
+      "SearchMixin"
+    ]
+  },
+  {
+    "path": "rag-system/src/ingestion/__init__.py",
+    "lines": 1,
+    "sha256": "ea4ecfb2eb351c33e8c2da2d37137a5ed486b7668caad96386521b93f2116a3c",
+    "definitions": []
+  },
+  {
+    "path": "rag-system/src/ingestion/collection.py",
+    "lines": 45,
+    "sha256": "b933ae11561a607e3eeab528caf8d77cef12284371587ff05a595c49de263a39",
+    "definitions": [
+      "ingest_collection"
+    ]
+  },
+  {
+    "path": "rag-system/src/rag/__init__.py",
+    "lines": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "definitions": []
+  },
+  {
+    "path": "rag-system/src/rag/api/__init__.py",
+    "lines": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "definitions": []
+  },
+  {
+    "path": "rag-system/src/rag/api/main.py",
+    "lines": 134,
+    "sha256": "8da1fc0488f995a2f9ebbc684e3ad5a38ddc047b964fc137b607919a311bda02",
+    "definitions": [
+      "FiltersIn",
+      "QueryIn",
+      "_settings",
+      "_funnel",
+      "_llm",
+      "health",
+      "query",
+      "SimulateIn",
+      "eda_health",
+      "eda_simulate",
+      "eda_job_status"
+    ]
+  },
+  {
+    "path": "rag-system/src/rag/config.py",
+    "lines": 121,
+    "sha256": "6911a093f7c4308079a26082d0b6c4e08eba0ef94fb7eedfc09f329c7d5af69f",
+    "definitions": [
+      "_bool",
+      "_str",
+      "Settings",
+      "load_settings"
+    ]
+  },
+  {
+    "path": "rag-system/src/rag/embeddings/__init__.py",
+    "lines": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "definitions": []
+  },
+  {
+    "path": "rag-system/src/rag/embeddings/encoders.py",
+    "lines": 133,
+    "sha256": "930b4b4f98c6c2f8292223a823fc3d9ed6e3294af3d97cbdcfb69d66ebaf6e67",
+    "definitions": [
+      "DocVectors",
+      "Encoder"
+    ]
+  },
+  {
+    "path": "rag-system/src/rag/factory.py",
+    "lines": 62,
+    "sha256": "d439f40c911cdd0674fe25e70cf445637b68819cce4a076bc4d53a9e235a334a",
+    "definitions": [
+      "build_stores",
+      "build_encoder",
+      "build_ingestor",
+      "build_funnel"
+    ]
+  },
+  {
+    "path": "rag-system/src/rag/generation/__init__.py",
+    "lines": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "definitions": []
+  },
+  {
+    "path": "rag-system/src/rag/generation/answer.py",
+    "lines": 59,
+    "sha256": "efd7960bb289d64bae138c1d5420b671d5afa54624fe0b1ac9d366ff8e7de91f",
+    "definitions": [
+      "build_prompt",
+      "build_llm",
+      "generate_answer"
+    ]
+  },
+  {
+    "path": "rag-system/src/rag/ingestion/__init__.py",
+    "lines": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "definitions": []
+  },
+  {
+    "path": "rag-system/src/rag/ingestion/chunker.py",
+    "lines": 13,
+    "sha256": "b52b33fdca53be9d7d28a6fc022c02ac020e6714f1dfbaea2b1769de5cd36d8e",
+    "definitions": [
+      "chunk_text"
+    ]
+  },
+  {
+    "path": "rag-system/src/rag/ingestion/parsers.py",
+    "lines": 77,
+    "sha256": "9390838f710f2e97692bd2516cc69f4fde552587574e243ea50cb0f5d445ede0",
+    "definitions": [
+      "ParsedDoc",
+      "parse_docling",
+      "parse_unstructured",
+      "parse_tika",
+      "parser_order",
+      "parse_file"
+    ]
+  },
+  {
+    "path": "rag-system/src/rag/ingestion/pipeline.py",
+    "lines": 121,
+    "sha256": "46d0a90245e4d1dcd15c962c9afdcd98856ec26a27a6bfcec4ab49c1bc7edb06",
+    "definitions": [
+      "sha256_of",
+      "Ingestor"
+    ]
+  },
+  {
+    "path": "rag-system/src/rag/integrations/__init__.py",
+    "lines": 30,
+    "sha256": "0f6b73da73b538ec4abb5ff35dae40921fe5ba67bb8262c97568e184533766ae",
+    "definitions": []
+  },
+  {
+    "path": "rag-system/src/rag/integrations/artifact_paths.py",
+    "lines": 79,
+    "sha256": "670bf8c3c246a8db7d4547a65694dc4615f427cd5294e53fada42293fe79d674",
+    "definitions": [
+      "_job_time",
+      "local_artifact_dir"
+    ]
+  },
+  {
+    "path": "rag-system/src/rag/integrations/lumerical_client.py",
+    "lines": 183,
+    "sha256": "9adbd58700560e910475e6171ce04bba1889d35fae3bc601b7de9ee462c8f366",
+    "definitions": [
+      "RemoteEDAClientError",
+      "RemoteEDAClient"
+    ]
+  },
+  {
+    "path": "rag-system/src/rag/integrations/lumerical_tools.py",
+    "lines": 162,
+    "sha256": "b6c78f7adbb45ce73fc96298ceeaf79868672212885de5ac702cbff169fefbe1",
+    "definitions": [
+      "build_eda_client",
+      "check_lumerical_health",
+      "run_silicon_waveguide_fdtd",
+      "run_mode_waveguide_fde",
+      "run_lumerical_template_script"
+    ]
+  },
+  {
+    "path": "rag-system/src/rag/integrations/meep_tools.py",
+    "lines": 192,
+    "sha256": "a0d485245395278b9a679c1feff0a62d484f4ea28d3947c47747c7be60d04972",
+    "definitions": [
+      "_run_meep_workflow",
+      "run_meep_mode_waveguide",
+      "run_meep_fdtd_waveguide",
+      "run_meep_mmi_coupler",
+      "run_meep_mmi_2x2"
+    ]
+  },
+  {
+    "path": "rag-system/src/rag/models.py",
+    "lines": 73,
+    "sha256": "a6a309089d596f655174330aae6c4621732acd44267fd3298eb450a8e7333521",
+    "definitions": [
+      "SearchFilters",
+      "QueryVectors",
+      "ChunkVectors",
+      "Candidate",
+      "FunnelStats",
+      "FunnelResult"
+    ]
+  },
+  {
+    "path": "rag-system/src/rag/orchestration/__init__.py",
+    "lines": 6,
+    "sha256": "85d89951df5faa7e9a494dc98ae32762e523f520a6e295d4f4173d7c608793c1",
+    "definitions": []
+  },
+  {
+    "path": "rag-system/src/rag/orchestration/agent_session.py",
+    "lines": 177,
+    "sha256": "ee350e19e9bcc064a8a3a8574d2f5e6aed789fea315a66683024ec4a20239d2c",
+    "definitions": [
+      "AgentDesignSession"
+    ]
+  },
+  {
+    "path": "rag-system/src/rag/orchestration/cli.py",
+    "lines": 122,
+    "sha256": "6b13f87bb976cc8d49855f54a4416f11d074891d293b3afcc0d36187e94fbced",
+    "definitions": [
+      "main"
+    ]
+  },
+  {
+    "path": "rag-system/src/rag/orchestration/config.py",
+    "lines": 115,
+    "sha256": "ee5a2ef2312c365ea351ac5bbfcf9656cef418c6eb29a55b57c87b053d949c4c",
+    "definitions": [
+      "_env",
+      "LCSettings",
+      "load_lc_settings",
+      "load_agent_settings"
+    ]
+  },
+  {
+    "path": "rag-system/src/rag/orchestration/design_agents.py",
+    "lines": 94,
+    "sha256": "cbf82bf2fba0ae83e7e6fbed127822582f5c8138accd0f7fef35d880c9327e22",
+    "definitions": [
+      "AgentAction",
+      "AgentTeam"
+    ]
+  },
+  {
+    "path": "rag-system/src/rag/orchestration/design_contract.py",
+    "lines": 118,
+    "sha256": "c13883b2f6762f13b9d5b4e26229c468f0f141770b712ba8106a278ff7e15c6e",
+    "definitions": [
+      "Hypothesis",
+      "DesignContract",
+      "from_spec"
+    ]
+  },
+  {
+    "path": "rag-system/src/rag/orchestration/design_graph.py",
+    "lines": 380,
+    "sha256": "6e6ffa69035b9bc81a86523f79ede50ccbd70b9c5d246f6abde13b7a8b92076f",
+    "definitions": [
+      "DesignState",
+      "DesignAdvice",
+      "build_queries",
+      "full_params",
+      "initial_state",
+      "_compact",
+      "render_report",
+      "build_design_graph",
+      "_advise",
+      "run_design",
+      "save_run"
+    ]
+  },
+  {
+    "path": "rag-system/src/rag/orchestration/design_verification.py",
+    "lines": 132,
+    "sha256": "130183d32589826e5e0bd6393cbfb52e5d172f28d9dd4938bf222d2b4798a378",
+    "definitions": [
+      "plan",
+      "validate_provenance",
+      "measured_metrics",
+      "assess"
+    ]
+  },
+  {
+    "path": "rag-system/src/rag/orchestration/eda/__init__.py",
+    "lines": 1,
+    "sha256": "9e38fd05e219c56a9acf24759926d960fb769036e4797487ded882713e1ab287",
+    "definitions": []
+  },
+  {
+    "path": "rag-system/src/rag/orchestration/eda/constraints.py",
+    "lines": 42,
+    "sha256": "0d29a08ce0a4b0847ceb8aafe3a90f4ae566e4c45d5b431a10844434c37c6c95",
+    "definitions": [
+      "FabConstraints",
+      "check_candidate"
+    ]
+  },
+  {
+    "path": "rag-system/src/rag/orchestration/eda/extended_metrics.py",
+    "lines": 48,
+    "sha256": "a4620ccba6512c2f65646c80a89ca74e4e1495bba123e979947715236c13208b",
+    "definitions": [
+      "extended_metrics"
+    ]
+  },
+  {
+    "path": "rag-system/src/rag/orchestration/eda/formulas.py",
+    "lines": 73,
+    "sha256": "f362153827479a4dcb0f26f69ee3ce4e43b0895ab4bc01d8be755e66a6f0b0da",
+    "definitions": [
+      "_positive",
+      "effective_width_um",
+      "beat_length_um",
+      "mmi_length_um",
+      "estimate_mmi"
+    ]
+  },
+  {
+    "path": "rag-system/src/rag/orchestration/eda/metrics.py",
+    "lines": 92,
+    "sha256": "b92dcd3a9b9eb5491da66d9c674f5c35f55fc0a8b8226c897dda0cd6c8bbe121",
+    "definitions": [
+      "_db_loss",
+      "metrics_from_spectra",
+      "bandwidth_nm",
+      "metrics_from_mmi_spectra"
+    ]
+  },
+  {
+    "path": "rag-system/src/rag/orchestration/eda/optimizer.py",
+    "lines": 100,
+    "sha256": "5997415682c39063d69cc22a04c21c0df52984c172069e1d2d6efcb00b535eb5",
+    "definitions": [
+      "OptimizerConfig",
+      "propose"
+    ]
+  },
+  {
+    "path": "rag-system/src/rag/orchestration/eda/parameters.py",
+    "lines": 36,
+    "sha256": "e0a8bc8ce4f5e63a866d8bd7347112b4ba7cbc93d1941384ad5bcc02fd4dc0d3",
+    "definitions": [
+      "MMIParameters"
+    ]
+  },
+  {
+    "path": "rag-system/src/rag/orchestration/eda/proposer.py",
+    "lines": 42,
+    "sha256": "b51a2ad58213b1efbedea5d666636823d895399564d0c704b657aa661b59aacf",
+    "definitions": [
+      "clip_to_bounds",
+      "propose_next"
+    ]
+  },
+  {
+    "path": "rag-system/src/rag/orchestration/eda/simulators.py",
+    "lines": 144,
+    "sha256": "943f16956afdd539a7baf639f0467ffdb430f1ee1f78555764564e19be5a5921",
+    "definitions": [
+      "Simulator",
+      "_linspace",
+      "_failed",
+      "SyntheticMMISimulator",
+      "MeepMMI2x2Simulator"
+    ]
+  },
+  {
+    "path": "rag-system/src/rag/orchestration/eda/spec.py",
+    "lines": 132,
+    "sha256": "9ad14f864ae79d48946427fa197ace76b5b86d83d28ab3094881ff0d438efb6e",
+    "definitions": [
+      "DesignSpec",
+      "evaluate_spec",
+      "evaluate_extended"
+    ]
+  },
+  {
+    "path": "rag-system/src/rag/orchestration/errors.py",
+    "lines": 26,
+    "sha256": "2ed48a9998c837071b3dc8dc86a3262bcda482fc486056e2942bdce045d791fc",
+    "definitions": [
+      "redact",
+      "connection_hint"
+    ]
+  },
+  {
+    "path": "rag-system/src/rag/orchestration/grounded_proposals.py",
+    "lines": 155,
+    "sha256": "32bd343000e13c69c87314ddffba2f4bb09726bb7d4648a7dd77d3bc1c2a1c0b",
+    "definitions": [
+      "Suggestion",
+      "ProposalBatch",
+      "fingerprint",
+      "generate_evidence",
+      "generate",
+      "build_retriever"
+    ]
+  },
+  {
+    "path": "rag-system/src/rag/orchestration/knowledge_agent.py",
+    "lines": 66,
+    "sha256": "21f77fe9600157f0e9903e4a170ab43bc91ac6fe5da223abf22d489d6dacf2a2",
+    "definitions": [
+      "build_knowledge_agent",
+      "message_text",
+      "ask"
+    ]
+  },
+  {
+    "path": "rag-system/src/rag/orchestration/llm.py",
+    "lines": 43,
+    "sha256": "1a752d85d8018810b9706328c063eda14454a73b2335256d1e4cefbbbe278ffa",
+    "definitions": [
+      "build_chat_model",
+      "build_agent_models"
+    ]
+  },
+  {
+    "path": "rag-system/src/rag/orchestration/plots.py",
+    "lines": 62,
+    "sha256": "6ee4b47c4e947b4245189c704b85d54b8513df41b4022fc9e143d965eb194b55",
+    "definitions": [
+      "plot_campaign",
+      "attach_solver_figures"
+    ]
+  },
+  {
+    "path": "rag-system/src/rag/orchestration/requirements.py",
+    "lines": 432,
+    "sha256": "846cd4ee71ac5a8441d4158a2d15a5790c99a9d16e2616db00b0b5882cc92b28",
+    "definitions": [
+      "control_command",
+      "explicit_device_context",
+      "explicit_user_facts",
+      "Fact",
+      "FieldQuestion",
+      "Extraction",
+      "json_object",
+      "parse_json",
+      "normalize",
+      "extraction_response",
+      "RequirementsIntake",
+      "collect_cli"
+    ]
+  },
+  {
+    "path": "rag-system/src/rag/orchestration/retriever.py",
+    "lines": 53,
+    "sha256": "a919231694cd54a190b1ec36fe71e7eb0a5b2bad9a491bda268c5943c3b53047",
+    "definitions": [
+      "candidate_scope",
+      "FunnelRetriever",
+      "NullRetriever"
+    ]
+  },
+  {
+    "path": "rag-system/src/rag/orchestration/runtime.py",
+    "lines": 33,
+    "sha256": "45f14e5e241861d9e568922b83e6d2a329a9e58fb7ad3d8b0d2ab6f071cd78ce",
+    "definitions": [
+      "Runtime",
+      "build_runtime",
+      "build_simulator"
+    ]
+  },
+  {
+    "path": "rag-system/src/rag/orchestration/session.py",
+    "lines": 94,
+    "sha256": "ca67d977f3984a00d73628057feb8b713a9af9030c9ae0872976904c0c36f1b0",
+    "definitions": [
+      "DesignSession"
+    ]
+  },
+  {
+    "path": "rag-system/src/rag/orchestration/toolbox.py",
+    "lines": 62,
+    "sha256": "9dcb951fa621e166b5f2a212cc77314fbd1021f2558184862f3477c6429ef6dc",
+    "definitions": [
+      "KnowledgeToolBox"
+    ]
+  },
+  {
+    "path": "rag-system/src/rag/orchestration/tools.py",
+    "lines": 87,
+    "sha256": "c7dc474004624c7773bad4ea2a60d35dfbc01c97adda273cbcfdfb8c0af2dd41",
+    "definitions": [
+      "build_knowledge_tools",
+      "build_eda_tools"
+    ]
+  },
+  {
+    "path": "rag-system/src/rag/retrieval/__init__.py",
+    "lines": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "definitions": []
+  },
+  {
+    "path": "rag-system/src/rag/retrieval/funnel.py",
+    "lines": 125,
+    "sha256": "0619a6ade2621aa1fbe4cbc7ac2a02ac6c6a3a6c38431aa2f1f4eb21624e4e55",
+    "definitions": [
+      "MetadataStore",
+      "VectorStore",
+      "QueryEncoder",
+      "Reranker",
+      "RetrievalFunnel"
+    ]
+  },
+  {
+    "path": "rag-system/src/rag/retrieval/reranker.py",
+    "lines": 76,
+    "sha256": "2984675423299b28855b8ab45b45ca994c8cc02fec8018013cbd76a66682808c",
+    "definitions": [
+      "CrossEncoderReranker",
+      "ApiReranker"
+    ]
+  },
+  {
+    "path": "rag-system/src/rag/solver_profiles.py",
+    "lines": 46,
+    "sha256": "532c99cf7a45cbaa32a4178aacc7d867969cc0f542ec780634d2e019a06e6c10",
+    "definitions": [
+      "SolverProfile",
+      "load_solver_profile",
+      "select_solver_target"
+    ]
+  },
+  {
+    "path": "rag-system/src/rag/storage/__init__.py",
+    "lines": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "definitions": []
+  },
+  {
+    "path": "rag-system/src/rag/storage/relational.py",
+    "lines": 150,
+    "sha256": "82372152ae41e93db26c2256eca8d5a0dba07d3eb9d41bfecf8db4117a9d264b",
+    "definitions": [
+      "PostgresStore"
+    ]
+  },
+  {
+    "path": "rag-system/src/rag/storage/vector.py",
+    "lines": 117,
+    "sha256": "3a899ec28315d817bea65036ffc74e8b643a084485f6a15f57ca09547a823190",
+    "definitions": [
+      "QdrantStore"
+    ]
+  },
+  {
+    "path": "rag-system/src/rag/ui/__init__.py",
+    "lines": 1,
+    "sha256": "7ff25cce6aabb178a61431409b1604fc259d86f978629828559cb14894020b1b",
+    "definitions": []
+  },
+  {
+    "path": "rag-system/src/rag/ui/design_session.py",
+    "lines": 4,
+    "sha256": "550cf5ad2d7b28d8ed8cda315b3cf570e7035b4ca33ac6cb0001abf9ec45704a",
+    "definitions": []
+  },
+  {
+    "path": "rag-system/src/rag/ui/manual_simulation.py",
+    "lines": 63,
+    "sha256": "4ba3090900a4b1c0512e874278a901591d61e416359977057b7fc997f9ecef0e",
+    "definitions": [
+      "defaults",
+      "parse_form",
+      "form_rows"
+    ]
+  },
+  {
+    "path": "rag-system/src/retrieval/__init__.py",
+    "lines": 1,
+    "sha256": "5f5ee22d8c026dae041d8b660848a15fdf74f55e97c778568289044f39c4dc44",
+    "definitions": []
+  },
+  {
+    "path": "rag-system/src/retrieval/collection.py",
+    "lines": 41,
+    "sha256": "fa7690fab23aa6b7ceffc7e7c7f719048e17615cbb8655a48e63962cc319f5c1",
+    "definitions": [
+      "retrieve",
+      "evaluate"
+    ]
+  },
+  {
+    "path": "lumerical-automation/src/eda_automation/__init__.py",
+    "lines": 6,
+    "sha256": "33e4414ec2ca7fb46d07f1045169edbc20060892d8f989eb580723af42b306d5",
+    "definitions": []
+  },
+  {
+    "path": "lumerical-automation/src/eda_automation/api/__init__.py",
+    "lines": 5,
+    "sha256": "6d0e45f9f83eca315d98c4285c553efd44ec0703bc83cc5182943c613c566a29",
+    "definitions": []
+  },
+  {
+    "path": "lumerical-automation/src/eda_automation/api/app.py",
+    "lines": 218,
+    "sha256": "edac2b87eb8f13723d3883c2529562d13084aa92a8cdac2386f4746cc7311900",
+    "definitions": [
+      "create_app"
+    ]
+  },
+  {
+    "path": "lumerical-automation/src/eda_automation/api/auth.py",
+    "lines": 33,
+    "sha256": "ca1a6ebee3a754ea95eaa56a35a2dd999c7a379d62e4e8c19cb3fa759522418b",
+    "definitions": [
+      "verify_api_token"
+    ]
+  },
+  {
+    "path": "lumerical-automation/src/eda_automation/api/schemas.py",
+    "lines": 92,
+    "sha256": "d52f39a15e5b88a96c961ad1b232dd9aa63e5721a119e570235b9120fa34463c",
+    "definitions": [
+      "JobSubmitRequest",
+      "JobLogsResponse",
+      "WorkflowSummary",
+      "WorkflowListResponse",
+      "JobListResponse",
+      "QueueStatsResponse",
+      "HealthResponse"
+    ]
+  },
+  {
+    "path": "lumerical-automation/src/eda_automation/client/__init__.py",
+    "lines": 5,
+    "sha256": "8edca30a5931f558cf3b6729bc3e940dac2dc6977cf37c09ac514a2584d1cb6a",
+    "definitions": []
+  },
+  {
+    "path": "lumerical-automation/src/eda_automation/client/remote.py",
+    "lines": 183,
+    "sha256": "bc775e8e0aa01a70f726073dcc50cf38da6a4625e0e45eb8064938057b739a1d",
+    "definitions": [
+      "RemoteEDAClientError",
+      "RemoteEDAClient"
+    ]
+  },
+  {
+    "path": "lumerical-automation/src/eda_automation/core/__init__.py",
+    "lines": 55,
+    "sha256": "10a54ec657abd067ed33eab54b2562b71abed9cd7b3e328bcaa2d1d68c410ac4",
+    "definitions": []
+  },
+  {
+    "path": "lumerical-automation/src/eda_automation/core/config.py",
+    "lines": 311,
+    "sha256": "7c308fd7a0d3ce4fdb27dbe2ecf73b178c627a341073c0f0faaee43026e02b5d",
+    "definitions": [
+      "LumericalBackend",
+      "_discover_project_root",
+      "parse_dotenv_file",
+      "_resolve_dotenv_path",
+      "_parse_bool",
+      "_parse_positive_int",
+      "_parse_backend",
+      "_parse_ansys_license_endpoint",
+      "Settings",
+      "load_settings",
+      "get_settings"
+    ]
+  },
+  {
+    "path": "lumerical-automation/src/eda_automation/core/exceptions.py",
+    "lines": 55,
+    "sha256": "b2e5df93c462ef854d187781ecd9553d0b79b43adfe5f2a4dda0cd3e2fd451d8",
+    "definitions": [
+      "EDAAutomationError",
+      "ConfigurationError",
+      "LumericalError",
+      "LumericalInstallationNotFoundError",
+      "LumericalAPIImportError",
+      "LumericalSessionError",
+      "WorkflowError",
+      "JobError",
+      "JobNotFoundError",
+      "JobTimeoutError",
+      "MeepError",
+      "MeepNotAvailableError",
+      "MeepSimulationError"
+    ]
+  },
+  {
+    "path": "lumerical-automation/src/eda_automation/core/health.py",
+    "lines": 179,
+    "sha256": "8596679324655ec7037fcbc49d812e3c0f86ade9d3fd6612c8c12f63e5af4f9d",
+    "definitions": [
+      "LicenseCheckResult",
+      "MeepCheckResult",
+      "SystemHealthReport",
+      "check_tcp_port",
+      "collect_system_health"
+    ]
+  },
+  {
+    "path": "lumerical-automation/src/eda_automation/jobs/__init__.py",
+    "lines": 14,
+    "sha256": "ebfc7ef6b43cd3304ff406c503fef79264208ce36edcaf1efb7b25519663ec8a",
+    "definitions": []
+  },
+  {
+    "path": "lumerical-automation/src/eda_automation/jobs/manager.py",
+    "lines": 366,
+    "sha256": "af41b14689bbef8ce429afc76f2e84ed63d7293bfa5bc358483affdb2943fa2a",
+    "definitions": [
+      "_default_command_builder",
+      "terminate_process_tree",
+      "JobManager"
+    ]
+  },
+  {
+    "path": "lumerical-automation/src/eda_automation/jobs/models.py",
+    "lines": 52,
+    "sha256": "8723214d40248b214d9105bff22722290d6de16602ba96ebca5b2394afa58c80",
+    "definitions": [
+      "utc_now_iso",
+      "JobStatus",
+      "ArtifactInfo",
+      "JobRecord"
+    ]
+  },
+  {
+    "path": "lumerical-automation/src/eda_automation/jobs/store.py",
+    "lines": 187,
+    "sha256": "5240b8d6087ed305ffe1b30f52b4b58093646a9fa7f74985a61436b6e8bd0af2",
+    "definitions": [
+      "atomic_write_json",
+      "JobStore"
+    ]
+  },
+  {
+    "path": "lumerical-automation/src/eda_automation/jobs/worker_entry.py",
+    "lines": 87,
+    "sha256": "2500d1a7bc9aee5a51d0d6f8202808b1f625a7a55421334edcfa955c436b54b8",
+    "definitions": [
+      "run_job_directory",
+      "main"
+    ]
+  },
+  {
+    "path": "lumerical-automation/src/eda_automation/solvers/__init__.py",
+    "lines": 2,
+    "sha256": "c94ee8bba661e0489fa9ca806dcaaf35d077149756d16523a96ef478ee9204ee",
+    "definitions": []
+  },
+  {
+    "path": "lumerical-automation/src/eda_automation/solvers/lumerical/__init__.py",
+    "lines": 34,
+    "sha256": "72f28d942d8e52c7f12f9d94b839275faf3705f9bf32358cde0a0181cb3da838",
+    "definitions": []
+  },
+  {
+    "path": "lumerical-automation/src/eda_automation/solvers/lumerical/loader.py",
+    "lines": 389,
+    "sha256": "78f1a49ee43a142a454e004a3904cf2d8f61933e9474b3f91e711c69ec61556e",
+    "definitions": [
+      "LumericalInstallation",
+      "LoadedLumericalAPI",
+      "_platform_filenames",
+      "_is_version_root",
+      "resolve_lumerical_home",
+      "validate_lumerical_installation",
+      "_normalize_path_key",
+      "_prepend_to_process_path",
+      "configure_lumerical_environment",
+      "_ensure_64bit_python",
+      "get_pylumerical_version",
+      "_load_pylumerical_backend",
+      "_load_native_backend",
+      "load_lumerical_api"
+    ]
+  },
+  {
+    "path": "lumerical-automation/src/eda_automation/solvers/lumerical/session.py",
+    "lines": 381,
+    "sha256": "f96044c2864405abeffa06825b5003a4cadd2d2ecc8abfdf8496c5031fe1c979",
+    "definitions": [
+      "SolverType",
+      "_classify_session_error",
+      "LumericalSession",
+      "open_lumerical_session",
+      "fdtd_session",
+      "mode_session"
+    ]
+  },
+  {
+    "path": "lumerical-automation/src/eda_automation/solvers/meep/__init__.py",
+    "lines": 17,
+    "sha256": "c2e918cfca1393e2543cce62761fa8040c2f7f7ad56ca072e1e7599e566f2c47",
+    "definitions": []
+  },
+  {
+    "path": "lumerical-automation/src/eda_automation/solvers/meep/engine.py",
+    "lines": 1317,
+    "sha256": "931d553469a49bf079168cb537ec073cb4be60e4be365984a6c871fc336eb960",
+    "definitions": [
+      "_safe_db",
+      "_wrap_phase_rad",
+      "compute_mmi_2x2_port_metrics",
+      "_serialize_complex_entry",
+      "_build_mmi_2x2_geometry",
+      "_run_single_mmi_2x2_excitation",
+      "run_meep_mmi_2x2",
+      "run_meep_mode_waveguide",
+      "run_meep_fdtd_waveguide",
+      "run_meep_mmi_coupler",
+      "main"
+    ]
+  },
+  {
+    "path": "lumerical-automation/src/eda_automation/solvers/meep/runtime.py",
+    "lines": 379,
+    "sha256": "f6e79c458096c10532155a34bcc7b92d378c0ac738189c3a45776d83f9fab1aa",
+    "definitions": [
+      "MeepRuntimeMode",
+      "MeepRuntimeInfo",
+      "windows_to_wsl_path",
+      "_extract_probe_payload",
+      "_probe_native_meep",
+      "_probe_wsl_meep",
+      "_probe_docker_meep",
+      "detect_meep_runtime",
+      "run_meep_engine"
+    ]
+  },
+  {
+    "path": "lumerical-automation/src/eda_automation/workflows/__init__.py",
+    "lines": 55,
+    "sha256": "7c6e010234740a6d200fc5085e825396e37ed3b29784524473dec17a05c78891",
+    "definitions": []
+  },
+  {
+    "path": "lumerical-automation/src/eda_automation/workflows/meep_waveguide.py",
+    "lines": 536,
+    "sha256": "2321b315cb458fc889a07d010bcf626103f63b126dc9e1d9e5711ffd9c159dc3",
+    "definitions": [
+      "_validate_safe_filename",
+      "_validate_png_name",
+      "MeepModeWaveguideParams",
+      "MeepFDTDWaveguideParams",
+      "MeepMMICouplerParams",
+      "run_meep_mode_workflow",
+      "run_meep_fdtd_workflow",
+      "MeepMMI2x2Params",
+      "run_meep_mmi_workflow",
+      "run_meep_mmi_2x2_workflow"
+    ]
+  },
+  {
+    "path": "lumerical-automation/src/eda_automation/workflows/mode_waveguide.py",
+    "lines": 216,
+    "sha256": "38439720b1000bfd2710dcccd5f21da5cf5a462ad74fcc4d3c3918b75d7c24e7",
+    "definitions": [
+      "ModeWaveguideParams",
+      "_extract_scalar_complex",
+      "run_mode_waveguide"
+    ]
+  },
+  {
+    "path": "lumerical-automation/src/eda_automation/workflows/registry.py",
+    "lines": 176,
+    "sha256": "722bed7aa5943f670887bc837ab130c85835db36fd2b199fbbd60bf45c7be5cd",
+    "definitions": [
+      "WorkflowDefinition",
+      "list_workflows",
+      "get_workflow",
+      "validate_workflow_params",
+      "execute_workflow"
+    ]
+  },
+  {
+    "path": "lumerical-automation/src/eda_automation/workflows/silicon_waveguide.py",
+    "lines": 202,
+    "sha256": "67f974725f3882934d2154f741a751125f77a28671191f1b5aa84e9bd1cc7417",
+    "definitions": [
+      "_validate_safe_filename",
+      "SiliconWaveguideParams",
+      "run_silicon_waveguide"
+    ]
+  },
+  {
+    "path": "lumerical-automation/src/eda_automation/workflows/template_script.py",
+    "lines": 152,
+    "sha256": "14f9eb34b40e8f6410b54dadaefbbeecec140a4baf7664946278441c281a1116",
+    "definitions": [
+      "_to_jsonable",
+      "TemplateScriptParams",
+      "run_template_script"
+    ]
+  }
+]

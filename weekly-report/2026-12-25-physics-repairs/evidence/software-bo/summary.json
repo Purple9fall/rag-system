@@ -1,0 +1,8 @@
+{
+  "cases": 4,
+  "evaluated": 4,
+  "all_cases_evaluated": true,
+  "worst_J": 18.446922668331034,
+  "sampled_pass_fraction": 0.25,
+  "note": "Deterministic corner pass fraction, not statistical fabrication yield"
+}

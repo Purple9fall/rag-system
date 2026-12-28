@@ -5,6 +5,8 @@ Ví dụ:
 
 CLI nhận CTKT và tùy chọn vận hành. Spec được tạo bởi bước intake sau khi
 trích xuất, kiểm tra, bổ sung phần thiếu và xác nhận; CLI không tự đặt ngưỡng.
+Riêng controller supervisor dùng profile SiN350 đã cho phép giả định: trích xuất
+metric có trích dẫn, giữ các giá trị profile cho phần không được người dùng ghi rõ.
 """
 import argparse
 import json
@@ -19,9 +21,11 @@ def main() -> None:
     source=p.add_mutually_exclusive_group(required=True)
     source.add_argument('--request',help='CTKT bằng ngôn ngữ tự nhiên; hỏi bổ sung và xác nhận trước khi chạy')
     source.add_argument('--request-file',help='File UTF-8 chứa CTKT tự nhiên')
-    p.add_argument("--backend", choices=["synthetic", "meep"], default=None, help="Mặc định theo EDA_BACKEND trong .env")
+    p.add_argument("--backend", choices=["synthetic", "meep", "meep-sin3d"], default=None, help="meep-sin3d dùng controller supervisor; các backend cũ giữ nguyên")
     p.add_argument("--optimizer", choices=["bayes", "random"], default="bayes")
-    p.add_argument('--controller',choices=['agents','bo'],default='agents',help='Agent team selects tools; bo preserves the legacy fixed loop')
+    p.add_argument('--controller',choices=['supervisor','agents','bo'],default='agents',help='Supervisor delegates tool-wrapped specialists; agents/bo preserve legacy controllers')
+    p.add_argument('--profile',help='Nominal SiN350 baseline JSON for supervisor controller')
+    p.add_argument('--technology-file',help='TechnologyStack JSON; unresolved mentor fields block physical campaign')
     p.add_argument('--power-scope',choices=['modal','flux'],default='modal')
     p.add_argument("--initial-points", type=int, default=4, help="Số quan sát hợp lệ trước khi fit GP (gồm điểm giải tích)")
     p.add_argument("--resolution", type=int, default=20)
@@ -34,6 +38,26 @@ def main() -> None:
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--output-dir", default="data/processed/design_runs")
     a = p.parse_args()
+
+    if a.controller=='supervisor':
+        if a.backend not in (None,'meep-sin3d'):
+            p.error('Supervisor hiện dùng baseline meep-sin3d; không tự fallback sang 2D/synthetic')
+        if a.technology_file:
+            p.error('Supervisor dùng --profile, không dùng technology-file 2D')
+        if a.optimizer!='bayes' or a.initial_points!=4 or a.resolution!=20 or a.num_wavelengths!=21 or a.stop_on_pass or a.power_scope!='modal':
+            p.error('Supervisor dùng profile và quyết định của agent; các override BO/mesh/spectral/stop-on-pass cũ không được áp dụng ngầm')
+        from pathlib import Path
+        from uuid import uuid4
+        from .supervisor_cli import main as supervised_main
+        forwarded=['--mode','run','--solver-budget',str(10 if a.max_iter is None else a.max_iter),'--seed',str(a.seed),
+                   '--output',str(Path(a.output_dir)/('supervised_'+uuid4().hex[:12]))]
+        forwarded += ['--request-file',a.request_file] if a.request_file else ['--request',a.request]
+        if a.profile:forwarded += ['--profile',a.profile]
+        if a.no_retrieval:forwarded += ['--no-retrieval']
+        if a.human_approval:forwarded += ['--human-in-the-loop']
+        return supervised_main(forwarded)
+    if a.backend=='meep-sin3d':
+        p.error('meep-sin3d cần --controller supervisor hoặc scripts/sin_design.py')
 
     from rag.orchestration.config import load_lc_settings
 
@@ -51,6 +75,12 @@ def main() -> None:
     if not text.strip():p.error('CTKT không được để trống')
     from rag.orchestration.llm import build_agent_models
     agent_models=build_agent_models(lc) if a.controller=='agents' else None
+    if a.technology_file:
+        from .eda.technology import TechnologyStack
+        technology=TechnologyStack.model_validate_json(Path(a.technology_file).read_text())
+        if technology.unresolved():p.error('Technology unresolved: '+', '.join(technology.unresolved()))
+    else:
+        print('Model scope: generic uncalibrated 2D; NOT the mentor SiN stack.')
     intake_llm=agent_models['requirements'] if agent_models else build_chat_model(lc)
     print(f'Campaign: backend={backend}, budget={max_iter}, optimizer={a.optimizer}, seed={a.seed}. Chưa gửi job.')
     from rag.orchestration.grounded_proposals import build_retriever
@@ -60,6 +90,10 @@ def main() -> None:
         print('Đã hủy; chưa tạo phiên thiết kế.')
         return
     spec,receipt=result
+    if a.technology_file:
+        from .eda.technology import apply_technology
+        try:apply_technology(spec,receipt,a.technology_file)
+        except ValueError as exc:p.error(str(exc))
     rag_settings = funnel = None
     if not a.no_retrieval or backend == "meep":
         from rag.config import load_settings
@@ -119,4 +153,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
