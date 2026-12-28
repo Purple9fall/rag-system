@@ -21,3 +21,15 @@ data/temp/*
 !data/temp/.gitkeep
 # Local migration input (implementation is copied into src/, scripts/, tests/, docs/)
 /21_12_2026_Orchestrator/
+data/wafer_classifier/
+data/wafer_classifier_v2/
+data/wafer_surface/
+data/ood/
+# Model weights
+models/**/*.pt
+models/**/*.pth
+models/**/*.onnx
+
+# Generated outputs
+outputs/
+runs/

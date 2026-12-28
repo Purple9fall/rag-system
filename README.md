@@ -464,3 +464,106 @@ Nếu `health` timeout, kiểm tra server, IP Tailscale và cổng trên PC. Ví
 Vòng thiết kế MMI đã tích hợp Bayesian Optimization (BoTorch), dùng chung runner cho CLI và Chainlit. Xem [báo cáo và hướng dẫn chạy BO](weekly-report/2026-12-23-bayesian-orchestrator/README.md).
 
 Bản full metrics + Qwen ngày 24/12/2026: [hướng dẫn hiện tại](weekly-report/2026-12-24-full-orchestrator/RUNBOOK.md).
+
+
+
+# Module B — PatchCore → Region Extraction → ResNet50
+
+Scaffold độc lập cho nhánh **wafer surface defect inspection**:
+1. PatchCore-style anomaly detector học memory bank từ ảnh wafer **normal**.
+2. OpenCV tách connected components từ anomaly heatmap.
+3. ResNet50 phân loại từng crop defect; confidence thấp trả về `unknown`.
+4. FastAPI cung cấp endpoint inference.
+
+> Ghi chú: phần `PatchCoreEngine` là triển khai PatchCore-style tối giản bằng ResNet18 pretrained + nearest-neighbor memory bank để scaffold có thể chạy độc lập, không phải implementation chính thức của Anomalib. Có thể thay adapter này bằng Anomalib PatchCore sau khi chốt version/deployment target.
+
+## 1. Cài đặt
+
+Từ thư mục repo chính:
+
+```bash
+pip install -e ".[vision]"
+```
+
+Nếu chưa có extra `vision`, cài các dependencies trong `PATCH_pyproject.toml.txt`.
+Cài PyTorch/torchvision đúng CUDA runtime từ trang hướng dẫn chính thức của PyTorch.
+
+Kiểm tra thiết bị:
+
+```bash
+python scripts/wafer/check_device.py
+```
+
+## 2. Chuẩn bị dữ liệu
+
+```text
+data/wafer_surface/
+├── normal/
+│   ├── train/
+│   │   ├── wafer_001.png
+│   │   └── ...
+│   └── validation/             # optional: normal + defect để chọn threshold
+└── classification/
+    ├── train/
+    │   ├── scratch/
+    │   ├── crack/
+    │   ├── particle/
+    │   └── stain/
+    └── val/
+        ├── scratch/
+        ├── crack/
+        ├── particle/
+        └── stain/
+```
+
+- `normal/train`: chỉ ảnh bề mặt bình thường, dùng xây memory bank.
+- `classification/train` và `val`: crop defect đã được chuyên gia gán nhãn. Crop cần có vùng lỗi và một ít ngữ cảnh.
+- Không dùng ảnh MVTec để kết luận model đã học được defect wafer; chỉ dùng để thử nghiệm pipeline.
+
+## 3. Train
+
+```bash
+python scripts/wafer/build_patchcore_bank.py \
+  --normal-dir data/wafer_surface/normal/train \
+  --output models/wafer/patchcore_memory.pt
+
+python scripts/wafer/train_resnet50.py \
+  --train-dir data/wafer_surface/classification/train \
+  --val-dir data/wafer_surface/classification/val \
+  --output models/wafer/resnet50_defects.pt
+```
+
+ResNet50 dùng ImageNet pretrained để khởi tạo, sau đó fine-tune trên crop defect wafer. Không sử dụng checkpoint ImageNet như một defect classifier đã hoàn chỉnh.
+
+## 4. Chạy API
+
+```bash
+cp PATCH_env.example.txt .env
+# cập nhật đường dẫn model trong .env nếu cần
+uvicorn rag.api.main:app --reload
+```
+
+Áp dụng patch `PATCH_main.py.txt` để include router trong FastAPI app hiện có. Kiểm tra đúng tên biến `app` và import path trong repo trước khi ghép.
+
+Endpoints:
+- `GET /wafer/health`
+- `POST /wafer/surface/predict` — multipart `file`
+
+## 5. Diễn giải kết quả
+
+Mỗi region có:
+- `bbox`: `[x1, y1, x2, y2]` theo pixel ảnh gốc.
+- `anomaly_score`: điểm bất thường PatchCore-style.
+- `defect_type`: class dự đoán hoặc `unknown`.
+- `classification_confidence`: confidence của ResNet50.
+
+`anomaly_threshold` và `classification_confidence_threshold` phải được hiệu chỉnh trên validation set của chính quy trình chụp ảnh. Không dùng ngưỡng mặc định trong scaffold như ngưỡng sản xuất.
+
+## 6. Hạn chế / checklist trước production
+
+- Triển khai memory bank hiện tại dùng `torch.cdist`; phù hợp prototype, có thể tốn RAM/VRAM khi memory bank lớn. Cần coreset sampling và/hoặc FAISS cho quy mô lớn.
+- Threshold anomaly cần calibration theo camera, ánh sáng, magnification và loại wafer.
+- Region extraction dựa connected components; cần tinh chỉnh morphology/min-area theo kích thước defect.
+- ResNet50 chỉ phân loại các class có trong `classes` của checkpoint. Class mới/unknown cần human review.
+- Bổ sung đánh giá image-level AUROC, pixel-level AUROC/AUPRO, classification macro-F1, confusion matrix, latency và false-negative rate.
+- Không để model tự động kết luận wafer đạt chất lượng nếu confidence/coverage chưa được validation.

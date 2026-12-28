@@ -1,0 +1,53 @@
+{
+  "image": "data\\wafer_surface\\test\\0ea107df5a7f4a918199dcd840ce3066.jpg",
+  "memory_bank": "models\\wafer\\patchcore_memory.pt",
+  "device": "cuda",
+  "original_size": [
+    480,
+    480
+  ],
+  "patch_size": 64,
+  "stride": 16,
+  "windows_processed": 729,
+  "window_score_max": 0.952451229095459,
+  "heatmap_min": 0.2860680818557739,
+  "heatmap_max": 0.8612094521522522,
+  "threshold_percentile": 97.0,
+  "threshold_value": 0.690890371799469,
+  "candidate_pixel_ratio": 0.03,
+  "connected_components_before_merge": 3,
+  "boxes_after_merge": [
+    {
+      "x1": 213,
+      "y1": 181,
+      "x2": 352,
+      "y2": 267,
+      "area": 6896,
+      "width": 139,
+      "height": 86,
+      "crop": "outputs\\wafer\\patchcore_sliding\\0ea107df5a7f4a918199dcd840ce3066_crops\\0ea107df5a7f4a918199dcd840ce3066_region_001.png"
+    },
+    {
+      "x1": 406,
+      "y1": 214,
+      "x2": 411,
+      "y2": 219,
+      "area": 16,
+      "width": 5,
+      "height": 5,
+      "crop": "outputs\\wafer\\patchcore_sliding\\0ea107df5a7f4a918199dcd840ce3066_crops\\0ea107df5a7f4a918199dcd840ce3066_region_002.png"
+    }
+  ],
+  "merge": {
+    "iou_threshold": 0.1,
+    "edge_gap_pixels": 8
+  },
+  "outputs": {
+    "heatmap": "outputs\\wafer\\patchcore_sliding\\0ea107df5a7f4a918199dcd840ce3066_sliding_heatmap.png",
+    "overlay": "outputs\\wafer\\patchcore_sliding\\0ea107df5a7f4a918199dcd840ce3066_sliding_overlay.png",
+    "mask": "outputs\\wafer\\patchcore_sliding\\0ea107df5a7f4a918199dcd840ce3066_sliding_mask.png",
+    "boxes": "outputs\\wafer\\patchcore_sliding\\0ea107df5a7f4a918199dcd840ce3066_sliding_boxes.png",
+    "crops_dir": "outputs\\wafer\\patchcore_sliding\\0ea107df5a7f4a918199dcd840ce3066_crops"
+  },
+  "note": "Boxes are merged when they overlap enough or their edges are within merge-gap pixels. Percentile threshold is for candidate localization, not a calibrated normal/defect decision threshold."
+}

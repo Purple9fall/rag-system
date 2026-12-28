@@ -1,0 +1,3 @@
+# Merge into existing FastAPI application after verifying import path/app variable.
+from rag.wafer.api import router as wafer_surface_router
+app.include_router(wafer_surface_router)
