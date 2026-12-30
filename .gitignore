@@ -33,3 +33,14 @@ models/**/*.onnx
 # Generated outputs
 outputs/
 runs/
+
+# Junk files: OS metadata, editor swap, merge/backup leftovers, logs
+.DS_Store
+*.swp
+*.orig
+*.bak
+*_BACKUP_[0-9]*
+*_BASE_[0-9]*
+*_LOCAL_[0-9]*
+*_REMOTE_[0-9]*
+*.log
