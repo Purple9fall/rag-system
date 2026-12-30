@@ -388,7 +388,7 @@ def knowledge_answer(question):
     return ask(agent, question, cl.user_session.get('thread_id'), toolbox)
 
 
-async def analyze_wafer(image_path: str, question: str):
+async def analyze_wafer(image_path: str, question: str, image_name: str | None = None):
     """
     Send wafer image and question to FastAPI.
     """
@@ -400,7 +400,7 @@ async def analyze_wafer(image_path: str, question: str):
     with open(image_path, "rb") as image_file:
         files = {
             "file": (
-                Path(image_path).name,
+                image_name or Path(image_path).name,
                 image_file,
                 "application/octet-stream",
             )
@@ -410,12 +410,17 @@ async def analyze_wafer(image_path: str, question: str):
             "question": question,
         }
 
-        async with httpx.AsyncClient(timeout=180.0) as client:
-            response = await client.post(
-                f"{api_url}/api/wafer/ask",
-                files=files,
-                data=data,
-            )
+        try:
+            async with httpx.AsyncClient(timeout=180.0) as client:
+                response = await client.post(
+                    f"{api_url}/api/wafer/ask",
+                    files=files,
+                    data=data,
+                )
+        except httpx.RequestError as exc:
+            raise RuntimeError(
+                f"Không gọi được Wafer API tại {api_url}: {type(exc).__name__}: {exc}"
+            ) from exc
 
     try:
         response.raise_for_status()
@@ -423,10 +428,6 @@ async def analyze_wafer(image_path: str, question: str):
         detail = exc.response.text[:2000]
         raise RuntimeError(
             f"Wafer API trả về HTTP {exc.response.status_code}: {detail}"
-        ) from exc
-    except httpx.RequestError as exc:
-        raise RuntimeError(
-            f"Không kết nối được Wafer API tại {api_url}: {exc}"
         ) from exc
 
     return response.json()
@@ -458,7 +459,7 @@ async def present_wafer_result(result):
         for region in regions:
             summary.append(
                 f"| {region['region_id']} "
-                f"| {region['defect_type']} "
+                f"| {region['defect_name']} "
                 f"| {region['anomaly_score']:.5f} "
                 f"| {region['classification_confidence']:.2%} "
                 f"| {region['bbox']} |"
@@ -467,7 +468,17 @@ async def present_wafer_result(result):
     if prediction.get("message"):
         summary.extend(["", prediction["message"]])
 
-    await cl.Message(content="\n".join(summary)).send()
+    elements = []
+    overlay = prediction.get("overlay_png")
+    if overlay:
+        summary.extend(["", "Heatmap bất thường (đỏ là điểm cao), số trên box khớp cột Region."])
+        elements.append(cl.Image(name="wafer_overlay.png", content=base64.b64decode(overlay),
+                                 display="inline", size="large"))
+
+    await cl.Message(content="\n".join(summary), elements=elements).send()
+
+    if not regions:
+        return
 
     # LLM answer
     await cl.Message(
@@ -492,6 +503,8 @@ async def present_wafer_result(result):
 
     # Retrieval statistics
     stats = result.get("stats", {})
+    if not stats:
+        return
 
     await cl.Message(
         content=(
@@ -512,6 +525,13 @@ async def on_message(message):
     async with lock:
         try:
             if mode() == WAFER:
+                # Ảnh đính kèm theo tin nhắn thay cho ảnh đang dùng.
+                images = [e for e in (message.elements or [])
+                          if e.path and (e.mime or "").startswith("image/")]
+                if images:
+                    cl.user_session.set("wafer_image_path", images[-1].path)
+                    cl.user_session.set("wafer_image_name", images[-1].name)
+
                 image_path = cl.user_session.get("wafer_image_path")
 
                 if not image_path or not Path(image_path).is_file():
@@ -529,7 +549,8 @@ async def on_message(message):
 
                     result = await analyze_wafer(
                         image_path,
-                        message.content
+                        message.content.strip() or "Phân tích lỗi trên ảnh wafer này.",
+                        cl.user_session.get("wafer_image_name"),
                     )
 
                     step.output = "Hoàn thành phân tích wafer."

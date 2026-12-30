@@ -1,0 +1,31 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(/models/**)",
+      "Read(/data/*)",
+      "Read(!data/secom)",
+      "Read(!data/semiconductor_yield)",
+      "Read(/outputs/**)",
+      "Read(*.pt)",
+      "Read(*.pth)",
+      "Read(*.ckpt)",
+      "Read(*.bin)",
+      "Read(*.safetensors)",
+      "Read(*.gguf)",
+      "Read(*.onnx)",
+      "Read(*.pkl)",
+      "Read(*.h5)",
+      "Read(*.faiss)",
+      "Read(*.index)",
+      "Read(*.npy)",
+      "Read(*.npz)",
+      "Read(*.zip)",
+      "Read(*.tar)",
+      "Read(*.gz)",
+      "Read(*.tgz)",
+      "Read(*.7z)",
+      "Read(*.rar)",
+      "Read(.env)"
+    ]
+  }
+}

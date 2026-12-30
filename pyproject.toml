@@ -36,6 +36,7 @@ rag-design = "rag.orchestration.cli:main"
 bo = ["botorch>=0.17,<0.18", "matplotlib>=3.8"]
 dev = ["pytest>=8"]
 ui = ["chainlit>=2.0,<3"]
+rootcause = ["pandas>=2.0", "scikit-learn>=1.4", "scipy>=1.11", "shap>=0.45", "matplotlib>=3.8"]
 lc = [
   "langchain>=1.0",
   "langgraph>=1.0",

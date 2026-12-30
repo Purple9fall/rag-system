@@ -3,10 +3,12 @@ from PIL import Image
 import torch
 from torchvision.transforms import functional as TF
 
+from ..class_names import NO_DEFECT_MESSAGE, defect_name
 from ..config import settings
 from ..preprocessing.images import image_tensor
 from ..models.patchcore_engine import PatchCoreEngine
 from ..models.resnet50_classifier import ResNet50DefectClassifier
+from ..visualization import render_overlay
 from .region_extractor import extract_regions
 
 
@@ -55,6 +57,7 @@ class WaferSurfacePredictionService:
             heatmap.numpy(),
             settings.anomaly_threshold,
             settings.min_region_area,
+            max_area_ratio=settings.max_area_ratio,
         )
 
         results = []
@@ -99,6 +102,7 @@ class WaferSurfacePredictionService:
                     region["anomaly_score"], 5
                 ),
                 "defect_type": label,
+                "defect_name": defect_name(label),
                 "classification_confidence": round(
                     confidence, 5
                 ),
@@ -118,6 +122,7 @@ class WaferSurfacePredictionService:
             "message": (
                 None
                 if results
-                else "Không tìm thấy vùng vượt anomaly threshold."
+                else NO_DEFECT_MESSAGE
             ),
+            "overlay_png": render_overlay(image, heatmap.numpy(), results),
         }

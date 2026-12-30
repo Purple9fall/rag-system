@@ -13,6 +13,7 @@ class WaferSettings:
     anomaly_threshold: float = float(os.getenv("WAFER_ANOMALY_THRESHOLD", "0.70"))
     classification_threshold: float = float(os.getenv("WAFER_CLASSIFICATION_THRESHOLD", "0.70"))
     min_region_area: int = int(os.getenv("WAFER_MIN_REGION_AREA", "24"))
+    max_area_ratio: float = float(os.getenv("WAFER_MAX_AREA_RATIO", "0.80"))
     device_name: str = os.getenv("WAFER_DEVICE", "auto")
 
     @property

@@ -154,6 +154,15 @@ async def wafer_ask(
             file.filename or "uploaded-image",
         )
 
+        # Không có bounding box: trả lời ngay, không truy xuất và không gọi LLM.
+        if not prediction["regions"]:
+            return {
+                "prediction": prediction,
+                "answer": prediction["message"],
+                "stats": {},
+                "sources": [],
+            }
+
         # 3. Build structured wafer context
         # Build complete wafer inference context
         prediction_context = {
@@ -176,18 +185,18 @@ async def wafer_ask(
         print("=====================================\n")
 
         # 4. Add detected defect labels to retrieval query
-        defect_types = sorted({
-            region["defect_type"]
+        defect_names = sorted({
+            region["defect_name"]
             for region in prediction["regions"]
             if region["defect_type"] != "unknown"
         })
 
         retrieval_query = question
 
-        if defect_types:
+        if defect_names:
             retrieval_query += (
-                "\nWafer defect classification codes: "
-                + ", ".join(defect_types)
+                "\nWafer defect types: "
+                + ", ".join(defect_names)
             )
 
         # 5. Retrieve relevant technical documents

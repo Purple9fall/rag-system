@@ -33,3 +33,8 @@ models/**/*.onnx
 # Generated outputs
 outputs/
 runs/
+
+# Bộ dữ liệu tải về: nặng và có giấy phép riêng, không đưa lên repo
+data/secom/
+data/semiconductor_yield/
+data/st_awfd/

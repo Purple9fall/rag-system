@@ -68,6 +68,8 @@ def extract_regions(
 
         # Reject components covering too much of the wafer
         if area_ratio > max_area_ratio:
+            print(f"[Wafer] Bỏ vùng quá lớn: box chiếm {area_ratio:.0%} ảnh "
+                  f"(giới hạn {max_area_ratio:.0%})")
             continue
 
         component_mask = labels == label
