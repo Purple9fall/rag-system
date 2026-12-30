@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "rag-system"
 version = "0.1.0"
 description = "RAG system: Docling/Unstructured/Tika + LlamaIndex + Qdrant + PostgreSQL, retrieval funnel (filter -> hybrid -> rerank)"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
   "python-dotenv>=1.0",
   "PyYAML>=6.0",
