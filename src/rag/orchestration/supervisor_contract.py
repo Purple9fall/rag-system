@@ -41,6 +41,16 @@ def apply_requirements(contract: SiNBaselineContract, batch: RequirementBatch, r
     sources = {}
     for fact in batch.facts:
         field = fact.field
+        # Accept a model's common "0.2 dB" scalar spelling without relaxing
+        # the original quote, unit, label or finite-number checks below.
+        if not fact.disabled and fact.value is not None and field not in ('device_type','split_ratio'):
+            match=re.fullmatch(r'\s*([+-]?\d+(?:[.,]\d+)?)\s*(dB|nm|[uµμ]m|mm|m|deg|độ|rad|radian|°)\s*',fact.value,re.I)
+            if match:
+                number,unit=match.groups()
+                canonical=lambda text:text.strip().lower().replace('µ','u').replace('μ','u').replace('°','deg')
+                if fact.unit.strip() and canonical(fact.unit)!=canonical(unit):
+                    raise ValueError('Đơn vị value/unit mâu thuẫn: '+field)
+                fact=fact.model_copy(update={'value':number,'unit':unit})
         value = normalize(fact, request)
         if field in ("device_type", "split_ratio"):
             continue  # normalize already verifies MMI 2x2 and 50:50.
@@ -126,3 +136,41 @@ def compare_verification(base, records, spec):
             "ready_for_signoff": False,
             "limitations": ["Engineering tolerances, not mentor specifications", "Only vertical mode window/resolution varied; lateral window still unverified",
                             "Frozen material dispersion/process constants and fabrication robustness remain unverified"]}
+
+
+def explicit_baseline_request(text):
+    """Recognize complete, narrow CTKT statements; leave any unknown text to LLM.
+
+    Coverage is mandatory: never ignore extra technology/constraints just because
+    some numeric literals are recognizable. Repeated constraints remain separate
+    so apply_requirements detects contradictory values.
+    """
+    from .requirements import explicit_device_context
+    facts=explicit_device_context(text)
+    spans=[]
+    for fact in facts:
+        spans.extend((m.start(),m.end()) for m in re.finditer(re.escape(fact['quote']),text))
+    number=r'[+-]?[0-9]+(?:[.,][0-9]+)?'
+    maximum=r'(?:tối đa|không quá|max(?:imum)?|at most|<=|≤|<)'
+    minimum=r'(?:tối thiểu|ít nhất|min(?:imum)?|at least|>=|≥|>)'
+    patterns={
+        'center_wavelength_um':rf'(?:tại|quanh|bước sóng(?: trung tâm)?(?: là)?|center(?: wavelength)?(?: is)?)\s*({number})\s*(nm|[uµμ]m)\b',
+        'max_excess_loss_db':rf'(?:\bEL\b|excess loss)\s*{maximum}\s*({number})\s*(dB)\b',
+        'max_imbalance_db':rf'(?:imbalance|mất cân bằng|lệch công suất)\s*{maximum}\s*({number})\s*(dB)\b',
+        'min_bandwidth_nm':rf'(?:bandwidth|băng thông|\bBW\b)\s*{minimum}\s*({number})\s*(nm|[uµμ]m)\b',
+        'max_insertion_loss_db':rf'(?:\bIL\b|insertion loss)\s*{maximum}\s*({number})\s*(dB)\b',
+        'max_phase_error_deg':rf'(?:phase error|sai số pha)\s*{maximum}\s*({number})\s*(deg|độ|rad)\b',
+        'min_return_loss_db':rf'(?:return loss|\bRL\b)\s*{minimum}\s*({number})\s*(dB)\b',
+    }
+    for field,pattern in patterns.items():
+        for match in re.finditer(pattern,text,re.I):
+            facts.append({'field':field,'value':match.group(1),'unit':match.group(2),'quote':match.group()})
+            spans.append(match.span())
+    remaining=list(text)
+    for start,end in spans:remaining[start:end]=' '*(end-start)
+    remaining=''.join(remaining)
+    remaining=re.sub(r'\b(?:thiết kế|design|a|an|the|một|bộ|coupler|splitter|và|and|với|with)\b',' ',remaining,flags=re.I)
+    remainder=re.sub(r'[\s,.;:!?()]+','',remaining)
+    fields={f['field'] for f in facts}
+    complete=not remainder and bool(text.strip()) and {'device_type','split_ratio','center_wavelength_um'}.issubset(fields)
+    return [Fact.model_validate(f) for f in facts],complete,remainder

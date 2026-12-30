@@ -177,7 +177,7 @@ def test_unquoted_threshold_cannot_be_applied():
 
 def test_legacy_cli_routes_supervisor_without_old_intake(monkeypatch,tmp_path):
     import sys
-    from rag.orchestration import cli,supervisor_cli
+    from rag.orchestration import legacy_cli as cli,supervisor_cli
     calls=[]
     monkeypatch.setattr(supervisor_cli,'main',lambda argv:calls.append(argv) or 7)
     monkeypatch.setattr(sys,'argv',['lc_design.py','--controller','supervisor','--backend','meep-sin3d',
@@ -256,3 +256,93 @@ def test_human_checkpoints_each_solver_in_batch(monkeypatch,tmp_path):
     assert checkpoints==['solver','solver']
     assert session.state['solver_calls']==2
     assert (session.folder/'events.jsonl').is_file()
+
+
+def test_cli_output_optional_generates_unique_plan_folder(monkeypatch,tmp_path):
+    from rag.orchestration import cli as supervisor_cli
+    monkeypatch.setattr(supervisor_cli,'ROOT',tmp_path)
+    args=['--mode','plan','--profile',str(PROFILE),'--use-profile-targets']
+    assert supervisor_cli.main(args)==0
+    assert supervisor_cli.main(args)==0
+    folders=list((tmp_path/'data/processed/design_runs').glob('supervisor_plan_*'))
+    assert len(folders)==2
+    assert all((folder/'plan.json').is_file() for folder in folders)
+
+
+def test_explicit_topology_overrides_bad_model_quote(tmp_path):
+    request='Thiết kế MMI 2x2 chia đều tại 1550 nm, EL tối đa 0.5 dB.'
+    data={'facts':[{'field':'device_type','value':'mmi_2x2','quote':'mmi_2x2','unit':''}]}
+    session=make_session(tmp_path,[answer('unused')],[answer('unused')],request=request,req=[answer(json.dumps(data))])
+    result=session.delegate('requirements','Normalize')
+    assert result['status']=='normalized'
+    assert session.state['requirements_ready']
+    assert session.models['requirements'].usage['calls']==0
+
+
+def test_blocked_report_explains_no_solver(tmp_path):
+    session=make_session(tmp_path,[answer('unused')],[answer('unused')])
+    session.state.update(status='requirements_blocked',requirements_error='Bad quoted topology')
+    session.write_report()
+    report=(session.folder/'report.md').read_text()
+    assert 'Bad quoted topology' in report
+    assert 'Chưa gửi job solver' in report
+
+
+def test_requirements_number_with_unit_is_normalized_without_retry(tmp_path):
+    request='Nhờ bạn thiết kế MMI 2x2 chia đều tại 1550 nm, EL tối đa 0.5 dB, imbalance tối đa 0.2 dB, bandwidth tối thiểu 80 nm.'
+    data={'facts':[
+        {'field':'max_imbalance_db','value':'0.2 dB','unit':'dB','quote':'imbalance tối đa 0.2 dB'},
+        {'field':'min_bandwidth_nm','value':'80 nm','unit':'','quote':'bandwidth tối thiểu 80 nm'}]}
+    session=make_session(tmp_path,[answer('unused')],[answer('unused')],request=request,req=[answer(json.dumps(data))])
+    result=session.delegate('requirements','Normalize')
+    assert result['status']=='normalized'
+    assert session.contract.evaluation_spec()['max_imbalance_db']==.2
+    assert session.contract.evaluation_spec()['min_bandwidth_nm']==80
+    assert session.models['requirements'].usage['calls']==1
+    assert session.state['solver_calls']==0
+
+
+def test_combined_scalar_cannot_hide_conflicting_or_unquoted_unit():
+    contract=SiNBaselineContract.load(PROFILE)
+    for unit,quote in [('nm','imbalance 0.2 dB'),('dB','imbalance 0.3 dB')]:
+        batch=RequirementBatch.model_validate({'facts':[{'field':'max_imbalance_db','value':'0.2 dB','unit':unit,'quote':quote}]})
+        with pytest.raises(ValueError):apply_requirements(contract,batch,quote)
+
+
+def test_complete_request_never_delegates_literal_decisions_to_llm(tmp_path):
+    request='Thiết kế MMI 2x2 chia đều tại 1550 nm, EL tối đa 0.5 dB, imbalance tối đa 0.2 dB, bandwidth tối thiểu 80 nm.'
+    session=make_session(tmp_path,[answer('unused')],[answer('unused')],request=request,
+                         req=[answer('{"questions":["chia đều needs 50:50"],"unsupported":["incorrect mapping"]}')])
+    result=session.delegate('requirements','Normalize')
+    assert result['status']=='normalized'
+    assert session.models['requirements'].usage['calls']==0
+    assert session.state['requirement_sources']['max_imbalance_db']['value']==.2
+    assert session.state['requirement_sources']['min_bandwidth_nm']['value']==80
+    assert session.state['solver_calls']==0
+
+
+def test_explicit_parser_does_not_swallow_extra_constraints():
+    from rag.orchestration.supervisor_contract import explicit_baseline_request
+    request='Thiết kế MMI 2x2 chia đều tại 1550 nm, EL tối đa 0.5 dB'
+    for tail in (', SiN dày 450 nm', ', dùng TM', ', chia 70:30', ', chịu sai số 20 nm', ', EL tối đa 0.8 dB'):
+        facts,complete,remainder=explicit_baseline_request(request+tail)
+        if '0.8' in tail:
+            with pytest.raises(ValueError,match='mâu thuẫn'):
+                apply_requirements(SiNBaselineContract.load(PROFILE),RequirementBatch(facts=facts),request+tail)
+        else:assert not complete
+
+
+def test_research_model_timeout_preserves_successful_retrieval(tmp_path):
+    from types import SimpleNamespace
+    session=make_session(tmp_path,[answer('unused')],[answer('unused')])
+    class Retriever:
+        def invoke(self,query):return [SimpleNamespace(page_content='Retrieved MMI source.',metadata={'chunk_id':'c1','content_scope':'full_text'})]
+    session.retriever=Retriever()
+    def timeout(*args):raise TimeoutError('test synthesis timeout')
+    session.invoke_text=timeout
+    result=session.delegate('research','Find MMI evidence',queries=['MMI 2x2'])
+    assert result['status']=='synthesis_failed_evidence_available'
+    assert result['retrieval_status']=='succeeded'
+    assert result['evidence_refs']==['E1']
+    assert len(session.state['evidence'])==1
+    assert session.state['solver_calls']==0

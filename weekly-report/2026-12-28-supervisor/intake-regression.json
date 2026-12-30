@@ -1,0 +1,95 @@
+{
+  "tests": "330 passed, 11 subtests passed",
+  "cases": [
+    {
+      "run": "requirements_literal_regression_v1",
+      "status": "intake_passed",
+      "solver_calls": 0,
+      "qwen_calls": 0,
+      "targets": {
+        "max_excess_loss_db": 0.5,
+        "max_imbalance_db": 0.2,
+        "min_bandwidth_nm": 80.0
+      },
+      "sources": {
+        "center_wavelength_um": {
+          "kind": "user",
+          "value": 1.55,
+          "quote": "tại 1550 nm"
+        },
+        "max_excess_loss_db": {
+          "kind": "user",
+          "value": 0.5,
+          "quote": "EL tối đa 0.5 dB"
+        },
+        "max_imbalance_db": {
+          "kind": "user",
+          "value": 0.2,
+          "quote": "imbalance tối đa 0.2 dB"
+        },
+        "min_bandwidth_nm": {
+          "kind": "user",
+          "value": 80.0,
+          "quote": "bandwidth tối thiểu 80 nm"
+        },
+        "max_insertion_loss_db": {
+          "kind": "authorized_profile_assumption",
+          "value": null
+        },
+        "max_phase_error_deg": {
+          "kind": "authorized_profile_assumption",
+          "value": null
+        },
+        "min_return_loss_db": {
+          "kind": "authorized_profile_assumption",
+          "value": null
+        }
+      }
+    },
+    {
+      "run": "requirements_qwen_live_regression_v1",
+      "status": "intake_passed",
+      "solver_calls": 0,
+      "qwen_calls": 1,
+      "targets": {
+        "max_excess_loss_db": 0.5,
+        "max_imbalance_db": 0.2,
+        "min_bandwidth_nm": 80.0
+      },
+      "sources": {
+        "center_wavelength_um": {
+          "kind": "user",
+          "value": 1.55,
+          "quote": "tại 1550 nm"
+        },
+        "max_excess_loss_db": {
+          "kind": "user",
+          "value": 0.5,
+          "quote": "EL tối đa 0.5 dB"
+        },
+        "max_imbalance_db": {
+          "kind": "user",
+          "value": 0.2,
+          "quote": "imbalance tối đa 0.2 dB"
+        },
+        "min_bandwidth_nm": {
+          "kind": "user",
+          "value": 80.0,
+          "quote": "bandwidth tối thiểu 80 nm"
+        },
+        "max_insertion_loss_db": {
+          "kind": "authorized_profile_assumption",
+          "value": null
+        },
+        "max_phase_error_deg": {
+          "kind": "authorized_profile_assumption",
+          "value": null
+        },
+        "min_return_loss_db": {
+          "kind": "authorized_profile_assumption",
+          "value": null
+        }
+      }
+    }
+  ]
+}

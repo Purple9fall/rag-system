@@ -21,7 +21,7 @@ from rag.orchestration.tools import build_eda_tools, build_knowledge_tools
 def loop(rt, llm, checkpointer, thread: str, verbose: bool, with_eda: bool) -> None:
     tools = build_knowledge_tools(rt.toolbox)
     if with_eda and rt.lc.eda_backend == "meep":
-        print("Meep thật: dùng lc_design.py --backend meep --human-approval để chạy vòng thiết kế.")
+        print('Thiết kế Meep: dùng python scripts/lc_design.py --request "CTKT của bạn" --human-in-the-loop.')
         with_eda = False
     if with_eda:
         tools += build_eda_tools(build_simulator(rt.lc, rt.rag_settings), DesignSpec())

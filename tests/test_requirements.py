@@ -129,9 +129,9 @@ def test_chainlit_does_not_start_before_confirmation_and_rejects_stale_token(mon
 
 
 
-def test_actual_cli_request_runs_only_confirmed_spec(monkeypatch,tmp_path):
+def test_legacy_cli_request_runs_only_confirmed_spec(monkeypatch,tmp_path):
     import sys
-    from rag.orchestration import cli
+    from rag.orchestration import legacy_cli as cli
     model=Model({'facts':[]})
     monkeypatch.setattr('rag.orchestration.llm.build_chat_model',lambda *a,**k:model)
     answers=iter(['dùng mẫu thử','xác nhận'])
@@ -144,9 +144,9 @@ def test_actual_cli_request_runs_only_confirmed_spec(monkeypatch,tmp_path):
     assert saved['spec']==saved['requirements']['confirmed_spec']
 
 
-def test_actual_cli_cancellation_never_builds_design(monkeypatch):
+def test_legacy_cli_cancellation_never_builds_design(monkeypatch):
     import sys
-    from rag.orchestration import cli
+    from rag.orchestration import legacy_cli as cli
     monkeypatch.setattr('rag.orchestration.llm.build_chat_model',lambda *a,**k:Model({'facts':[]}))
     monkeypatch.setattr('builtins.input',lambda _:'hủy')
     def boom(*a,**k):raise AssertionError('Không được tạo DesignSession trước xác nhận')
@@ -276,9 +276,9 @@ def test_repeated_bad_format_stays_blocked():
 
 
 @pytest.mark.parametrize('args',[[],['--backend','meep','--max-iter','1'],['--max-el','1']])
-def test_cli_without_ctkt_never_invents_spec(monkeypatch,args):
+def test_legacy_cli_without_ctkt_never_invents_spec(monkeypatch,args):
     import sys
-    from rag.orchestration import cli
+    from rag.orchestration import legacy_cli as cli
     monkeypatch.setattr(sys,'argv',['rag-design',*args])
     def boom(*a,**kw):raise AssertionError('Không được tạo phiên khi chưa có CTKT')
     monkeypatch.setattr(cli,'DesignSession',boom)
@@ -286,9 +286,9 @@ def test_cli_without_ctkt_never_invents_spec(monkeypatch,args):
     assert error.value.code==2
 
 
-def test_cli_empty_ctkt_rejected_before_model(monkeypatch):
+def test_legacy_cli_empty_ctkt_rejected_before_model(monkeypatch):
     import sys
-    from rag.orchestration import cli
+    from rag.orchestration import legacy_cli as cli
     monkeypatch.setattr(sys,'argv',['rag-design','--request','   '])
     monkeypatch.setattr('rag.orchestration.llm.build_chat_model',lambda *a,**k:pytest.fail('Chưa được gọi model'))
     with pytest.raises(SystemExit) as error:cli.main()

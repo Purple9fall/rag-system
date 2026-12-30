@@ -1,6 +1,4 @@
-> Supervisor DeepSeek + sub-agent tools trên baseline SiN 3D: [hướng dẫn mới](weekly-report/2026-12-28-supervisor/README.md). Dùng `scripts/supervised_design.py` hoặc `--controller supervisor --backend meep-sin3d`; hỗ trợ CTKT tự nhiên hoặc bộ chỉ tiêu profile đã chấp nhận.
->
-> Các controller legacy dùng CTKT `--request/--request-file`: [runbook 2D trước đây](weekly-report/2026-12-24-full-orchestrator/RUNBOOK.md).
+> CLI thiết kế chính: **`python scripts/lc_design.py`**, mặc định dùng Supervisor DeepSeek và các sub-agent trên baseline SiN 3D. Xem [hướng dẫn chạy](weekly-report/2026-12-28-supervisor/README.md) và [báo cáo gom CLI](weekly-report/2026-12-30-cli-unification/README.md). Các runbook 2D trước đây là tài liệu lịch sử.
 
 # RAG System
 
@@ -69,7 +67,7 @@ rag-system/
 │   ├── collect_data.py       # chạy collection
 │   ├── evaluate_rag.py       # đánh giá retrieval
 │   ├── lc_chat.py            # agent tri thức LangChain
-│   └── lc_design.py          # vòng kín MMI bằng LangGraph
+│   └── lc_design.py          # CLI thiết kế MMI qua Supervisor
 ├── src/collection/           # tìm kiếm, crawl, tải, lọc, chấm điểm, metadata
 ├── src/ingestion/            # điều phối ingest corpus
 ├── src/retrieval/            # truy xuất và đánh giá corpus
@@ -129,33 +127,26 @@ Lần chạy đầu sẽ tải model (bge-m3, bge-reranker-v2-m3, BM25) và Docl
 
 ### Orchestrator LangChain / LangGraph
 
-Orchestrator được triển khai tại `src/rag/orchestration/`. LangChain gọi tool tri thức và LLM cố vấn. LangGraph chạy vòng thiết kế MMI 2×2 theo graph có feedback:
+Chỉ dùng **`scripts/lc_design.py`** để thiết kế. `cli.py` đọc lệnh rồi gọi `supervisor.py`: Supervisor điều phối Requirements, Research, Design và Review như các tool. Design sử dụng BO và MEEP SiN 3D; kết quả được ghi vào journal để Supervisor quyết định bước tiếp theo. Stack, miền W/L và cấu hình mô phỏng lấy từ `lumerical-automation/configs/sin350_baseline.json`.
 
-```text
-retrieve → plan → propose → check → simulate → evaluate → write_report
-                     ↑         │                     │
-                     └─────────┴─────────────────────┘
-```
-
-Từ thư mục `rag-system` với venv chung:
+Từ thư mục `rag-system`, dùng `python` đã có trong PATH:
 
 ```bash
-source ../.venv/bin/activate
-python -m pip install -e '.[lc,bo,ui,dev]'
-# Chạy vòng thiết kế thử offline (dữ liệu tổng hợp)
-python scripts/lc_design.py --request "Thiết kế MMI 2x2 chia đều tại 1550 nm" --backend synthetic --no-retrieval --max-iter 20
-# Dùng RAG và LLM cố vấn
-python scripts/lc_design.py --request "Thiết kế MMI 2x2 chia đều tại 1550 nm" --backend synthetic --llm
-# Mô phỏng trên PC với Meep, duyệt mỗi ứng viên
-python scripts/run_solver.py health
-python scripts/lc_design.py --request "Thiết kế MMI 2x2 chia đều tại 1550 nm" --backend meep --human-approval --max-iter 4
-# Agent hỏi đáp
+# Xem kế hoạch, không gọi model/RAG/solver
+python scripts/lc_design.py --mode plan
+# Chỉ kiểm tra chuẩn hóa CTKT, không gửi solver
+python scripts/lc_design.py --mode intake --request "Thiết kế MMI 2x2 chia đều tại 1550 nm, EL tối đa 0.5 dB, imbalance tối đa 0.2 dB, bandwidth tối thiểu 80 nm." --no-retrieval
+# Chạy Supervisor, tối đa một job, dừng hỏi trước khi giao việc và gửi solver
+python scripts/lc_design.py --request "Thiết kế MMI 2x2 chia đều tại 1550 nm, EL tối đa 0.5 dB, imbalance tối đa 0.2 dB, bandwidth tối thiểu 80 nm." --solver-budget 1 --llm-budget 30 --human-in-the-loop
+# Agent hỏi đáp tri thức
 python scripts/lc_chat.py --no-eda
 ```
 
-`python scripts/design.py` cũng gọi CLI LangGraph mới. CLI nhận CTKT có cấu trúc qua các cờ `--max-el`, `--max-imb`, `--min-bw`, `--center`, `--span`, `--width`, `--core-index`, `--cladding-index`, `--wg-width-nm`, `--num-wavelengths`. Mô hình 2D mặc định dùng chiết suất hiệu dụng ví dụ chưa được xác minh. Xem [hướng dẫn chi tiết](docs/langchain-agent.md).
+Có `--request`/`--request-file`/`--use-profile-targets` thì mặc định chạy campaign; không có thì chỉ tạo plan. Không cần chọn `--controller` hoặc `--backend`. `--mode probe` chỉ thử kết nối/tool-calling Supervisor. Mỗi lượt tự tạo thư mục kết quả, không cần điền `--output`. `scripts/design.py` và `scripts/supervised_design.py` là alias gọi cùng CLI, không có controller riêng. Các cờ 2D/synthetic trước đây không còn thuộc CLI chính. Xem [hướng dẫn chi tiết](docs/langchain-agent.md).
 
 ### Chat UI với Chainlit
+
+Phần MMI trên UI bên dưới vẫn thuộc graph 2D cũ; chưa nối Supervisor. Luồng thiết kế hiện tại dùng CLI phía trên.
 
 ```bash
 PYTHONPATH=src chainlit run scripts/chainlit_app.py --host 127.0.0.1 --port 8000

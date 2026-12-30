@@ -108,57 +108,57 @@ Kết quả lưu `numerical_checks_passed` và `all_nominal_feasible` riêng. **
 
 ## Cách chạy
 
-Từ `rag-system`, gọi trực tiếp Python đã cài dependencies; không cần activate venv. Luôn chọn output mới.
+Chạy các lệnh dưới đây từ thư mục `rag-system`. Lệnh `python` đã có trong PATH và dùng môi trường đã cài dependencies. Nếu bỏ `--output`, script tự tạo thư mục `data/processed/design_runs/supervisor_<mode>_<thời-gian>_<id>` và in đường dẫn. Có thể dùng `--output` để đặt tên riêng; thư mục đã tồn tại vẫn không bị ghi đè.
 
 **1. Xem kế hoạch, không gọi API/solver:**
 
 ```bash
 cd /Users/dqbach/Downloads/ai-projects/rag-system
-../.venv/bin/python scripts/supervised_design.py --mode plan --use-profile-targets --output data/processed/design_runs/my_supervisor_plan
+python scripts/lc_design.py --mode plan --use-profile-targets --output data/processed/design_runs/my_supervisor_plan
 ```
 
 **2. Kiểm tra native tool-calling DeepSeek, không gọi worker/RAG/MEEP:**
 
 ```bash
-../.venv/bin/python scripts/supervised_design.py --mode probe --no-retrieval --output data/processed/design_runs/my_supervisor_probe
+python scripts/lc_design.py --mode probe --no-retrieval
 ```
 
 **3. Chạy thử một job vật lý với CTKT tự nhiên:**
 
-Chọn target solver bằng `scripts/solver.py local` hoặc `pc` như trước; backend phải có workflow SiN3D. Với local, terminal A chạy `../.venv/bin/python scripts/solver.py serve`. Terminal B:
+Chọn target solver bằng `scripts/solver.py local` hoặc `pc` như trước; backend phải có workflow SiN3D. Với local, terminal A chạy `python scripts/solver.py serve`. Terminal B:
 
 ```bash
-../.venv/bin/python scripts/supervised_design.py --mode run --request "Thiết kế MMI 2x2 chia đều tại 1550 nm, EL tối đa 0.5 dB, imbalance tối đa 0.2 dB, bandwidth tối thiểu 80 nm." --solver-budget 1 --llm-budget 20 --no-retrieval --output data/processed/design_runs/my_supervisor_one_job
+python scripts/lc_design.py --mode run --request "Thiết kế MMI 2x2 chia đều tại 1550 nm, EL tối đa 0.5 dB, imbalance tối đa 0.2 dB, bandwidth tối thiểu 80 nm." --solver-budget 1 --llm-budget 20 --no-retrieval --output data/processed/design_runs/my_supervisor_one_job
 ```
 
-Đây vẫn là **job 3D đầy đủ, không phải smoke**. Qwen host cần hoạt động để trích xuất CTKT. Nếu muốn kiểm tra điều phối với chính bộ chỉ tiêu profile đã chấp nhận, thay `--request ...` bằng `--use-profile-targets` để bỏ phụ thuộc vào lần trích xuất đó.
+Đây là **job 3D đầy đủ**. CTKT mẫu rõ ràng có fast path Python; câu phức tạp và phần Research cần Qwen host hoạt động. Nếu muốn kiểm tra điều phối với chính bộ chỉ tiêu profile đã chấp nhận, thay `--request ...` bằng `--use-profile-targets` để bỏ phụ thuộc vào lần trích xuất đó.
 
 **4. Campaign nhiều thí nghiệm, bật RAG khi agent cần:**
 
 ```bash
-../.venv/bin/python scripts/supervised_design.py --mode run --use-profile-targets --solver-budget 10 --llm-budget 80 --batch-size 6 --output data/processed/design_runs/my_supervisor_campaign
+python scripts/lc_design.py --mode run --use-profile-targets --solver-budget 10 --llm-budget 80 --batch-size 6 --output data/processed/design_runs/my_supervisor_campaign
 ```
 
 Không có số iteration cứng của Supervisor: agent có thể giao Design làm 2–5 thí nghiệm/BO steps trong một nhiệm vụ, gọi Review, quay lại Research/Design, rồi kết thúc trong ngân sách. `--verification-reserve 0` cho phép dùng toàn bộ solver budget cho exploration; khi đó có thể không còn ngân sách kiểm chứng.
 
-**5. Đi qua CLI cũ nhưng chọn controller mới rõ ràng:**
+**5. Một CLI duy nhất, Supervisor là mặc định:**
 
 ```bash
-../.venv/bin/python scripts/lc_design.py --controller supervisor --backend meep-sin3d --request "Thiết kế MMI 2x2 chia đều tại 1550 nm, EL tối đa 0.5 dB." --max-iter 10
+python scripts/lc_design.py --request "Thiết kế MMI 2x2 chia đều tại 1550 nm, EL tối đa 0.5 dB." --solver-budget 10 --human-in-the-loop
 ```
 
-Ở nhánh này `--max-iter` được hiểu là solver-job budget. Profile mới thay thế intake 2D cũ; không chạy parser hỏi n_core. Các override mesh/spectral/optimizer legacy không được áp dụng ngầm: sửa profile hoặc dùng script Supervisor riêng. Controller mặc định `agents` và `bo` cũ vẫn tồn tại; không tự thay mọi entrypoint. Chainlit chưa nối Supervisor trong lần này.
+Từ ngày 30/12, `lc_design.py` gọi trực tiếp Supervisor; không cần `--controller`/`--backend`. Có `--request`, `--request-file` hoặc `--use-profile-targets` thì mặc định chạy campaign; không có thì chỉ tạo plan. `--mode plan`, `probe`, `intake`, `run` là các tác vụ của cùng CLI. `--max-iter` chỉ là alias của `--solver-budget`, không phải số vòng gọi Supervisor. Các tên cũ `supervised_design.py`, `design.py` cũng gọi đúng CLI này. Code CLI trước Supervisor được lưu nội bộ ở `legacy_cli.py` cho hồi quy, không là lựa chọn controller trong CLI chính. Chainlit chưa nối Supervisor. Xem [báo cáo gom CLI](../2026-12-30-cli-unification/README.md).
 
 ## Artifact và kiểm chứng thực tế
 
 - Mỗi campaign có `history.json`: contract/profile, CTKT sources, model routing không có key, tasks/allowances, evidence, trial params/results, verification, budget và provider token usage.
 - `report.md` là bản tóm tắt; kết luận LLM được ghi rõ không thay thế verdict số. Không lưu transcript model, reasoning hoặc API key. Checkpoint ứng dụng là journal atomic; chưa có auto-resume conversation/campaign sau khi tắt tiến trình.
 - Tests dùng **LangChain graph/tool dispatch thật**, model/solver giả lập: multi-experiment delegation, Review độc lập, reserve 5 checks, token accounting, ngăn đổi stack/duplicate/budget, sửa delegation vượt budget, unknown-job không retry, CTKT có trích dẫn, routing CLI.
-- Bộ hồi quy cuối: **321 tests và 11 subtests đạt**. Các test giả lập không được dùng làm bằng chứng chất lượng thiết kế vật lý.
+- Bộ hồi quy sau khi gom CLI ngày 30/12: **340 tests và 11 subtests đạt**. Các test giả lập không được dùng làm bằng chứng chất lượng thiết kế vật lý.
 - DeepSeek API **thật** đã qua probe: **2 model calls, 1 tool call, 627 input +25 output =652 token**, **0 job solver**, không gọi worker/RAG. Xem [live-probe.json](live-probe.json).
 - Chưa chạy campaign Supervisor + các model thật + MEEP 3D nặng. Kết quả fake trong tests chỉ xác nhận phần mềm, không được coi là thiết kế đạt vật lý.
 
-Code chính: `src/rag/orchestration/supervisor.py`, `supervisor_contract.py`, `supervisor_cli.py`; config role ở `config.py`/`llm.py`. Wrapper chạy trực tiếp: `scripts/supervised_design.py`.
+Code chính: `src/rag/orchestration/cli.py` nhận lệnh; `supervisor.py` điều phối; `supervisor_contract.py` chuẩn hóa CTKT; config role ở `config.py`/`llm.py`. Entrypoint: `scripts/lc_design.py`. `supervisor_cli.py` chỉ re-export CLI để tương thích import cũ.
 
 ## Theo dõi terminal và human-in-the-loop
 
@@ -173,11 +173,27 @@ Mỗi campaign ghi thêm `events.jsonl` để xem ở terminal khác:
 Bật checkpoint trước mỗi nhiệm vụ specialist **và từng job solver bên trong batch**:
 
 ```bash
-../.venv/bin/python scripts/supervised_design.py --mode run --use-profile-targets --solver-budget 2 --human-in-the-loop --output data/processed/design_runs/my_supervisor_hitl
+python scripts/lc_design.py --mode run --use-profile-targets --solver-budget 2 --human-in-the-loop --output data/processed/design_runs/my_supervisor_hitl
 ```
 
 Tại checkpoint: Enter hoặc `c` tiếp tục; `status` xem trạng thái; `stop` dừng campaign, không gửi job kế tiếp. Nhập lệnh không hợp lệ giữ nguyên trạng thái tạm dừng. EOF cũng dừng. Pause này giữ tiến trình đang mở, không phải checkpoint tự resume sau khi tắt terminal.
 
 Khi đang chờ API/solver, CLI chưa nhận lệnh tương tác tùy ý giữa chừng. Ctrl+C dừng orchestration; **không đảm bảo hủy job MEEP đã gửi ở backend**. Nếu job đã gửi nhưng chưa biết kết quả, lưu `solver_state_unknown`; kiểm tra backend trước khi chạy lại để tránh job trùng. Không dùng Ctrl+Z như cơ chế pause an toàn cho remote solver.
 
-CLI tương thích cũng nhận `--human-approval` ở controller supervisor, ánh xạ sang checkpoint trên. Hai test mới kiểm tra stop trước submit không gửi job và checkpoint được gọi cho từng job trong batch.
+`--human-approval` là alias của `--human-in-the-loop` trong cùng CLI, ánh xạ sang checkpoint trên. Hai test mới kiểm tra stop trước submit không gửi job và checkpoint được gọi cho từng job trong batch.
+
+## Sửa lỗi Requirements ngày 29/12
+
+Các lần chạy cũ bị chặn vì model trích xuất sai định dạng hoặc tự sinh câu hỏi không cần thiết (ví dụ đòi literal `50:50` dù người dùng đã ghi “chia đều”). Các bản vá chỉ sửa từng định dạng trước đó chưa xử lý được quyền quyết định của model đối với dữ kiện đã rõ.
+
+Requirements hiện là hybrid: nếu toàn bộ câu thuộc các mẫu CTKT rõ ràng, Python đọc số/đơn vị/trích dẫn và kiểm tra mâu thuẫn trực tiếp; không cần gọi Qwen cho câu đó. Phải nhận diện được toàn bộ nội dung mới dùng fast path. Thêm công nghệ/phân cực/điều kiện lạ sẽ chuyển sang Qwen; không âm thầm bỏ nội dung còn lại. Với nhánh Qwen, các fact rõ từ câu gốc được cung cấp trong prompt và giữ nguyên khi chuẩn hóa.
+
+Test riêng bước Requirements, không khởi động campaign/MEEP:
+
+```bash
+python scripts/lc_design.py --mode intake --request "Thiết kế MMI 2x2 chia đều tại 1550 nm, EL tối đa 0.5 dB, imbalance tối đa 0.2 dB, bandwidth tối thiểu 80 nm." --no-retrieval
+```
+
+Kỳ vọng `intake_passed`, solver jobs 0. Fast path không tiêu tốn lượt gọi LLM; câu phức tạp vẫn có thể cần Qwen và có thể bị chặn nếu thật sự mâu thuẫn/không được hỗ trợ.
+
+Đã kiểm chứng ngày 29/12: câu mẫu gốc đạt `intake_passed` không cần LLM; câu mở đầu “Nhờ bạn thiết kế…” đi qua Qwen thật và đạt sau 1 call (1320 token), solver jobs 0 ở cả hai. Giá trị cuối được đối chiếu EL=0,5 dB, imbalance=0,2 dB, BW=80 nm; bằng chứng tại [intake-regression.json](intake-regression.json). Bộ hồi quy sau thay đổi parser: 330 tests +11 subtests đạt.

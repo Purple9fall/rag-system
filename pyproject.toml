@@ -30,7 +30,7 @@ dependencies = [
 
 [project.scripts]
 rag-design = "rag.orchestration.cli:main"
-rag-supervised-design = "rag.orchestration.supervisor_cli:main"
+rag-supervised-design = "rag.orchestration.cli:main"
 
 [project.optional-dependencies]
 bo = ["botorch>=0.17,<0.18", "matplotlib>=3.8"]
